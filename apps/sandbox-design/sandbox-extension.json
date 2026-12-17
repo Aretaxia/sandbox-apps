@@ -1,7 +1,7 @@
 {
   "id": "sandbox.design",
   "name": "Design Mode",
-  "version": "1.0.0",
+  "version": "1.0.1",
   "description": "Visual canvas, Fabric artboards, React fiber layer inspection, and live visual-to-code editing.",
   "author": "T3 Sandbox",
   "category": "design",

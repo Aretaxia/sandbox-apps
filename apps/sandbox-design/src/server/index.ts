@@ -190,7 +190,7 @@ export function activate(sdk: ServerExtensionSdk) {
         const assets = await runDesign(
           Effect.gen(function* () {
             const svc = yield* SandboxDesignService.SandboxDesignService;
-            return yield* svc.listArtboards(scope, workspaceRoot);
+            return yield* svc.listArtboards(scope === "project" ? workspaceRoot : null);
           }),
         );
         return jsonResponse({ ok: true, assets });
@@ -209,7 +209,7 @@ export function activate(sdk: ServerExtensionSdk) {
         const artboards = await runDesign(
           Effect.gen(function* () {
             const svc = yield* SandboxDesignService.SandboxDesignService;
-            return yield* svc.listArtboards(scope, workspaceRoot);
+            return yield* svc.listArtboards(scope === "project" ? workspaceRoot : null);
           }),
         );
         return jsonResponse({ ok: true, artboards });
@@ -263,7 +263,9 @@ export function activate(sdk: ServerExtensionSdk) {
         const artboards = await runDesign(
           Effect.gen(function* () {
             const svc = yield* SandboxDesignService.SandboxDesignService;
-            return yield* svc.listArtboards(body.scope ?? "studio", body.workspaceRoot ?? null);
+            return yield* svc.listArtboards(
+              body.scope === "project" ? (body.workspaceRoot ?? null) : null,
+            );
           }),
         );
         const match = artboards.find((a) => a.title === body.title) ?? null;
