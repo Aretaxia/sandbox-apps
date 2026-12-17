@@ -1,0 +1,82 @@
+{
+  "schemaVersion": 1,
+  "generatedAt": "2026-12-17T07:13:44.374Z",
+  "entries": [
+    {
+      "id": "sandbox.design",
+      "name": "Design Mode",
+      "tagline": "Visual artboards, React fiber inspection, and live visual-to-code editing",
+      "description": "Visual canvas, Fabric artboards, React fiber layer inspection, and live visual-to-code editing.",
+      "version": "1.0.0",
+      "tier": "official",
+      "featured": true,
+      "author": {
+        "name": "T3 Sandbox",
+        "github": "Aretaxia",
+        "url": "https://github.com/Aretaxia"
+      },
+      "icon": "palette",
+      "category": "design",
+      "badge": "Official",
+      "starterPreset": "design",
+      "tags": [
+        "design",
+        "visual-editor",
+        "mcp"
+      ],
+      "surfaces": [
+        "web",
+        "desktop"
+      ],
+      "minSdkVersion": "0.1.0",
+      "permissions": [
+        "ui.slots",
+        "workspace.read",
+        "workspace.write",
+        "preview.bridge",
+        "mcp.tools",
+        "shell.navigate",
+        "storage.local",
+        "agent.context",
+        "process.spawn"
+      ],
+      "slots": [
+        {
+          "kind": "workspace-mode",
+          "id": "design",
+          "label": "Design",
+          "description": "Visual artboard and live DOM/React design studio."
+        },
+        {
+          "kind": "sidebar",
+          "id": "design-sidebar",
+          "label": "Design Explorer"
+        },
+        {
+          "kind": "main-canvas",
+          "id": "design",
+          "label": "Design Studio"
+        },
+        {
+          "kind": "home-card",
+          "id": "design-launcher",
+          "label": "Design Mode",
+          "description": "Sketch interactive UI artboards, inspect layers, and test prototypes."
+        }
+      ],
+      "highlights": [
+        "Visual canvas with interactive Fabric artboards & Prototype canvas",
+        "Live React fiber tree inspection & visual-to-source edits",
+        "Agent Design MCP tools enabled only while installed"
+      ],
+      "homepageUrl": "https://github.com/Aretaxia/sandbox-apps/tree/main/apps/sandbox-design",
+      "repositoryUrl": "https://github.com/Aretaxia/sandbox-apps",
+      "source": {
+        "type": "tarball",
+        "url": "https://github.com/Aretaxia/sandbox-apps/releases/download/sandbox-design@1.0.0/sandbox-design-1.0.0.tgz",
+        "integrity": "sha256-0000000000000000000000000000000000000000000000000000000000000000",
+        "subpath": "apps/sandbox-design"
+      }
+    }
+  ]
+}

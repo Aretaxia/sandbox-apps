@@ -1,0 +1,35 @@
+name: Publish Catalog
+
+on:
+  push:
+    branches:
+      - main
+    paths:
+      - "registry/**"
+      - "scripts/build-catalog.mjs"
+
+permissions:
+  contents: write
+
+jobs:
+  publish:
+    runs-on: ubuntu-latest
+    steps:
+      - uses: actions/checkout@v4
+      - uses: actions/setup-node@v4
+        with:
+          node-version: 22
+      - run: node scripts/validate-catalog.mjs
+      - run: node scripts/build-catalog.mjs
+      - name: Push catalog.json to catalog-dist
+        run: |
+          mkdir -p /tmp/catalog-dist
+          cp catalog.json /tmp/catalog-dist/catalog.json
+          cd /tmp/catalog-dist
+          git init
+          git checkout -b catalog-dist
+          git config user.name "github-actions[bot]"
+          git config user.email "github-actions[bot]@users.noreply.github.com"
+          git add catalog.json
+          git commit -m "chore(catalog): publish catalog.json"
+          git push --force "https://x-access-token:${{ secrets.GITHUB_TOKEN }}@github.com/${{ github.repository }}.git" catalog-dist

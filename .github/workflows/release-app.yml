@@ -1,0 +1,45 @@
+name: Release Official App
+
+on:
+  push:
+    tags:
+      - "*@*"
+
+permissions:
+  contents: write
+
+jobs:
+  release:
+    runs-on: ubuntu-latest
+    steps:
+      - uses: actions/checkout@v4
+      - uses: pnpm/action-setup@v4
+        with:
+          version: 10
+      - uses: actions/setup-node@v4
+        with:
+          node-version: 22
+      - name: Build and package extension
+        id: pkg
+        run: |
+          TAG="${GITHUB_REF_NAME}"
+          SLUG="${TAG%@*}"
+          VER="${TAG#*@}"
+          APP_DIR="apps/${SLUG}"
+          if [ ! -d "$APP_DIR" ]; then
+            echo "App directory $APP_DIR not found"
+            exit 1
+          fi
+          cd "$APP_DIR"
+          pnpm install --frozen-lockfile || pnpm install
+          pnpm run build
+          TGZ="${SLUG}-${VER}.tgz"
+          tar -czf "../../${TGZ}" sandbox-extension.json dist/
+          SHA=$(sha256sum "../../${TGZ}" | awk '{print $1}')
+          echo "tgz=${TGZ}" >> "$GITHUB_OUTPUT"
+          echo "sha256=sha256-${SHA}" >> "$GITHUB_OUTPUT"
+      - uses: softprops/action-gh-release@v2
+        with:
+          files: ${{ steps.pkg.outputs.tgz }}
+          body: |
+            Integrity: `${{ steps.pkg.outputs.sha256 }}`

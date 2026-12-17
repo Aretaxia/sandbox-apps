@@ -1,0 +1,22 @@
+{
+  "name": "@sandbox/design-extension",
+  "version": "1.0.0",
+  "private": true,
+  "type": "module",
+  "scripts": {
+    "build:ui": "vp build",
+    "build:server": "node build-server.mjs",
+    "build": "pnpm run build:ui && pnpm run build:server"
+  },
+  "dependencies": {
+    "@effect/platform-node": "catalog:",
+    "effect": "catalog:",
+    "fabric": "^7.4.0",
+    "lucide-react": "^0.564.0",
+    "postcss": "^8.5.33"
+  },
+  "devDependencies": {
+    "@tailwindcss/vite": "catalog:",
+    "vite-plus": "catalog:"
+  }
+}

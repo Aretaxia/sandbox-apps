@@ -1,0 +1,59 @@
+{
+  "id": "sandbox.design",
+  "name": "Design Mode",
+  "version": "1.0.0",
+  "description": "Visual canvas, Fabric artboards, React fiber layer inspection, and live visual-to-code editing.",
+  "author": "T3 Sandbox",
+  "category": "design",
+  "badge": "Official",
+  "starterPreset": "design",
+  "permissions": [
+    "ui.slots",
+    "workspace.read",
+    "workspace.write",
+    "preview.bridge",
+    "mcp.tools",
+    "shell.navigate",
+    "storage.local",
+    "agent.context",
+    "process.spawn"
+  ],
+  "slots": [
+    {
+      "kind": "workspace-mode",
+      "id": "design",
+      "label": "Design",
+      "description": "Visual artboard and live DOM/React design studio."
+    },
+    {
+      "kind": "sidebar",
+      "id": "design-sidebar",
+      "label": "Design Explorer"
+    },
+    {
+      "kind": "main-canvas",
+      "id": "design",
+      "label": "Design Studio"
+    },
+    {
+      "kind": "home-card",
+      "id": "design-launcher",
+      "label": "Design Mode",
+      "description": "Sketch interactive UI artboards, inspect layers, and test prototypes."
+    }
+  ],
+  "mcpTools": [
+    "sandbox_design_status",
+    "sandbox_design_control",
+    "sandbox_design_inspect",
+    "sandbox_design_edit",
+    "sandbox_design_reorder",
+    "sandbox_design_decompose_image"
+  ],
+  "agentInstructions": "Design Mode is installed. Use `sandbox_design_status`, `sandbox_design_control`, `sandbox_design_inspect`, `sandbox_design_edit`, `sandbox_design_reorder`, and `sandbox_design_decompose_image` when working with visual artboards, layers, or live UI edits.",
+  "entry": {
+    "ui": "dist/ui.mjs",
+    "css": "dist/ui.css",
+    "server": "dist/server.mjs"
+  }
+}
