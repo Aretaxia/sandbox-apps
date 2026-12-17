@@ -3,7 +3,7 @@
   "name": "Design Mode",
   "tagline": "Visual artboards, React fiber inspection, and live visual-to-code editing",
   "description": "Visual canvas, Fabric artboards, React fiber layer inspection, and live visual-to-code editing.",
-  "version": "1.0.1",
+  "version": "1.0.2",
   "tier": "official",
   "featured": true,
   "author": {
@@ -62,7 +62,7 @@
   "repositoryUrl": "https://github.com/Aretaxia/sandbox-apps",
   "source": {
     "type": "tarball",
-    "url": "https://github.com/Aretaxia/sandbox-apps/releases/download/sandbox-design@1.0.1/sandbox-design-1.0.1.tgz",
-    "integrity": "sha256-faa911a09ce1cdaed969cc8d1a8a426e5f8cfb58e06fb22cf83abf238f88d5b9"
+    "url": "https://github.com/Aretaxia/sandbox-apps/releases/download/sandbox-design@1.0.2/sandbox-design-1.0.2.tgz",
+    "integrity": "sha256-d88e06fa0b13bae9de374053b735df4d0a6c1b0a86e6ddbf1a755c1368ab0c8b"
   }
 }
