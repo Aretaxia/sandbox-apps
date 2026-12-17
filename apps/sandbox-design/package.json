@@ -9,14 +9,15 @@
     "build": "pnpm run build:ui && pnpm run build:server"
   },
   "dependencies": {
-    "@effect/platform-node": "catalog:",
-    "effect": "catalog:",
+    "@effect/platform-node": "^4.2.0",
+    "effect": "^4.2.0",
     "fabric": "^7.4.0",
     "lucide-react": "^0.564.0",
     "postcss": "^8.5.33"
   },
   "devDependencies": {
-    "@tailwindcss/vite": "catalog:",
-    "vite-plus": "catalog:"
+    "@tailwindcss/vite": "^4.3.3",
+    "esbuild": "^0.25.0",
+    "vite-plus": "^1.9.0"
   }
 }

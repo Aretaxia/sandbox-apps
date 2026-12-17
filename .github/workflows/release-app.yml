@@ -31,7 +31,7 @@ jobs:
             exit 1
           fi
           cd "$APP_DIR"
-          pnpm install --frozen-lockfile || pnpm install
+          pnpm install --no-frozen-lockfile
           pnpm run build
           TGZ="${SLUG}-${VER}.tgz"
           tar -czf "../../${TGZ}" sandbox-extension.json dist/
