@@ -1,7 +1,4 @@
-import { createRequire } from "node:module";
-
-const require = createRequire(import.meta.url);
-const esbuild = require("../../apps/server/node_modules/esbuild");
+import * as esbuild from "esbuild";
 
 await esbuild.build({
   entryPoints: ["src/server/index.ts"],
