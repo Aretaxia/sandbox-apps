@@ -4,7 +4,7 @@ var __export = (target, all3) => {
     __defProp(target, name, { get: all3[name], enumerable: true });
 };
 
-// ../../node_modules/.pnpm/effect@4.2.0_patch_hash=15c9b2ba13f36064f7632ed935b162b6be2d9ac11b85ad81bcd5cef3b667e8ca/node_modules/effect/dist/Pipeable.js
+// node_modules/.pnpm/effect@4.2.1/node_modules/effect/dist/Pipeable.js
 var pipeArguments = (self, args2) => {
   let ret = self;
   for (let i = 0; i < args2.length; i++) ret = args2[i](ret);
@@ -22,7 +22,7 @@ var Class = /* @__PURE__ */ (function() {
   return PipeableBase;
 })();
 
-// ../../node_modules/.pnpm/effect@4.2.0_patch_hash=15c9b2ba13f36064f7632ed935b162b6be2d9ac11b85ad81bcd5cef3b667e8ca/node_modules/effect/dist/Function.js
+// node_modules/.pnpm/effect@4.2.1/node_modules/effect/dist/Function.js
 var dual = function(arity, body) {
   switch (arity) {
     case 0:
@@ -88,7 +88,7 @@ function memoizeIdempotent(f) {
   };
 }
 
-// ../../node_modules/.pnpm/effect@4.2.0_patch_hash=15c9b2ba13f36064f7632ed935b162b6be2d9ac11b85ad81bcd5cef3b667e8ca/node_modules/effect/dist/internal/equal.js
+// node_modules/.pnpm/effect@4.2.1/node_modules/effect/dist/internal/equal.js
 var errorSiteKeys = ["line", "column", "sourceURL", "originalLine", "originalColumn"];
 var ownKeys = (obj) => {
   const names = Object.getOwnPropertyNames(obj);
@@ -117,6 +117,12 @@ var getAllObjectKeys = (obj) => {
   return keys;
 };
 var byReferenceInstances = /* @__PURE__ */ new WeakSet();
+var isDomReference = (u) => {
+  for (let p = Object.getPrototypeOf(u); p !== null; p = Object.getPrototypeOf(p)) {
+    if (Object.hasOwn(p, "DOCUMENT_NODE") && Object.hasOwn(p, "nodeType") || Object.getOwnPropertyDescriptor(p, Symbol.toStringTag)?.value === "AbstractRange" || Object.hasOwn(p, "compareBoundaryPoints") && Object.hasOwn(p, "startOffset")) return true;
+  }
+  return false;
+};
 var objectKind = (u) => Array.isArray(u) ? 5 : ArrayBuffer.isView(u) ? u instanceof DataView ? 7 : 6 : Object.getPrototypeOf(u) === Object.prototype ? 0 : u instanceof Date ? 1 : u instanceof RegExp ? 2 : u instanceof Map ? 3 : u instanceof Set ? 4 : u instanceof ArrayBuffer ? 8 : typeof SharedArrayBuffer !== "undefined" && u instanceof SharedArrayBuffer ? 9 : 0;
 var toBytes = (u, kind) => {
   try {
@@ -139,10 +145,10 @@ var mix = (h) => {
 };
 var combine = (self, b) => mix(Math.imul(self, 2654435761) + Math.imul(b, 2246822507));
 
-// ../../node_modules/.pnpm/effect@4.2.0_patch_hash=15c9b2ba13f36064f7632ed935b162b6be2d9ac11b85ad81bcd5cef3b667e8ca/node_modules/effect/dist/internal/predicate.js
+// node_modules/.pnpm/effect@4.2.1/node_modules/effect/dist/internal/predicate.js
 var hasProperty = (self, property) => (typeof self === "object" && self !== null || typeof self === "function") && property in self;
 
-// ../../node_modules/.pnpm/effect@4.2.0_patch_hash=15c9b2ba13f36064f7632ed935b162b6be2d9ac11b85ad81bcd5cef3b667e8ca/node_modules/effect/dist/Hash.js
+// node_modules/.pnpm/effect@4.2.1/node_modules/effect/dist/Hash.js
 var symbol = "~effect/Hash";
 var hash = (self) => {
   switch (typeof self) {
@@ -195,7 +201,7 @@ var hash = (self) => {
           } else if (kind === 4) {
             h = hashUnordered(setSeed, self, hashSetElement);
           } else {
-            h = structure(self);
+            h = isDomReference(self) ? random(self) : structure(self);
           }
         } finally {
           visitedObjects.delete(self);
@@ -265,7 +271,7 @@ var hashSetElement = (element) => combine(setSeed, hash(element));
 var randomHashCache = /* @__PURE__ */ new WeakMap();
 var visitedObjects = /* @__PURE__ */ new WeakSet();
 
-// ../../node_modules/.pnpm/effect@4.2.0_patch_hash=15c9b2ba13f36064f7632ed935b162b6be2d9ac11b85ad81bcd5cef3b667e8ca/node_modules/effect/dist/Equal.js
+// node_modules/.pnpm/effect@4.2.1/node_modules/effect/dist/Equal.js
 var symbol2 = "~effect/Equal";
 function equals() {
   if (arguments.length === 1) {
@@ -370,7 +376,7 @@ function compareStructure(self, that) {
   } else if (kind === 4) {
     return self.size === that.size && compareHashed(self, that, hash, compareBoth);
   }
-  return compareRecords(self, that);
+  return !isDomReference(self) && !isDomReference(that) && compareRecords(self, that);
 }
 function compareArrays(self, that) {
   if (self.length !== that.length) {
@@ -438,7 +444,7 @@ var entryHash = (entry) => hash(entry[0]);
 var equalEntries = (self, that) => compareBoth(self[0], that[0]) && compareBoth(self[1], that[1]);
 var isEqual = (u) => hasProperty(u, symbol2) && typeof u[symbol2] === "function";
 
-// ../../node_modules/.pnpm/effect@4.2.0_patch_hash=15c9b2ba13f36064f7632ed935b162b6be2d9ac11b85ad81bcd5cef3b667e8ca/node_modules/effect/dist/internal/record.js
+// node_modules/.pnpm/effect@4.2.1/node_modules/effect/dist/internal/record.js
 function ownEnumerableKeys(self) {
   const keys = Object.keys(self);
   for (const key of Object.getOwnPropertySymbols(self)) {
@@ -471,7 +477,7 @@ function assignProperties(self, source) {
   }
 }
 
-// ../../node_modules/.pnpm/effect@4.2.0_patch_hash=15c9b2ba13f36064f7632ed935b162b6be2d9ac11b85ad81bcd5cef3b667e8ca/node_modules/effect/dist/Predicate.js
+// node_modules/.pnpm/effect@4.2.1/node_modules/effect/dist/Predicate.js
 function isString(input) {
   return typeof input === "string";
 }
@@ -523,7 +529,7 @@ function isIterable(input) {
   return hasProperty2(input, Symbol.iterator) || isString(input);
 }
 
-// ../../node_modules/.pnpm/effect@4.2.0_patch_hash=15c9b2ba13f36064f7632ed935b162b6be2d9ac11b85ad81bcd5cef3b667e8ca/node_modules/effect/dist/Redactable.js
+// node_modules/.pnpm/effect@4.2.1/node_modules/effect/dist/Redactable.js
 var symbolRedactable = /* @__PURE__ */ Symbol.for("~effect/Redactable");
 var isRedactable = (u) => hasProperty2(u, symbolRedactable);
 function redact(u) {
@@ -545,7 +551,7 @@ var emptyContext = {
   }
 };
 
-// ../../node_modules/.pnpm/effect@4.2.0_patch_hash=15c9b2ba13f36064f7632ed935b162b6be2d9ac11b85ad81bcd5cef3b667e8ca/node_modules/effect/dist/Formatter.js
+// node_modules/.pnpm/effect@4.2.1/node_modules/effect/dist/Formatter.js
 function format(input, options) {
   const space = options?.space ?? 0;
   const ancestors = /* @__PURE__ */ new WeakSet();
@@ -713,7 +719,7 @@ function isJsonPrimitiveWrapper(object) {
   return false;
 }
 
-// ../../node_modules/.pnpm/effect@4.2.0_patch_hash=15c9b2ba13f36064f7632ed935b162b6be2d9ac11b85ad81bcd5cef3b667e8ca/node_modules/effect/dist/Inspectable.js
+// node_modules/.pnpm/effect@4.2.1/node_modules/effect/dist/Inspectable.js
 var NodeInspectSymbol = /* @__PURE__ */ Symbol.for("nodejs.util.inspect.custom");
 var toJson = (input) => {
   try {
@@ -780,7 +786,7 @@ var Class2 = class {
   }
 };
 
-// ../../node_modules/.pnpm/effect@4.2.0_patch_hash=15c9b2ba13f36064f7632ed935b162b6be2d9ac11b85ad81bcd5cef3b667e8ca/node_modules/effect/dist/internal/stackTraceLimit.js
+// node_modules/.pnpm/effect@4.2.1/node_modules/effect/dist/internal/stackTraceLimit.js
 var isStackTraceLimitWritable = () => {
   const desc = Object.getOwnPropertyDescriptor(Error, "stackTraceLimit");
   if (desc === void 0) {
@@ -797,7 +803,7 @@ var setStackTraceLimit = (value3) => {
   }
 };
 
-// ../../node_modules/.pnpm/effect@4.2.0_patch_hash=15c9b2ba13f36064f7632ed935b162b6be2d9ac11b85ad81bcd5cef3b667e8ca/node_modules/effect/dist/Utils.js
+// node_modules/.pnpm/effect@4.2.1/node_modules/effect/dist/Utils.js
 var SingleShotGen = class {
   constructor(self) {
     this.value = self;
@@ -849,7 +855,7 @@ var pickInternalCall = () => {
 };
 var internalCall = /* @__PURE__ */ pickInternalCall();
 
-// ../../node_modules/.pnpm/effect@4.2.0_patch_hash=15c9b2ba13f36064f7632ed935b162b6be2d9ac11b85ad81bcd5cef3b667e8ca/node_modules/effect/dist/internal/core.js
+// node_modules/.pnpm/effect@4.2.1/node_modules/effect/dist/internal/core.js
 var EffectTypeId = `~effect/Effect`;
 var ExitTypeId = `~effect/Exit`;
 var effectVariance = {
@@ -1267,13 +1273,13 @@ var done = (value3) => {
   return exitFail(Done(value3));
 };
 
-// ../../node_modules/.pnpm/effect@4.2.0_patch_hash=15c9b2ba13f36064f7632ed935b162b6be2d9ac11b85ad81bcd5cef3b667e8ca/node_modules/effect/dist/Effectable.js
+// node_modules/.pnpm/effect@4.2.1/node_modules/effect/dist/Effectable.js
 var Prototype2 = (options) => makePrimitiveProto({
   op: options.label,
   [evaluate]: options.evaluate
 });
 
-// ../../node_modules/.pnpm/effect@4.2.0_patch_hash=15c9b2ba13f36064f7632ed935b162b6be2d9ac11b85ad81bcd5cef3b667e8ca/node_modules/effect/dist/internal/fiberCachedKeys.js
+// node_modules/.pnpm/effect@4.2.1/node_modules/effect/dist/internal/fiberCachedKeys.js
 var SchedulerKey = "effect/Scheduler";
 var MaxOpsBeforeYieldKey = "effect/Scheduler/MaxOpsBeforeYield";
 var PreventSchedulerYieldKey = "effect/Scheduler/PreventSchedulerYield";
@@ -1293,7 +1299,7 @@ var defaultMinimumLogLevel = "Info";
 var runtimeKeys = [SchedulerKey, TracerKey, TracerEnabledKey, ParentSpanKey, CurrentLogLevelKey, MinimumLogLevelKey, CurrentStackFrameKey, FiberRuntimeMetricsKey, SupervisorKey, MaxOpsBeforeYieldKey, PreventSchedulerYieldKey];
 var fiberCachedKeys = /* @__PURE__ */ new Set(runtimeKeys);
 
-// ../../node_modules/.pnpm/effect@4.2.0_patch_hash=15c9b2ba13f36064f7632ed935b162b6be2d9ac11b85ad81bcd5cef3b667e8ca/node_modules/effect/dist/internal/option.js
+// node_modules/.pnpm/effect@4.2.1/node_modules/effect/dist/internal/option.js
 var TypeId = "~effect/Option";
 var CommonProto = {
   [TypeId]: {
@@ -1359,7 +1365,7 @@ var SomeImpl = function(value3) {
 SomeImpl.prototype = SomeProto;
 var some = (value3) => new SomeImpl(value3);
 
-// ../../node_modules/.pnpm/effect@4.2.0_patch_hash=15c9b2ba13f36064f7632ed935b162b6be2d9ac11b85ad81bcd5cef3b667e8ca/node_modules/effect/dist/internal/result.js
+// node_modules/.pnpm/effect@4.2.1/node_modules/effect/dist/internal/result.js
 var TypeId2 = "~effect/Result";
 var CommonProto2 = {
   [TypeId2]: {
@@ -1426,7 +1432,7 @@ var SuccessImpl = function(success) {
 SuccessImpl.prototype = SuccessProto;
 var succeed = (success) => new SuccessImpl(success);
 
-// ../../node_modules/.pnpm/effect@4.2.0_patch_hash=15c9b2ba13f36064f7632ed935b162b6be2d9ac11b85ad81bcd5cef3b667e8ca/node_modules/effect/dist/Order.js
+// node_modules/.pnpm/effect@4.2.1/node_modules/effect/dist/Order.js
 function make(compare) {
   return (self, that) => self === that ? 0 : compare(self, that);
 }
@@ -1440,7 +1446,7 @@ var Number2 = /* @__PURE__ */ make((self, that) => {
 var mapInput = /* @__PURE__ */ dual(2, (self, f) => make((b1, b2) => self(f(b1), f(b2))));
 var isGreaterThan = (O) => dual(2, (self, that) => O(self, that) === 1);
 
-// ../../node_modules/.pnpm/effect@4.2.0_patch_hash=15c9b2ba13f36064f7632ed935b162b6be2d9ac11b85ad81bcd5cef3b667e8ca/node_modules/effect/dist/Option.js
+// node_modules/.pnpm/effect@4.2.1/node_modules/effect/dist/Option.js
 var none2 = () => none;
 var some2 = some;
 var isNone2 = isNone;
@@ -1457,7 +1463,7 @@ var getOrUndefined = /* @__PURE__ */ getOrElse(constUndefined);
 var map = /* @__PURE__ */ dual(2, (self, f) => isNone2(self) ? none2() : some2(f(self.value)));
 var flatMap = /* @__PURE__ */ dual(2, (self, f) => isNone2(self) ? none2() : f(self.value));
 
-// ../../node_modules/.pnpm/effect@4.2.0_patch_hash=15c9b2ba13f36064f7632ed935b162b6be2d9ac11b85ad81bcd5cef3b667e8ca/node_modules/effect/dist/Context.js
+// node_modules/.pnpm/effect@4.2.1/node_modules/effect/dist/Context.js
 var ServiceTypeId = "~effect/Context/Service";
 var Service = function() {
   function KeyClass() {
@@ -1746,13 +1752,13 @@ var mergeAll = (...ctxs) => {
 };
 var Reference = Service;
 
-// ../../node_modules/.pnpm/effect@4.2.0_patch_hash=15c9b2ba13f36064f7632ed935b162b6be2d9ac11b85ad81bcd5cef3b667e8ca/node_modules/effect/dist/internal/array.js
+// node_modules/.pnpm/effect@4.2.1/node_modules/effect/dist/internal/array.js
 var isArrayNonEmpty = (self) => self.length > 0;
 
-// ../../node_modules/.pnpm/effect@4.2.0_patch_hash=15c9b2ba13f36064f7632ed935b162b6be2d9ac11b85ad81bcd5cef3b667e8ca/node_modules/effect/dist/internal/count.js
+// node_modules/.pnpm/effect@4.2.1/node_modules/effect/dist/internal/count.js
 var normalize = (n) => n > 0 ? Math.floor(n) : 0;
 
-// ../../node_modules/.pnpm/effect@4.2.0_patch_hash=15c9b2ba13f36064f7632ed935b162b6be2d9ac11b85ad81bcd5cef3b667e8ca/node_modules/effect/dist/Result.js
+// node_modules/.pnpm/effect@4.2.1/node_modules/effect/dist/Result.js
 var succeed2 = succeed;
 var fail2 = fail;
 var isFailure2 = isFailure;
@@ -1769,7 +1775,7 @@ var getOrThrowWith = /* @__PURE__ */ dual(2, (self, onFailure) => {
 });
 var getOrThrow = /* @__PURE__ */ getOrThrowWith(identity);
 
-// ../../node_modules/.pnpm/effect@4.2.0_patch_hash=15c9b2ba13f36064f7632ed935b162b6be2d9ac11b85ad81bcd5cef3b667e8ca/node_modules/effect/dist/Array.js
+// node_modules/.pnpm/effect@4.2.1/node_modules/effect/dist/Array.js
 var Array2 = globalThis.Array;
 var fromIterable = (collection) => Array2.isArray(collection) ? collection : Array2.from(collection);
 var isArray = Array2.isArray;
@@ -1777,14 +1783,14 @@ var isArrayNonEmpty2 = isArrayNonEmpty;
 var isReadonlyArrayNonEmpty = isArrayNonEmpty;
 var sort = /* @__PURE__ */ dual(2, (self, O) => {
   const out = Array2.from(self);
-  out.sort(O);
-  return out;
+  return out.includes(void 0) ? sortWith(out, identity, O) : out.sort(O);
 });
+var sortWith = /* @__PURE__ */ dual(3, (self, f, order) => Array2.from(self).map((a) => [a, f(a)]).sort(([, a], [, b]) => order(a, b)).map(([_]) => _));
 var empty2 = () => [];
 var of = (a) => [a];
 var map2 = /* @__PURE__ */ dual(2, (self, f) => self.map(f));
 
-// ../../node_modules/.pnpm/effect@4.2.0_patch_hash=15c9b2ba13f36064f7632ed935b162b6be2d9ac11b85ad81bcd5cef3b667e8ca/node_modules/effect/dist/Duration.js
+// node_modules/.pnpm/effect@4.2.1/node_modules/effect/dist/Duration.js
 var TypeId4 = "~effect/Duration";
 var bigint0 = /* @__PURE__ */ BigInt(0);
 var bigint1 = /* @__PURE__ */ BigInt(1);
@@ -2078,7 +2084,7 @@ var Equivalence = (self, that) => matchPair(self, that, {
 });
 var equals2 = /* @__PURE__ */ dual(2, (self, that) => Equivalence(self, that));
 
-// ../../node_modules/.pnpm/effect@4.2.0_patch_hash=15c9b2ba13f36064f7632ed935b162b6be2d9ac11b85ad81bcd5cef3b667e8ca/node_modules/effect/dist/Scheduler.js
+// node_modules/.pnpm/effect@4.2.1/node_modules/effect/dist/Scheduler.js
 var defaultScheduler;
 var getDefaultScheduler = () => defaultScheduler ??= new MixedScheduler();
 var setMicrotask = (f) => {
@@ -2106,12 +2112,30 @@ var postTask = (scheduler, f) => {
     cancelled = true;
   };
 };
+var channel;
+var makeChannel = () => {
+  const tasks = [];
+  const {
+    port1,
+    port2
+  } = new MessageChannel();
+  port1.onmessage = () => tasks.shift()();
+  return {
+    postTask(task) {
+      port2.postMessage(0);
+      tasks.push(task);
+    }
+  };
+};
 var setTimer = typeof globalThis.setImmediate === "function" ? (f) => {
   const timer = globalThis.setImmediate(f);
   return () => globalThis.clearImmediate(timer);
 } : (f) => {
   const scheduler = globalThis.scheduler;
   if (typeof scheduler?.postTask === "function") return postTask(scheduler, f);
+  if ("onmessage" in globalThis && typeof MessageChannel === "function") {
+    return postTask(channel ??= makeChannel(), f);
+  }
   const timer = setTimeout(f, 0);
   return () => clearTimeout(timer);
 };
@@ -2212,11 +2236,11 @@ var MixedSchedulerDispatcher = class {
   }
 };
 
-// ../../node_modules/.pnpm/effect@4.2.0_patch_hash=15c9b2ba13f36064f7632ed935b162b6be2d9ac11b85ad81bcd5cef3b667e8ca/node_modules/effect/dist/Data.js
+// node_modules/.pnpm/effect@4.2.1/node_modules/effect/dist/Data.js
 var Error3 = Error2;
 var TaggedError2 = TaggedError;
 
-// ../../node_modules/.pnpm/effect@4.2.0_patch_hash=15c9b2ba13f36064f7632ed935b162b6be2d9ac11b85ad81bcd5cef3b667e8ca/node_modules/effect/dist/encoding/EncodingError.js
+// node_modules/.pnpm/effect@4.2.1/node_modules/effect/dist/encoding/EncodingError.js
 var EncodingErrorTypeId = "~effect/encoding/EncodingError";
 var EncodingError = class extends (/* @__PURE__ */ TaggedError2("EncodingError")) {
   /**
@@ -2231,7 +2255,7 @@ var EncodingError = class extends (/* @__PURE__ */ TaggedError2("EncodingError")
   [EncodingErrorTypeId] = EncodingErrorTypeId;
 };
 
-// ../../node_modules/.pnpm/effect@4.2.0_patch_hash=15c9b2ba13f36064f7632ed935b162b6be2d9ac11b85ad81bcd5cef3b667e8ca/node_modules/effect/dist/encoding/Hex.js
+// node_modules/.pnpm/effect@4.2.1/node_modules/effect/dist/encoding/Hex.js
 var random2 = (length) => {
   switch (length) {
     case 16:
@@ -2266,7 +2290,7 @@ var random32 = () => {
   return String.fromCharCode(hexCharCodes[a >>> 28], hexCharCodes[a >>> 24 & 15], hexCharCodes[a >>> 20 & 15], hexCharCodes[a >>> 16 & 15], hexCharCodes[a >>> 12 & 15], hexCharCodes[a >>> 8 & 15], hexCharCodes[a >>> 4 & 15], hexCharCodes[a & 15], hexCharCodes[b >>> 28], hexCharCodes[b >>> 24 & 15], hexCharCodes[b >>> 20 & 15], hexCharCodes[b >>> 16 & 15], hexCharCodes[b >>> 12 & 15], hexCharCodes[b >>> 8 & 15], hexCharCodes[b >>> 4 & 15], hexCharCodes[b & 15], hexCharCodes[c >>> 28], hexCharCodes[c >>> 24 & 15], hexCharCodes[c >>> 20 & 15], hexCharCodes[c >>> 16 & 15], hexCharCodes[c >>> 12 & 15], hexCharCodes[c >>> 8 & 15], hexCharCodes[c >>> 4 & 15], hexCharCodes[c & 15], hexCharCodes[d >>> 28], hexCharCodes[d >>> 24 & 15], hexCharCodes[d >>> 20 & 15], hexCharCodes[d >>> 16 & 15], hexCharCodes[d >>> 12 & 15], hexCharCodes[d >>> 8 & 15], hexCharCodes[d >>> 4 & 15], hexCharCodes[d & 15]);
 };
 
-// ../../node_modules/.pnpm/effect@4.2.0_patch_hash=15c9b2ba13f36064f7632ed935b162b6be2d9ac11b85ad81bcd5cef3b667e8ca/node_modules/effect/dist/Tracer.js
+// node_modules/.pnpm/effect@4.2.1/node_modules/effect/dist/Tracer.js
 var ParentSpanKey2 = "effect/Tracer/ParentSpan";
 var ParentSpan = class extends (/* @__PURE__ */ Service()(ParentSpanKey2)) {
 };
@@ -2345,7 +2369,7 @@ var NativeSpan = class {
   }
 };
 
-// ../../node_modules/.pnpm/effect@4.2.0_patch_hash=15c9b2ba13f36064f7632ed935b162b6be2d9ac11b85ad81bcd5cef3b667e8ca/node_modules/effect/dist/internal/references.js
+// node_modules/.pnpm/effect@4.2.1/node_modules/effect/dist/internal/references.js
 var CurrentStackFrame = /* @__PURE__ */ Reference(CurrentStackFrameKey, {
   defaultValue: constUndefined
 });
@@ -2368,7 +2392,7 @@ var CurrentLogSpans = /* @__PURE__ */ Reference("effect/References/CurrentLogSpa
   defaultValue: () => []
 });
 
-// ../../node_modules/.pnpm/effect@4.2.0_patch_hash=15c9b2ba13f36064f7632ed935b162b6be2d9ac11b85ad81bcd5cef3b667e8ca/node_modules/effect/dist/internal/tracer.js
+// node_modules/.pnpm/effect@4.2.1/node_modules/effect/dist/internal/tracer.js
 var makeStackCleaner = (line) => (stack) => {
   let cache2;
   return () => {
@@ -2383,7 +2407,7 @@ var makeStackCleaner = (line) => (stack) => {
   };
 };
 
-// ../../node_modules/.pnpm/effect@4.2.0_patch_hash=15c9b2ba13f36064f7632ed935b162b6be2d9ac11b85ad81bcd5cef3b667e8ca/node_modules/effect/dist/internal/effect.js
+// node_modules/.pnpm/effect@4.2.1/node_modules/effect/dist/internal/effect.js
 var Interrupt = class extends ReasonBase {
   constructor(fiberId2, annotations = constEmptyAnnotations) {
     super("Interrupt", annotations, "Interrupted");
@@ -4678,7 +4702,7 @@ function interruptChildrenPatch() {
   fiberMiddleware.interruptChildren ??= fiberInterruptChildren;
 }
 
-// ../../node_modules/.pnpm/effect@4.2.0_patch_hash=15c9b2ba13f36064f7632ed935b162b6be2d9ac11b85ad81bcd5cef3b667e8ca/node_modules/effect/dist/Deferred.js
+// node_modules/.pnpm/effect@4.2.1/node_modules/effect/dist/Deferred.js
 var TypeId5 = "~effect/Deferred";
 var DeferredProto = {
   [TypeId5]: {
@@ -4725,7 +4749,7 @@ var doneUnsafe = (self, effect2) => {
   return true;
 };
 
-// ../../node_modules/.pnpm/effect@4.2.0_patch_hash=15c9b2ba13f36064f7632ed935b162b6be2d9ac11b85ad81bcd5cef3b667e8ca/node_modules/effect/dist/Scope.js
+// node_modules/.pnpm/effect@4.2.1/node_modules/effect/dist/Scope.js
 var Scope = scopeTag;
 var makeUnsafe3 = scopeMakeUnsafe;
 var provide = provideScope;
@@ -4734,7 +4758,7 @@ var addFinalizer2 = scopeAddFinalizer;
 var forkUnsafe2 = scopeForkUnsafe;
 var close = scopeClose;
 
-// ../../node_modules/.pnpm/effect@4.2.0_patch_hash=15c9b2ba13f36064f7632ed935b162b6be2d9ac11b85ad81bcd5cef3b667e8ca/node_modules/effect/dist/Layer.js
+// node_modules/.pnpm/effect@4.2.1/node_modules/effect/dist/Layer.js
 var TypeId6 = "~effect/Layer";
 var MemoMapTypeId = "~effect/Layer/MemoMap";
 var makeMemoMapEntry = (memoMap, layer12) => {
@@ -4850,7 +4874,7 @@ var mergeAll2 = (...layers) => fromBuildMemo((memoMap, scope3) => mergeAllEffect
 var provideWith = (self, that, f) => fromBuildMemo((memoMap, scope3) => flatMap2(Array.isArray(that) ? mergeAllEffect(that, memoMap, scope3) : that.build(memoMap, scope3), (context3) => self.build(memoMap, scope3).pipe(provideContext(context3), map3((merged) => f(merged, context3)))));
 var provideMerge = /* @__PURE__ */ dual(2, (self, that) => provideWith(self, that, (self2, that2) => merge(that2, self2)));
 
-// ../../node_modules/.pnpm/effect@4.2.0_patch_hash=15c9b2ba13f36064f7632ed935b162b6be2d9ac11b85ad81bcd5cef3b667e8ca/node_modules/effect/dist/Exit.js
+// node_modules/.pnpm/effect@4.2.1/node_modules/effect/dist/Exit.js
 var succeed5 = exitSucceed;
 var failCause3 = exitFailCause;
 var fail5 = exitFail;
@@ -4858,7 +4882,7 @@ var void_2 = exitVoid;
 var isSuccess3 = exitIsSuccess;
 var isFailure3 = exitIsFailure;
 
-// ../../node_modules/.pnpm/effect@4.2.0_patch_hash=15c9b2ba13f36064f7632ed935b162b6be2d9ac11b85ad81bcd5cef3b667e8ca/node_modules/effect/dist/Cause.js
+// node_modules/.pnpm/effect@4.2.1/node_modules/effect/dist/Cause.js
 var isCause2 = isCause;
 var isFailReason2 = isFailReason;
 var fromReasons = causeFromReasons;
@@ -4870,10 +4894,10 @@ var Done2 = Done;
 var done3 = done;
 var UnknownError2 = UnknownError;
 
-// ../../node_modules/.pnpm/effect@4.2.0_patch_hash=15c9b2ba13f36064f7632ed935b162b6be2d9ac11b85ad81bcd5cef3b667e8ca/node_modules/effect/dist/Clock.js
+// node_modules/.pnpm/effect@4.2.1/node_modules/effect/dist/Clock.js
 var currentTimeMillis2 = currentTimeMillis;
 
-// ../../node_modules/.pnpm/effect@4.2.0_patch_hash=15c9b2ba13f36064f7632ed935b162b6be2d9ac11b85ad81bcd5cef3b667e8ca/node_modules/effect/dist/internal/dateTime.js
+// node_modules/.pnpm/effect@4.2.1/node_modules/effect/dist/internal/dateTime.js
 var TypeId7 = "~effect/DateTime";
 var TimeZoneTypeId = "~effect/DateTime/TimeZone";
 var Proto2 = {
@@ -5051,7 +5075,7 @@ var formatIsoOffset = (self) => {
 };
 var formatIsoZoned = (self) => self.zone._tag === "Offset" ? formatIsoOffset(self) : `${formatIsoOffset(self)}[${self.zone.id}]`;
 
-// ../../node_modules/.pnpm/effect@4.2.0_patch_hash=15c9b2ba13f36064f7632ed935b162b6be2d9ac11b85ad81bcd5cef3b667e8ca/node_modules/effect/dist/String.js
+// node_modules/.pnpm/effect@4.2.1/node_modules/effect/dist/String.js
 var String3 = globalThis.String;
 var loneSurrogate = /[\uD800-\uDFFF]/u;
 var isWellFormed = (self) => self.isWellFormed?.() ?? !loneSurrogate.test(self);
@@ -5059,7 +5083,7 @@ var SPLIT_LOWER_UPPER_REGEXP = new RegExp("([\\p{Ll}\\p{N}]\\p{M}*)(\\p{Lu})", "
 var SPLIT_UPPER_UPPER_REGEXP = new RegExp("(\\p{Lu}\\p{M}*)(\\p{Lu}\\p{M}*\\p{Ll})", "gu");
 var SPLIT_REGEXP = [SPLIT_LOWER_UPPER_REGEXP, SPLIT_UPPER_UPPER_REGEXP, new RegExp("(\\p{L}\\p{M}*)(\\p{N})", "gu"), new RegExp("(\\p{N}\\p{M}*)(\\p{L})", "gu")];
 
-// ../../node_modules/.pnpm/effect@4.2.0_patch_hash=15c9b2ba13f36064f7632ed935b162b6be2d9ac11b85ad81bcd5cef3b667e8ca/node_modules/effect/dist/Pull.js
+// node_modules/.pnpm/effect@4.2.1/node_modules/effect/dist/Pull.js
 var catchDone = /* @__PURE__ */ dual(2, (effect2, f) => catchCauseFilter(effect2, filterDoneLeftover, (l) => f(l)));
 var isDoneCause = (cause) => cause.reasons.some(isDoneFailure);
 var isDoneFailure = (failure) => failure._tag === "Fail" && isDone2(failure.error);
@@ -5092,7 +5116,7 @@ var matchEffect2 = /* @__PURE__ */ dual(2, (self, options) => matchCauseEffect(s
   }
 }));
 
-// ../../node_modules/.pnpm/effect@4.2.0_patch_hash=15c9b2ba13f36064f7632ed935b162b6be2d9ac11b85ad81bcd5cef3b667e8ca/node_modules/effect/dist/Schedule.js
+// node_modules/.pnpm/effect@4.2.1/node_modules/effect/dist/Schedule.js
 var TypeId8 = "~effect/Schedule";
 var CurrentMetadata = /* @__PURE__ */ Reference("effect/Schedule/CurrentMetadata", {
   defaultValue: /* @__PURE__ */ constant({
@@ -5181,7 +5205,7 @@ var while_ = /* @__PURE__ */ dual(2, (self, predicate) => fromStep(map3(toStep(s
 })));
 var forever2 = /* @__PURE__ */ spaced(zero);
 
-// ../../node_modules/.pnpm/effect@4.2.0_patch_hash=15c9b2ba13f36064f7632ed935b162b6be2d9ac11b85ad81bcd5cef3b667e8ca/node_modules/effect/dist/internal/schedule.js
+// node_modules/.pnpm/effect@4.2.1/node_modules/effect/dist/internal/schedule.js
 var repeatOrElse = /* @__PURE__ */ dual(3, (self, schedule2, orElse2) => flatMap2(toStepWithMetadata(schedule2), (step2) => {
   let meta = CurrentMetadata.defaultValue();
   const loop = (input) => matchEffect2(step2(input), {
@@ -5225,7 +5249,7 @@ var buildFromOptions = (options) => {
   return schedule2;
 };
 
-// ../../node_modules/.pnpm/effect@4.2.0_patch_hash=15c9b2ba13f36064f7632ed935b162b6be2d9ac11b85ad81bcd5cef3b667e8ca/node_modules/effect/dist/Effect.js
+// node_modules/.pnpm/effect@4.2.1/node_modules/effect/dist/Effect.js
 var isEffect2 = isEffect;
 var all2 = all;
 var forEach2 = forEach;
@@ -5337,7 +5361,7 @@ var mapErrorEager2 = mapErrorEager;
 var flatMapEager2 = flatMapEager;
 var fnUntracedEager2 = fnUntracedEager;
 
-// ../../node_modules/.pnpm/effect@4.2.0_patch_hash=15c9b2ba13f36064f7632ed935b162b6be2d9ac11b85ad81bcd5cef3b667e8ca/node_modules/effect/dist/Fiber.js
+// node_modules/.pnpm/effect@4.2.1/node_modules/effect/dist/Fiber.js
 var await_ = fiberAwait;
 var awaitAll = fiberAwaitAll;
 var join = fiberJoin;
@@ -5345,7 +5369,7 @@ var interrupt3 = fiberInterrupt;
 var getCurrent = getCurrentFiber;
 var runIn = fiberRunIn;
 
-// ../../node_modules/.pnpm/effect@4.2.0_patch_hash=15c9b2ba13f36064f7632ed935b162b6be2d9ac11b85ad81bcd5cef3b667e8ca/node_modules/effect/dist/BigInt.js
+// node_modules/.pnpm/effect@4.2.1/node_modules/effect/dist/BigInt.js
 var BigInt2 = globalThis.BigInt;
 var toNumber = (b) => {
   if (b > BigInt2(Number.MAX_SAFE_INTEGER) || b < BigInt2(Number.MIN_SAFE_INTEGER)) {
@@ -5354,7 +5378,7 @@ var toNumber = (b) => {
   return some2(Number(b));
 };
 
-// ../../node_modules/.pnpm/effect@4.2.0_patch_hash=15c9b2ba13f36064f7632ed935b162b6be2d9ac11b85ad81bcd5cef3b667e8ca/node_modules/effect/dist/ByteSize.js
+// node_modules/.pnpm/effect@4.2.1/node_modules/effect/dist/ByteSize.js
 var bigint03 = /* @__PURE__ */ BigInt(0);
 var bigint12 = /* @__PURE__ */ BigInt(1);
 var decimalBase = /* @__PURE__ */ BigInt(1e3);
@@ -5483,7 +5507,7 @@ var fromInputUnsafe2 = (input) => {
 };
 var bytes = (value3) => typeof value3 === "bigint" ? fromInputUnsafe2(value3) : fromNumber(value3);
 
-// ../../node_modules/.pnpm/effect@4.2.0_patch_hash=15c9b2ba13f36064f7632ed935b162b6be2d9ac11b85ad81bcd5cef3b667e8ca/node_modules/effect/dist/internal/pathFilter.js
+// node_modules/.pnpm/effect@4.2.1/node_modules/effect/dist/internal/pathFilter.js
 var TypeId9 = "~effect/PathFilter";
 var isFilter = (u) => hasProperty2(u, TypeId9);
 var splitScope = (scope3) => {
@@ -5690,7 +5714,7 @@ var evaluate2 = (evaluator2, segments, directory) => {
   return decision;
 };
 
-// ../../node_modules/.pnpm/effect@4.2.0_patch_hash=15c9b2ba13f36064f7632ed935b162b6be2d9ac11b85ad81bcd5cef3b667e8ca/node_modules/effect/dist/internal/glob.js
+// node_modules/.pnpm/effect@4.2.1/node_modules/effect/dist/internal/glob.js
 var maxExpansions = 1e4;
 var maxExpandedLength = 2 ** 22;
 var maxBraceDepth = 64;
@@ -6494,7 +6518,7 @@ var walk = /* @__PURE__ */ fnUntraced2(function* (fs, filter7, root) {
   })), _await(failed));
 });
 
-// ../../node_modules/.pnpm/effect@4.2.0_patch_hash=15c9b2ba13f36064f7632ed935b162b6be2d9ac11b85ad81bcd5cef3b667e8ca/node_modules/effect/dist/PathFilter.js
+// node_modules/.pnpm/effect@4.2.1/node_modules/effect/dist/PathFilter.js
 var PathFilter_exports = {};
 __export(PathFilter_exports, {
   concat: () => concat,
@@ -6652,7 +6676,7 @@ var excludes = /* @__PURE__ */ dual((args2) => isPathFilter(args2[0]), (self, pa
   });
 });
 
-// ../../node_modules/.pnpm/effect@4.2.0_patch_hash=15c9b2ba13f36064f7632ed935b162b6be2d9ac11b85ad81bcd5cef3b667e8ca/node_modules/effect/dist/PlatformError.js
+// node_modules/.pnpm/effect@4.2.1/node_modules/effect/dist/PlatformError.js
 var TypeId11 = "~effect/PlatformError";
 var BadArgument = class extends (/* @__PURE__ */ TaggedError2("BadArgument")) {
   /**
@@ -6712,10 +6736,10 @@ var PlatformError = class extends (/* @__PURE__ */ TaggedError2("PlatformError")
 var systemError = (options) => new PlatformError(new SystemError(options));
 var badArgument = (options) => new PlatformError(new BadArgument(options));
 
-// ../../node_modules/.pnpm/effect@4.2.0_patch_hash=15c9b2ba13f36064f7632ed935b162b6be2d9ac11b85ad81bcd5cef3b667e8ca/node_modules/effect/dist/Latch.js
+// node_modules/.pnpm/effect@4.2.1/node_modules/effect/dist/Latch.js
 var makeUnsafe4 = makeLatchUnsafe;
 
-// ../../node_modules/.pnpm/effect@4.2.0_patch_hash=15c9b2ba13f36064f7632ed935b162b6be2d9ac11b85ad81bcd5cef3b667e8ca/node_modules/effect/dist/MutableRef.js
+// node_modules/.pnpm/effect@4.2.1/node_modules/effect/dist/MutableRef.js
 var TypeId12 = "~effect/MutableRef";
 var MutableRefProto = {
   [TypeId12]: TypeId12,
@@ -6737,7 +6761,7 @@ var set = /* @__PURE__ */ dual(2, (self, value3) => {
   return self;
 });
 
-// ../../node_modules/.pnpm/effect@4.2.0_patch_hash=15c9b2ba13f36064f7632ed935b162b6be2d9ac11b85ad81bcd5cef3b667e8ca/node_modules/effect/dist/MutableList.js
+// node_modules/.pnpm/effect@4.2.1/node_modules/effect/dist/MutableList.js
 var Empty = /* @__PURE__ */ Symbol.for("effect/MutableList/Empty");
 var make10 = () => ({
   head: void 0,
@@ -6884,7 +6908,7 @@ var filter2 = (self, f) => {
 };
 var remove = (self, value3) => filter2(self, (v) => v !== value3);
 
-// ../../node_modules/.pnpm/effect@4.2.0_patch_hash=15c9b2ba13f36064f7632ed935b162b6be2d9ac11b85ad81bcd5cef3b667e8ca/node_modules/effect/dist/PubSub.js
+// node_modules/.pnpm/effect@4.2.1/node_modules/effect/dist/PubSub.js
 var TypeId13 = "~effect/PubSub";
 var SubscriptionTypeId = "~effect/PubSub/Subscription";
 var make11 = (options) => sync2(() => makePubSubUnsafe(options.atomicPubSub(), /* @__PURE__ */ new Map(), makeUnsafe3(), makeUnsafe4(false), make9(false), options.strategy(), make9(none2())));
@@ -7369,7 +7393,7 @@ var emptyReplayWindow = {
   close: () => void 0
 };
 
-// ../../node_modules/.pnpm/effect@4.2.0_patch_hash=15c9b2ba13f36064f7632ed935b162b6be2d9ac11b85ad81bcd5cef3b667e8ca/node_modules/effect/dist/Queue.js
+// node_modules/.pnpm/effect@4.2.1/node_modules/effect/dist/Queue.js
 var TypeId14 = "~effect/Queue";
 var EnqueueTypeId = "~effect/Queue/Enqueue";
 var DequeueTypeId = "~effect/Queue/Dequeue";
@@ -7664,7 +7688,7 @@ var finalize = (self, exit3, deferNotify = false) => {
   else notify();
 };
 
-// ../../node_modules/.pnpm/effect@4.2.0_patch_hash=15c9b2ba13f36064f7632ed935b162b6be2d9ac11b85ad81bcd5cef3b667e8ca/node_modules/effect/dist/Semaphore.js
+// node_modules/.pnpm/effect@4.2.1/node_modules/effect/dist/Semaphore.js
 var makeUnsafe5 = (permits) => new SemaphoreImpl(permits);
 var firstAvailableWaiter = (self) => {
   if (self.free < self.waiterPermitsLowerBound) return void 0;
@@ -7799,7 +7823,7 @@ var SemaphoreImpl = class {
   }
 };
 
-// ../../node_modules/.pnpm/effect@4.2.0_patch_hash=15c9b2ba13f36064f7632ed935b162b6be2d9ac11b85ad81bcd5cef3b667e8ca/node_modules/effect/dist/Channel.js
+// node_modules/.pnpm/effect@4.2.1/node_modules/effect/dist/Channel.js
 var TypeId16 = "~effect/Channel";
 var isChannel = (u) => hasProperty2(u, TypeId16);
 var ChannelProto = {
@@ -7827,7 +7851,7 @@ var fromTransformBracket = (f) => fromTransform(fnUntraced2(function* (upstream,
   const pull = yield* onError2(f(upstream, scope3, closableScope), onCause);
   return onError2(pull, onCause);
 }));
-var toTransform = (channel) => channel.transform;
+var toTransform = (channel2) => channel2.transform;
 var asyncQueue = (scope3, f, options) => make12({
   capacity: options?.bufferSize,
   strategy: options?.strategy
@@ -7960,7 +7984,7 @@ var merge2 = /* @__PURE__ */ dual((args2) => isChannel(args2[0]) && isChannel(ar
       }
     }
   }
-  const runSide = (side, channel, scope3) => toTransform(channel)(upstream, scope3).pipe(flatMap3((pull) => pull.pipe(flatMap3((value3) => offer(queue, value3)), forever3)), onError2((cause) => onExitPrimitive2(doneExitFromCause(cause), (exit3) => close(scope3, exit3)).pipe(matchCauseEffect2({
+  const runSide = (side, channel2, scope3) => toTransform(channel2)(upstream, scope3).pipe(flatMap3((pull) => pull.pipe(flatMap3((value3) => offer(queue, value3)), forever3)), onError2((cause) => onExitPrimitive2(doneExitFromCause(cause), (exit3) => close(scope3, exit3)).pipe(matchCauseEffect2({
     onFailure: (cause2) => onExit4(side, cause2),
     onSuccess: () => onExit4(side, cause)
   }))), forkIn2(forkedScope, {
@@ -8066,11 +8090,11 @@ var hasUpstreamFailure = (cause) => cause.reasons.some(isUpstreamFailure);
 var upstreamFailureToDefect = (pull) => catchCause2(pull, (cause) => isDoneCause(cause) ? failCause4(cause) : die3(Done2(cause)));
 var unwrapUpstreamFailure = (cause) => hasUpstreamFailure(cause) ? fromReasons(cause.reasons.flatMap((reason) => isUpstreamFailure(reason) ? reason.defect.value.reasons : [reason])) : cause;
 var restoreUpstreamFailure = (effect2) => catchCause2(effect2, (cause) => failCause4(unwrapUpstreamFailure(cause)));
-var unwrap = (channel) => fromTransform((upstream, scope3) => {
+var unwrap = (channel2) => fromTransform((upstream, scope3) => {
   let pull;
   return succeed6(suspend2(() => {
     if (pull) return pull;
-    return channel.pipe(provide(scope3), flatMap3((channel2) => toTransform(channel2)(upstream, scope3)), flatMap3((pull_) => pull = pull_));
+    return channel2.pipe(provide(scope3), flatMap3((channel3) => toTransform(channel3)(upstream, scope3)), flatMap3((pull_) => pull = pull_));
   }));
 });
 var runWith = (self, f, onHalt) => suspend2(() => {
@@ -8093,15 +8117,15 @@ var runFold = /* @__PURE__ */ dual(3, (self, initial, f) => suspend2(() => {
 }));
 var toPullScoped = (self, scope3) => toTransform(self)(done3(), scope3);
 
-// ../../node_modules/.pnpm/effect@4.2.0_patch_hash=15c9b2ba13f36064f7632ed935b162b6be2d9ac11b85ad81bcd5cef3b667e8ca/node_modules/effect/dist/internal/stream.js
+// node_modules/.pnpm/effect@4.2.1/node_modules/effect/dist/internal/stream.js
 var TypeId17 = "~effect/Stream";
 var streamVariance = {
   _R: identity,
   _E: identity,
   _A: identity
 };
-var Stream = function(channel) {
-  this.channel = channel;
+var Stream = function(channel2) {
+  this.channel = channel2;
 };
 Stream.prototype = {
   [TypeId17]: streamVariance,
@@ -8109,9 +8133,9 @@ Stream.prototype = {
     return pipeArguments(this, arguments);
   }
 };
-var fromChannel = (channel) => new Stream(channel);
+var fromChannel = (channel2) => new Stream(channel2);
 
-// ../../node_modules/.pnpm/effect@4.2.0_patch_hash=15c9b2ba13f36064f7632ed935b162b6be2d9ac11b85ad81bcd5cef3b667e8ca/node_modules/effect/dist/Sink.js
+// node_modules/.pnpm/effect@4.2.1/node_modules/effect/dist/Sink.js
 var TypeId18 = "~effect/Sink";
 var endVoid = /* @__PURE__ */ succeed6([void 0]);
 var sinkVariance = {
@@ -8128,7 +8152,7 @@ var SinkProto = {
   }
 };
 var isSink = (u) => hasProperty2(u, TypeId18);
-var fromChannel2 = (channel) => fromTransform2((upstream, scope3) => toTransform(channel)(upstream, scope3).pipe(flatMap3(forever3({
+var fromChannel2 = (channel2) => fromTransform2((upstream, scope3) => toTransform(channel2)(upstream, scope3).pipe(flatMap3(forever3({
   disableYield: true
 })), catchDone(succeed6)));
 var fromTransform2 = (transform3) => {
@@ -8148,7 +8172,7 @@ var forEachArray = (f) => fromTransform2((upstream) => upstream.pipe(flatMap3(f)
 }), catchDone(() => endVoid)));
 var unwrap2 = (effect2) => fromChannel2(unwrap(map5(effect2, toChannel)));
 
-// ../../node_modules/.pnpm/effect@4.2.0_patch_hash=15c9b2ba13f36064f7632ed935b162b6be2d9ac11b85ad81bcd5cef3b667e8ca/node_modules/effect/dist/internal/rcRef.js
+// node_modules/.pnpm/effect@4.2.1/node_modules/effect/dist/internal/rcRef.js
 var TypeId19 = "~effect/RcRef";
 var stateEmpty = {
   _tag: "Empty"
@@ -8281,11 +8305,11 @@ var release = (self, state) => {
   return void_3;
 };
 
-// ../../node_modules/.pnpm/effect@4.2.0_patch_hash=15c9b2ba13f36064f7632ed935b162b6be2d9ac11b85ad81bcd5cef3b667e8ca/node_modules/effect/dist/RcRef.js
+// node_modules/.pnpm/effect@4.2.1/node_modules/effect/dist/RcRef.js
 var make14 = make13;
 var get4 = get3;
 
-// ../../node_modules/.pnpm/effect@4.2.0_patch_hash=15c9b2ba13f36064f7632ed935b162b6be2d9ac11b85ad81bcd5cef3b667e8ca/node_modules/effect/dist/Stream.js
+// node_modules/.pnpm/effect@4.2.1/node_modules/effect/dist/Stream.js
 var TypeId20 = "~effect/Stream";
 var isStream = (u) => hasProperty2(u, TypeId20);
 var fromChannel3 = fromChannel;
@@ -8350,7 +8374,7 @@ var runCollect = (self) => runFold(self.channel, () => [], (acc, chunk) => {
 var runDrain2 = (self) => runDrain(self.channel);
 var mkString = (self) => runFold(self.channel, () => "", (acc, chunk) => acc + chunk.join(""));
 
-// ../../node_modules/.pnpm/effect@4.2.0_patch_hash=15c9b2ba13f36064f7632ed935b162b6be2d9ac11b85ad81bcd5cef3b667e8ca/node_modules/effect/dist/FileSystem.js
+// node_modules/.pnpm/effect@4.2.1/node_modules/effect/dist/FileSystem.js
 var TypeId21 = "~effect/FileSystem";
 var FileSystem = /* @__PURE__ */ Service("effect/FileSystem");
 var make15 = (impl) => FileSystem.of({
@@ -8410,7 +8434,7 @@ var FileTypeId = "~effect/FileSystem/File";
 var WatchBackend = class extends (/* @__PURE__ */ Service()("effect/FileSystem/WatchBackend")) {
 };
 
-// ../../node_modules/.pnpm/effect@4.2.0_patch_hash=15c9b2ba13f36064f7632ed935b162b6be2d9ac11b85ad81bcd5cef3b667e8ca/node_modules/effect/dist/Path.js
+// node_modules/.pnpm/effect@4.2.1/node_modules/effect/dist/Path.js
 var TypeId22 = "~effect/Path";
 var Path = /* @__PURE__ */ Service("effect/Path");
 var make16 = (impl) => Path.of({
@@ -8425,7 +8449,7 @@ var make16 = (impl) => Path.of({
   }
 });
 
-// ../../node_modules/.pnpm/effect@4.2.0_patch_hash=15c9b2ba13f36064f7632ed935b162b6be2d9ac11b85ad81bcd5cef3b667e8ca/node_modules/effect/dist/internal/schema/annotations.js
+// node_modules/.pnpm/effect@4.2.1/node_modules/effect/dist/internal/schema/annotations.js
 function resolve(ast) {
   return ast.checks ? ast.checks[ast.checks.length - 1].annotations : ast.annotations;
 }
@@ -8438,7 +8462,7 @@ var getExpected = /* @__PURE__ */ memoize((ast) => {
   return ast.getExpected(getExpected);
 });
 
-// ../../node_modules/.pnpm/effect@4.2.0_patch_hash=15c9b2ba13f36064f7632ed935b162b6be2d9ac11b85ad81bcd5cef3b667e8ca/node_modules/effect/dist/internal/schema/parser.js
+// node_modules/.pnpm/effect@4.2.1/node_modules/effect/dist/internal/schema/parser.js
 var missing = /* @__PURE__ */ Symbol.for("effect/schema/parser/missing");
 var succeed8 = succeed5;
 var missingExit = /* @__PURE__ */ succeed8(missing);
@@ -8449,7 +8473,7 @@ var isSameExit = (result2) => result2[missing] === true;
 var toOption = (value3) => value3 === missing ? none2() : some2(value3);
 var fromOptionExit = (option3) => option3._tag === "None" ? missingExit : succeed8(option3.value);
 
-// ../../node_modules/.pnpm/effect@4.2.0_patch_hash=15c9b2ba13f36064f7632ed935b162b6be2d9ac11b85ad81bcd5cef3b667e8ca/node_modules/effect/dist/SchemaIssue.js
+// node_modules/.pnpm/effect@4.2.1/node_modules/effect/dist/SchemaIssue.js
 var TypeId23 = "~effect/SchemaIssue/Issue";
 function isIssue(u) {
   return hasProperty2(u, TypeId23) && u[TypeId23] === TypeId23;
@@ -8727,7 +8751,7 @@ function findMessage(issue) {
   if (typeof message === "string") return message;
 }
 
-// ../../node_modules/.pnpm/effect@4.2.0_patch_hash=15c9b2ba13f36064f7632ed935b162b6be2d9ac11b85ad81bcd5cef3b667e8ca/node_modules/effect/dist/internal/schema/cause.js
+// node_modules/.pnpm/effect@4.2.1/node_modules/effect/dist/internal/schema/cause.js
 function getSchemaIssue(cause) {
   let issue;
   for (const reason of cause.reasons) {
@@ -8748,11 +8772,11 @@ function getSchemaIssueOrThrow(cause, message) {
   return issue;
 }
 
-// ../../node_modules/.pnpm/effect@4.2.0_patch_hash=15c9b2ba13f36064f7632ed935b162b6be2d9ac11b85ad81bcd5cef3b667e8ca/node_modules/effect/dist/DateTime.js
+// node_modules/.pnpm/effect@4.2.1/node_modules/effect/dist/DateTime.js
 var now2 = now;
 var formatIso2 = formatIso;
 
-// ../../node_modules/.pnpm/effect@4.2.0_patch_hash=15c9b2ba13f36064f7632ed935b162b6be2d9ac11b85ad81bcd5cef3b667e8ca/node_modules/effect/dist/internal/base64.js
+// node_modules/.pnpm/effect@4.2.1/node_modules/effect/dist/internal/base64.js
 var decodeNative = (str, decodedLength, options) => {
   if (str.length < 128) return void 0;
   const NativeUint8Array = Uint8Array;
@@ -8789,7 +8813,7 @@ var encodeBuffer = (bytes2, encoding) => {
 };
 var stripCrlf = (str) => str.indexOf("\n") === -1 && str.indexOf("\r") === -1 ? str : str.replace(/[\n\r]/g, "");
 
-// ../../node_modules/.pnpm/effect@4.2.0_patch_hash=15c9b2ba13f36064f7632ed935b162b6be2d9ac11b85ad81bcd5cef3b667e8ca/node_modules/effect/dist/encoding/Base64.js
+// node_modules/.pnpm/effect@4.2.1/node_modules/effect/dist/encoding/Base64.js
 var encode = (input) => encodeBytes(typeof input === "string" ? encoder.encode(input) : input);
 var decode = (str) => {
   const stripped = stripCrlf(str);
@@ -8920,7 +8944,7 @@ var getCode = (charCode) => {
   return codes[charCode];
 };
 
-// ../../node_modules/.pnpm/effect@4.2.0_patch_hash=15c9b2ba13f36064f7632ed935b162b6be2d9ac11b85ad81bcd5cef3b667e8ca/node_modules/effect/dist/SchemaGetter.js
+// node_modules/.pnpm/effect@4.2.1/node_modules/effect/dist/SchemaGetter.js
 var makeGetter = (fields) => Object.assign(Object.create(Prototype), fields);
 var passthrough_ = /* @__PURE__ */ makeGetter({
   _tag: "Passthrough"
@@ -8957,7 +8981,7 @@ function decodeBase64() {
   }, input, options)));
 }
 
-// ../../node_modules/.pnpm/effect@4.2.0_patch_hash=15c9b2ba13f36064f7632ed935b162b6be2d9ac11b85ad81bcd5cef3b667e8ca/node_modules/effect/dist/SchemaTransformation.js
+// node_modules/.pnpm/effect@4.2.1/node_modules/effect/dist/SchemaTransformation.js
 var TypeId24 = "~effect/SchemaTransformation/Transformation";
 var Transformation = class extends Class {
   [TypeId24] = TypeId24;
@@ -9053,7 +9077,7 @@ var urlFromString = /* @__PURE__ */ transformEffect2({
 });
 var uint8ArrayFromBase64String = /* @__PURE__ */ new Transformation(/* @__PURE__ */ decodeBase64(), /* @__PURE__ */ encodeBase64());
 
-// ../../node_modules/.pnpm/effect@4.2.0_patch_hash=15c9b2ba13f36064f7632ed935b162b6be2d9ac11b85ad81bcd5cef3b667e8ca/node_modules/effect/dist/SchemaAST.js
+// node_modules/.pnpm/effect@4.2.1/node_modules/effect/dist/SchemaAST.js
 function makeGuard(tag2) {
   return (ast) => ast._tag === tag2;
 }
@@ -9207,7 +9231,6 @@ var Unknown = class extends ASTNodeImpl {
 var unknown = /* @__PURE__ */ new Unknown();
 var Literal = class extends ASTNodeImpl {
   _tag = "Literal";
-  literal;
   constructor(literal, annotations, checks, encoding, context3) {
     super(annotations, checks, encoding, context3);
     if (typeof literal === "number" && !globalThis.Number.isFinite(literal)) {
@@ -9217,7 +9240,8 @@ var Literal = class extends ASTNodeImpl {
   }
   /** @internal */
   getParser() {
-    return fromConst(this, this.literal);
+    const literal = this.literal;
+    return fromRefinement(this, (input) => input === literal);
   }
   /** @internal */
   matchPart(s, _options) {
@@ -9270,6 +9294,11 @@ var Number4 = class extends ASTNodeImpl {
   /** @internal */
   matchPart(s, options) {
     return this._match(isStringFiniteRegExp, s, options);
+  }
+  /** @internal */
+  getPrefixEnd(input, pos) {
+    templateNumberPrefix.lastIndex = pos;
+    return templateNumberPrefix.test(input) ? templateNumberPrefix.lastIndex : pos - 1;
   }
   _match(regexp, s, options) {
     if (!regexp.test(s)) return void 0;
@@ -10661,6 +10690,7 @@ function fromRefinement(ast, refinement) {
   refinements.set(parser, refinement);
   return parser;
 }
+var templateNumberPrefix = /* @__PURE__ */ new globalThis.RegExp(FINITE_PATTERN, "y");
 var parameterFromPropertyKey = /* @__PURE__ */ applyToSelfOrLastLinkEncodingIdempotent((ast) => {
   switch (ast._tag) {
     default:
@@ -10795,7 +10825,7 @@ var StringTree = /* @__PURE__ */ new Declaration([], () => (input, ast, options)
 });
 var unknownToStringTree = /* @__PURE__ */ new Link(StringTree, /* @__PURE__ */ passthrough3());
 
-// ../../node_modules/.pnpm/effect@4.2.0_patch_hash=15c9b2ba13f36064f7632ed935b162b6be2d9ac11b85ad81bcd5cef3b667e8ca/node_modules/effect/dist/Brand.js
+// node_modules/.pnpm/effect@4.2.1/node_modules/effect/dist/Brand.js
 function nominal() {
   return Object.assign((input) => input, {
     option: (input) => some2(input),
@@ -10804,7 +10834,7 @@ function nominal() {
   });
 }
 
-// ../../node_modules/.pnpm/effect@4.2.0_patch_hash=15c9b2ba13f36064f7632ed935b162b6be2d9ac11b85ad81bcd5cef3b667e8ca/node_modules/effect/dist/process/ChildProcessSpawner.js
+// node_modules/.pnpm/effect@4.2.1/node_modules/effect/dist/process/ChildProcessSpawner.js
 var ExitCode = /* @__PURE__ */ nominal();
 var ProcessId = /* @__PURE__ */ nominal();
 var HandleTypeId = "~effect/process/ChildProcessSpawner/ChildProcessHandle";
@@ -10837,7 +10867,7 @@ var make18 = (spawn3) => {
 var ChildProcessSpawner = class extends (/* @__PURE__ */ Service()("effect/process/ChildProcessSpawner")) {
 };
 
-// ../../node_modules/.pnpm/effect@4.2.0_patch_hash=15c9b2ba13f36064f7632ed935b162b6be2d9ac11b85ad81bcd5cef3b667e8ca/node_modules/effect/dist/internal/redacted.js
+// node_modules/.pnpm/effect@4.2.1/node_modules/effect/dist/internal/redacted.js
 var redactedRegistry = /* @__PURE__ */ new WeakMap();
 var value = (self) => {
   if (redactedRegistry.has(self)) {
@@ -10847,7 +10877,7 @@ var value = (self) => {
   }
 };
 
-// ../../node_modules/.pnpm/effect@4.2.0_patch_hash=15c9b2ba13f36064f7632ed935b162b6be2d9ac11b85ad81bcd5cef3b667e8ca/node_modules/effect/dist/Redacted.js
+// node_modules/.pnpm/effect@4.2.1/node_modules/effect/dist/Redacted.js
 var TypeId26 = "~effect/Redacted";
 var isRedacted = (u) => hasProperty2(u, TypeId26);
 var make19 = (value3, options) => {
@@ -10879,7 +10909,7 @@ var Proto3 = {
 };
 var value2 = value;
 
-// ../../node_modules/.pnpm/effect@4.2.0_patch_hash=15c9b2ba13f36064f7632ed935b162b6be2d9ac11b85ad81bcd5cef3b667e8ca/node_modules/effect/dist/process/CommandLine.js
+// node_modules/.pnpm/effect@4.2.1/node_modules/effect/dist/process/CommandLine.js
 var CommandLineError = class extends (/* @__PURE__ */ TaggedError2("CommandLineError")) {
 };
 var display = (words, options) => {
@@ -11049,7 +11079,7 @@ var parseTemplate = (texts, values) => {
   return succeed2(words);
 };
 
-// ../../node_modules/.pnpm/effect@4.2.0_patch_hash=15c9b2ba13f36064f7632ed935b162b6be2d9ac11b85ad81bcd5cef3b667e8ca/node_modules/effect/dist/process/ChildProcess.js
+// node_modules/.pnpm/effect@4.2.1/node_modules/effect/dist/process/ChildProcess.js
 var TypeId27 = "~effect/process/ChildProcess";
 var Proto4 = {
   .../* @__PURE__ */ Prototype2({
@@ -11124,11 +11154,11 @@ var shellScript = (templates, expressions) => {
   return script;
 };
 
-// ../../node_modules/.pnpm/@effect+platform-node-shared@4.2.0_patch_hash=393050df0c8016bd28dd54bd330bd658ad48bc1a7_07bfe023a7e5a7327b8e4d33034faeca/node_modules/@effect/platform-node-shared/dist/NodeChildProcessSpawner.js
+// node_modules/.pnpm/@effect+platform-node-shared@4.2.1_effect@4.2.1/node_modules/@effect/platform-node-shared/dist/NodeChildProcessSpawner.js
 import * as NodeChildProcess from "node:child_process";
 import { PassThrough } from "node:stream";
 
-// ../../node_modules/.pnpm/@effect+platform-node-shared@4.2.0_patch_hash=393050df0c8016bd28dd54bd330bd658ad48bc1a7_07bfe023a7e5a7327b8e4d33034faeca/node_modules/@effect/platform-node-shared/dist/internal/nodeChildProcessSpawner.js
+// node_modules/.pnpm/@effect+platform-node-shared@4.2.1_effect@4.2.1/node_modules/@effect/platform-node-shared/dist/internal/nodeChildProcessSpawner.js
 var buildSpawnOptions = (options, base, platform) => {
   const detached = options.detached ?? platform !== "win32";
   return {
@@ -11139,7 +11169,7 @@ var buildSpawnOptions = (options, base, platform) => {
   };
 };
 
-// ../../node_modules/.pnpm/@effect+platform-node-shared@4.2.0_patch_hash=393050df0c8016bd28dd54bd330bd658ad48bc1a7_07bfe023a7e5a7327b8e4d33034faeca/node_modules/@effect/platform-node-shared/dist/internal/utils.js
+// node_modules/.pnpm/@effect+platform-node-shared@4.2.1_effect@4.2.1/node_modules/@effect/platform-node-shared/dist/internal/utils.js
 var handleErrnoException = (module, method) => (err, [path]) => {
   let reason = "Unknown";
   switch (err.code) {
@@ -11179,10 +11209,10 @@ var handleErrnoException = (module, method) => (err, [path]) => {
   });
 };
 
-// ../../node_modules/.pnpm/@effect+platform-node-shared@4.2.0_patch_hash=393050df0c8016bd28dd54bd330bd658ad48bc1a7_07bfe023a7e5a7327b8e4d33034faeca/node_modules/@effect/platform-node-shared/dist/NodeSink.js
+// node_modules/.pnpm/@effect+platform-node-shared@4.2.1_effect@4.2.1/node_modules/@effect/platform-node-shared/dist/NodeSink.js
 import { finished } from "node:stream";
 
-// ../../node_modules/.pnpm/@effect+platform-node-shared@4.2.0_patch_hash=393050df0c8016bd28dd54bd330bd658ad48bc1a7_07bfe023a7e5a7327b8e4d33034faeca/node_modules/@effect/platform-node-shared/dist/internal/stream.js
+// node_modules/.pnpm/@effect+platform-node-shared@4.2.1_effect@4.2.1/node_modules/@effect/platform-node-shared/dist/internal/stream.js
 var destroyStream = (stream, cleanup, onDestroyed) => {
   if (!("closed" in stream)) {
     cleanup();
@@ -11213,7 +11243,7 @@ var destroyStream = (stream, cleanup, onDestroyed) => {
   }
 };
 
-// ../../node_modules/.pnpm/@effect+platform-node-shared@4.2.0_patch_hash=393050df0c8016bd28dd54bd330bd658ad48bc1a7_07bfe023a7e5a7327b8e4d33034faeca/node_modules/@effect/platform-node-shared/dist/NodeSink.js
+// node_modules/.pnpm/@effect+platform-node-shared@4.2.1_effect@4.2.1/node_modules/@effect/platform-node-shared/dist/NodeSink.js
 var fromWritable = (options) => fromChannel2(mapDone(fromWritableChannel(options), (_) => [_]));
 var fromWritableChannel = (options) => fromTransform((pull) => {
   const writable = options.evaluate();
@@ -11317,7 +11347,7 @@ var pullIntoWritable = (options) => withFiber2((fiber2) => {
   })));
 });
 
-// ../../node_modules/.pnpm/@effect+platform-node-shared@4.2.0_patch_hash=393050df0c8016bd28dd54bd330bd658ad48bc1a7_07bfe023a7e5a7327b8e4d33034faeca/node_modules/@effect/platform-node-shared/dist/NodeStream.js
+// node_modules/.pnpm/@effect+platform-node-shared@4.2.1_effect@4.2.1/node_modules/@effect/platform-node-shared/dist/NodeStream.js
 import { finished as finished2, Readable } from "node:stream";
 import { StringDecoder } from "node:string_decoder";
 var fromReadable = (options) => fromChannel3(fromReadableChannel(options));
@@ -11377,7 +11407,7 @@ var readableToPullUnsafe = (options) => {
 };
 var defaultOnError = (error) => new UnknownError2(error);
 
-// ../../node_modules/.pnpm/@effect+platform-node-shared@4.2.0_patch_hash=393050df0c8016bd28dd54bd330bd658ad48bc1a7_07bfe023a7e5a7327b8e4d33034faeca/node_modules/@effect/platform-node-shared/dist/NodeChildProcessSpawner.js
+// node_modules/.pnpm/@effect+platform-node-shared@4.2.1_effect@4.2.1/node_modules/@effect/platform-node-shared/dist/NodeChildProcessSpawner.js
 var toError = (error) => error instanceof globalThis.Error ? error : new globalThis.Error(String(error));
 var toPlatformError = (method, error, command) => {
   const {
@@ -11441,30 +11471,15 @@ var isProcessAlive = (command, childProcess) => {
     return isUnsignallableProcessGroup(error);
   }
 };
-var taskkill = (childProcess, spawnProcess, onExit4 = () => {
+var taskkill = (childProcess, onExit4 = () => {
 }) => {
   if (hasExited(childProcess)) {
     onExit4(null);
     return;
   }
-  if (spawnProcess === void 0) {
-    NodeChildProcess.execFile("taskkill", ["/pid", String(childProcess.pid), "/T", "/F"], {
-      windowsHide: true
-    }, onExit4);
-    return;
-  }
-  let done4 = false;
-  const finish = (error) => {
-    if (done4) return;
-    done4 = true;
-    onExit4(error);
-  };
-  const killer = spawnProcess("taskkill", ["/pid", String(childProcess.pid), "/T", "/F"], {
-    stdio: "ignore",
+  NodeChildProcess.execFile("taskkill", ["/pid", String(childProcess.pid), "/T", "/F"], {
     windowsHide: true
-  }, []);
-  killer.on("error", finish);
-  killer.on("exit", (code) => finish(code === 0 ? null : new Error(`taskkill exited with code ${code}`)));
+  }, onExit4);
 };
 var spawnDirect = (command, args2, options, halfOpen) => {
   const childProcess = NodeChildProcess.spawn(command, args2, options);
@@ -11474,7 +11489,7 @@ var spawnDirect = (command, args2, options, halfOpen) => {
   }
   return childProcess;
 };
-var makeWith = /* @__PURE__ */ fnUntraced2(function* (prepareSpawn, supportsInheritedFds, killSpawn) {
+var makeWith = /* @__PURE__ */ fnUntraced2(function* (prepareSpawn, supportsInheritedFds) {
   const fs = yield* FileSystem;
   const path = yield* Path;
   const resolveWorkingDirectory = fnUntraced2(function* (options) {
@@ -11751,7 +11766,7 @@ var makeWith = /* @__PURE__ */ fnUntraced2(function* (prepareSpawn, supportsInhe
   const killProcessGroup = (command, childProcess, signal) => {
     if (globalThis.process.platform === "win32") {
       return callback2((resume) => {
-        taskkill(childProcess, killSpawn, (error) => {
+        taskkill(childProcess, (error) => {
           if (error) {
             resume(fail7(toPlatformError("kill", toError(error), command)));
           } else {
@@ -12058,7 +12073,7 @@ var flattenCommand = (command) => {
   };
 };
 
-// ../../node_modules/.pnpm/@effect+platform-node-shared@4.2.0_patch_hash=393050df0c8016bd28dd54bd330bd658ad48bc1a7_07bfe023a7e5a7327b8e4d33034faeca/node_modules/@effect/platform-node-shared/dist/NodeFileSystem.js
+// node_modules/.pnpm/@effect+platform-node-shared@4.2.1_effect@4.2.1/node_modules/@effect/platform-node-shared/dist/NodeFileSystem.js
 import * as Crypto from "node:crypto";
 import * as NFS from "node:fs";
 import * as OS from "node:os";
@@ -12558,10 +12573,10 @@ var makeFileSystem = /* @__PURE__ */ map5(/* @__PURE__ */ serviceOption2(WatchBa
 }));
 var layer2 = /* @__PURE__ */ effect(FileSystem)(makeFileSystem);
 
-// ../../node_modules/.pnpm/@effect+platform-node@4.2.0_effect@4.2.0_patch_hash=15c9b2ba13f36064f7632ed935b162b6be2_64d7c1c424ec8ff77f342ba70a546594/node_modules/@effect/platform-node/dist/NodeFileSystem.js
+// node_modules/.pnpm/@effect+platform-node@4.2.1_effect@4.2.1_redis@6.4.0/node_modules/@effect/platform-node/dist/NodeFileSystem.js
 var layer3 = layer2;
 
-// ../../node_modules/.pnpm/@effect+platform-node-shared@4.2.0_patch_hash=393050df0c8016bd28dd54bd330bd658ad48bc1a7_07bfe023a7e5a7327b8e4d33034faeca/node_modules/@effect/platform-node-shared/dist/NodePath.js
+// node_modules/.pnpm/@effect+platform-node-shared@4.2.1_effect@4.2.1/node_modules/@effect/platform-node-shared/dist/NodePath.js
 import * as NodePath from "node:path";
 import * as NodeUrl from "node:url";
 var fileUrlOps = (windows) => ({
@@ -12599,10 +12614,10 @@ var layer4 = /* @__PURE__ */ succeed4(Path)(/* @__PURE__ */ make16({
   .../* @__PURE__ */ fileUrlOps(void 0)
 }));
 
-// ../../node_modules/.pnpm/@effect+platform-node@4.2.0_effect@4.2.0_patch_hash=15c9b2ba13f36064f7632ed935b162b6be2_64d7c1c424ec8ff77f342ba70a546594/node_modules/@effect/platform-node/dist/NodePath.js
+// node_modules/.pnpm/@effect+platform-node@4.2.1_effect@4.2.1_redis@6.4.0/node_modules/@effect/platform-node/dist/NodePath.js
 var layer5 = layer4;
 
-// ../../node_modules/.pnpm/effect@4.2.0_patch_hash=15c9b2ba13f36064f7632ed935b162b6be2d9ac11b85ad81bcd5cef3b667e8ca/node_modules/effect/dist/Stdio.js
+// node_modules/.pnpm/effect@4.2.1/node_modules/effect/dist/Stdio.js
 var TypeId28 = "~effect/Stdio";
 var Stdio = /* @__PURE__ */ Service(TypeId28);
 var make22 = (options) => ({
@@ -12613,7 +12628,7 @@ var make22 = (options) => ({
   ...options
 });
 
-// ../../node_modules/.pnpm/@effect+platform-node-shared@4.2.0_patch_hash=393050df0c8016bd28dd54bd330bd658ad48bc1a7_07bfe023a7e5a7327b8e4d33034faeca/node_modules/@effect/platform-node-shared/dist/NodeStdio.js
+// node_modules/.pnpm/@effect+platform-node-shared@4.2.1_effect@4.2.1/node_modules/@effect/platform-node-shared/dist/NodeStdio.js
 var pauseStdin = /* @__PURE__ */ sync2(() => {
   process.nextTick(() => {
     if (process.stdin.readableFlowing === null) {
@@ -12658,10 +12673,10 @@ var layer6 = /* @__PURE__ */ succeed4(Stdio, /* @__PURE__ */ make22({
   })))
 }));
 
-// ../../node_modules/.pnpm/@effect+platform-node@4.2.0_effect@4.2.0_patch_hash=15c9b2ba13f36064f7632ed935b162b6be2_64d7c1c424ec8ff77f342ba70a546594/node_modules/@effect/platform-node/dist/NodeStdio.js
+// node_modules/.pnpm/@effect+platform-node@4.2.1_effect@4.2.1_redis@6.4.0/node_modules/@effect/platform-node/dist/NodeStdio.js
 var layer7 = layer6;
 
-// ../../node_modules/.pnpm/effect@4.2.0_patch_hash=15c9b2ba13f36064f7632ed935b162b6be2d9ac11b85ad81bcd5cef3b667e8ca/node_modules/effect/dist/internal/schema/interpreter.js
+// node_modules/.pnpm/effect@4.2.1/node_modules/effect/dist/internal/schema/interpreter.js
 var flatMapTransformation = (result2, current, f) => isSameExit(result2) ? f(current) : flatMapEager2(result2, f);
 function compileTransformation(transformation) {
   const apply = compileTransformationUnsafe(transformation);
@@ -12832,7 +12847,7 @@ function compile2(ast, compile3, compileField2, base, specialize) {
   };
 }
 
-// ../../node_modules/.pnpm/effect@4.2.0_patch_hash=15c9b2ba13f36064f7632ed935b162b6be2d9ac11b85ad81bcd5cef3b667e8ca/node_modules/effect/dist/internal/schema/compilerRegistry.js
+// node_modules/.pnpm/effect@4.2.1/node_modules/effect/dist/internal/schema/compilerRegistry.js
 var invalid3 = /* @__PURE__ */ Symbol();
 var cache = /* @__PURE__ */ new WeakMap();
 var compiler;
@@ -12929,7 +12944,7 @@ function resolve3(ast) {
   return entry;
 }
 
-// ../../node_modules/.pnpm/effect@4.2.0_patch_hash=15c9b2ba13f36064f7632ed935b162b6be2d9ac11b85ad81bcd5cef3b667e8ca/node_modules/effect/dist/SchemaParser.js
+// node_modules/.pnpm/effect@4.2.1/node_modules/effect/dist/SchemaParser.js
 function makeEffect(schema) {
   const ast = schema.ast;
   let entry;
@@ -13020,7 +13035,7 @@ function makeClassSync(ast, input, options, construct) {
   }
 }
 
-// ../../node_modules/.pnpm/effect@4.2.0_patch_hash=15c9b2ba13f36064f7632ed935b162b6be2d9ac11b85ad81bcd5cef3b667e8ca/node_modules/effect/dist/internal/schema/make.js
+// node_modules/.pnpm/effect@4.2.1/node_modules/effect/dist/internal/schema/make.js
 var TypeId29 = "~effect/Schema/Schema";
 var RebuildOptions = /* @__PURE__ */ Symbol();
 var SchemaProto = {
@@ -13081,13 +13096,13 @@ function make24(ast, options) {
   return self;
 }
 
-// ../../node_modules/.pnpm/effect@4.2.0_patch_hash=15c9b2ba13f36064f7632ed935b162b6be2d9ac11b85ad81bcd5cef3b667e8ca/node_modules/effect/dist/Struct.js
+// node_modules/.pnpm/effect@4.2.1/node_modules/effect/dist/Struct.js
 var lambda = (f) => f;
 
-// ../../node_modules/.pnpm/effect@4.2.0_patch_hash=15c9b2ba13f36064f7632ed935b162b6be2d9ac11b85ad81bcd5cef3b667e8ca/node_modules/effect/dist/internal/schemaError.js
+// node_modules/.pnpm/effect@4.2.1/node_modules/effect/dist/internal/schemaError.js
 var SchemaErrorTypeId = "~effect/Schema/SchemaError";
 
-// ../../node_modules/.pnpm/effect@4.2.0_patch_hash=15c9b2ba13f36064f7632ed935b162b6be2d9ac11b85ad81bcd5cef3b667e8ca/node_modules/effect/dist/Schema.js
+// node_modules/.pnpm/effect@4.2.1/node_modules/effect/dist/Schema.js
 var TypeId30 = TypeId29;
 function declareConstructor() {
   return (typeParameters, run2, annotations) => {
@@ -13549,7 +13564,7 @@ var TaggedError3 = (identifier2) => {
 };
 var Json2 = /* @__PURE__ */ make25(Json);
 
-// ../../node_modules/.pnpm/effect@4.2.0_patch_hash=15c9b2ba13f36064f7632ed935b162b6be2d9ac11b85ad81bcd5cef3b667e8ca/node_modules/effect/dist/Terminal.js
+// node_modules/.pnpm/effect@4.2.1/node_modules/effect/dist/Terminal.js
 var TypeId31 = "~effect/Terminal";
 var QuitErrorTypeId = "~effect/Terminal/QuitError";
 var QuitError = class extends (/* @__PURE__ */ Error4("QuitError")({
@@ -13568,7 +13583,7 @@ var make26 = (impl) => Terminal.of({
   [TypeId31]: TypeId31
 });
 
-// ../../node_modules/.pnpm/@effect+platform-node-shared@4.2.0_patch_hash=393050df0c8016bd28dd54bd330bd658ad48bc1a7_07bfe023a7e5a7327b8e4d33034faeca/node_modules/@effect/platform-node-shared/dist/NodeTerminal.js
+// node_modules/.pnpm/@effect+platform-node-shared@4.2.1_effect@4.2.1/node_modules/@effect/platform-node-shared/dist/NodeTerminal.js
 import * as readline from "node:readline";
 var make27 = /* @__PURE__ */ fnUntraced2(function* (shouldQuit = defaultShouldQuit) {
   const lines = yield* make12();
@@ -13720,13 +13735,13 @@ function defaultShouldQuit(input) {
   return key.name === "escape" || key.ctrl && (key.name === "c" || key.name === "d");
 }
 
-// ../../node_modules/.pnpm/@effect+platform-node@4.2.0_effect@4.2.0_patch_hash=15c9b2ba13f36064f7632ed935b162b6be2_64d7c1c424ec8ff77f342ba70a546594/node_modules/@effect/platform-node/dist/NodeTerminal.js
+// node_modules/.pnpm/@effect+platform-node@4.2.1_effect@4.2.1_redis@6.4.0/node_modules/@effect/platform-node/dist/NodeTerminal.js
 var layer9 = layer8;
 
-// ../../node_modules/.pnpm/@effect+platform-node@4.2.0_effect@4.2.0_patch_hash=15c9b2ba13f36064f7632ed935b162b6be2_64d7c1c424ec8ff77f342ba70a546594/node_modules/@effect/platform-node/dist/NodeServices.js
+// node_modules/.pnpm/@effect+platform-node@4.2.1_effect@4.2.1_redis@6.4.0/node_modules/@effect/platform-node/dist/NodeServices.js
 var layer10 = /* @__PURE__ */ provideMerge(layer, /* @__PURE__ */ mergeAll2(layer3, layer5, layer7, layer9));
 
-// ../../node_modules/.pnpm/effect@4.2.0_patch_hash=15c9b2ba13f36064f7632ed935b162b6be2d9ac11b85ad81bcd5cef3b667e8ca/node_modules/effect/dist/ManagedRuntime.js
+// node_modules/.pnpm/effect@4.2.1/node_modules/effect/dist/ManagedRuntime.js
 var TypeId32 = "~effect/ManagedRuntime";
 var DisposingRuntimes = /* @__PURE__ */ Reference("effect/ManagedRuntime/DisposingRuntimes", {
   defaultValue: () => /* @__PURE__ */ new Set()
@@ -14215,11 +14230,36 @@ function familyRule(family) {
 // src/core/live-edit/element-state.ts
 var STATE_FACTS = {
   ["default" /* Default */]: { label: "Default", pseudo: "", variant: "", applies: "anywhere" /* Anywhere */ },
-  ["hover" /* Hover */]: { label: "Hover", pseudo: ":hover", variant: "hover", applies: "anywhere" /* Anywhere */ },
-  ["focus" /* Focus */]: { label: "Focus", pseudo: ":focus", variant: "focus", applies: "anywhere" /* Anywhere */ },
-  ["focus-visible" /* FocusVisible */]: { label: "Focus visible", pseudo: ":focus-visible", variant: "focus-visible", applies: "anywhere" /* Anywhere */ },
-  ["active" /* Active */]: { label: "Active", pseudo: ":active", variant: "active", applies: "anywhere" /* Anywhere */ },
-  ["disabled" /* Disabled */]: { label: "Disabled", pseudo: ":disabled", variant: "disabled", applies: "form-controls" /* FormControls */ }
+  ["hover" /* Hover */]: {
+    label: "Hover",
+    pseudo: ":hover",
+    variant: "hover",
+    applies: "anywhere" /* Anywhere */
+  },
+  ["focus" /* Focus */]: {
+    label: "Focus",
+    pseudo: ":focus",
+    variant: "focus",
+    applies: "anywhere" /* Anywhere */
+  },
+  ["focus-visible" /* FocusVisible */]: {
+    label: "Focus visible",
+    pseudo: ":focus-visible",
+    variant: "focus-visible",
+    applies: "anywhere" /* Anywhere */
+  },
+  ["active" /* Active */]: {
+    label: "Active",
+    pseudo: ":active",
+    variant: "active",
+    applies: "anywhere" /* Anywhere */
+  },
+  ["disabled" /* Disabled */]: {
+    label: "Disabled",
+    pseudo: ":disabled",
+    variant: "disabled",
+    applies: "form-controls" /* FormControls */
+  }
 };
 var variantOfState = (state = "default" /* Default */) => STATE_FACTS[state].variant;
 
@@ -14332,7 +14372,12 @@ function classSlot(open3) {
   const interpolated = INTERPOLATED_ATTR.exec(open3);
   if (interpolated && /\s$/.test(interpolated[2])) {
     const start = interpolated.index + interpolated[0].indexOf(interpolated[1]) + 1;
-    return { start, end: start + interpolated[2].length, quotes: [interpolated[1]], interpolated: true };
+    return {
+      start,
+      end: start + interpolated[2].length,
+      quotes: [interpolated[1]],
+      interpolated: true
+    };
   }
   const bound = BOUND_ATTR.exec(open3);
   if (bound) {
@@ -14385,15 +14430,34 @@ var MAX_SOURCE_DEPTH = 12;
 var DEPENDENCIES = "node_modules";
 var VAR_ONLY = /^var\(\s*(--[\w.-]+)\s*(?:,[^)]*)?\)$/;
 var CUSTOM_PROPERTY = /^--[\w.-]+$/;
-var BOUND_PROPERTIES = /* @__PURE__ */ new Set(["color", "background", "background-color", "border-color", "gap", "padding", "border-radius", "border-width", "font-family"]);
-var TYPE_PROPERTIES = /* @__PURE__ */ new Set(["font-size", "font-weight", "line-height", "letter-spacing", "box-shadow"]);
+var BOUND_PROPERTIES = /* @__PURE__ */ new Set([
+  "color",
+  "background",
+  "background-color",
+  "border-color",
+  "gap",
+  "padding",
+  "border-radius",
+  "border-width",
+  "font-family"
+]);
+var TYPE_PROPERTIES = /* @__PURE__ */ new Set([
+  "font-size",
+  "font-weight",
+  "line-height",
+  "letter-spacing",
+  "box-shadow"
+]);
 var STATEFUL_SELECTOR = /:/;
 var title = (word) => word.charAt(0).toUpperCase() + word.slice(1).toLowerCase();
 var MODE_SELECTORS = [
   [/^(?::root|html|:host)$/, () => LIGHT],
   [/^(?::root|html)?\.light$/, () => LIGHT],
   [/^(?::root|html)?\.dark$/, () => DARK],
-  [/^(?::root|html)?\[data-(?:theme|mode|mui-color-scheme|color-scheme)=["']?([\w-]+)["']?\]$/, (m) => title(m[1])],
+  [
+    /^(?::root|html)?\[data-(?:theme|mode|mui-color-scheme|color-scheme)=["']?([\w-]+)["']?\]$/,
+    (m) => title(m[1])
+  ],
   [/^(?::root|html)?\[data-accent=["']?([\w-]+)["']?\]$/, (m) => `${ACCENT_MARK}${title(m[1])}`]
 ];
 var MODE_SELECTOR = { [LIGHT]: ":root", [DARK]: ".dark" };
@@ -14474,7 +14538,12 @@ function declare2(out, stack, text, start, end2, place) {
       out.rules.push({ selector: context3.rule.label, property: name, token });
     }
     if (!token && plain && !raw.includes("var(") && TYPE_PROPERTIES.has(name) && !STATEFUL_SELECTOR.test(context3.rule.label) && !fromPage(place(start).file)) {
-      out.typed.push({ selector: context3.rule.label, property: name, raw, at: place(start + lead) });
+      out.typed.push({
+        selector: context3.rule.label,
+        property: name,
+        raw,
+        at: place(start + lead)
+      });
     }
     return;
   }
@@ -14536,7 +14605,10 @@ function parseSheets(sheets) {
   const out = { declared: [], rules: [], skipped: [], blocks: [], typed: [] };
   sheets.forEach((sheet) => parseOne(sheet, out));
   const inFiles = new Set(out.declared.filter((d) => !fromPage(d.at.file)).map((d) => d.name));
-  return { ...out, declared: out.declared.filter((d) => !fromPage(d.at.file) || !inFiles.has(d.name)) };
+  return {
+    ...out,
+    declared: out.declared.filter((d) => !fromPage(d.at.file) || !inFiles.has(d.name))
+  };
 }
 async function shadcnSheet(read3) {
   const raw = await read3(SHADCN_CONFIG).catch(() => null);
@@ -14562,7 +14634,9 @@ async function workspaceDirs(read3) {
   const root = await manifestAt(read3, ROOT_MANIFEST);
   const declared = Array.isArray(root?.workspaces) ? root.workspaces : root?.workspaces?.packages ?? [];
   const pnpm = (await read3(PNPM_WORKSPACE).catch(() => null) ?? "").split("\n").flatMap((line) => PNPM_ENTRY.exec(line)?.[1] ?? []);
-  const globs2 = [...Array.isArray(declared) ? declared : [], ...pnpm].filter((g) => typeof g === "string");
+  const globs2 = [...Array.isArray(declared) ? declared : [], ...pnpm].filter(
+    (g) => typeof g === "string"
+  );
   return [...new Set(globs2.map((g) => g.replace(/\/\*{1,2}$/, "").replace(/^\.\//, "")))];
 }
 function exported(manifest, rest) {
@@ -14592,7 +14666,11 @@ function packageResolver(read3) {
 }
 async function importsOf(sheet, resolve4) {
   const specs = [...sheet.text.matchAll(IMPORT)].map((m) => m[1]);
-  const paths = await Promise.all(specs.map((spec) => RELATIVE.test(spec) ? normalize3(join4(dirname2(sheet.path), spec)) : resolve4(spec)));
+  const paths = await Promise.all(
+    specs.map(
+      (spec) => RELATIVE.test(spec) ? normalize3(join4(dirname2(sheet.path), spec)) : resolve4(spec)
+    )
+  );
   return paths.filter((p) => Boolean(p) && CSS_FILE.test(p));
 }
 var insideRepo = (path) => !path.startsWith("..") && !path.startsWith("/");
@@ -14613,7 +14691,10 @@ async function sourceOf(read3, at) {
 async function readSheets(read3, loaded = []) {
   const declaredSheet = await shadcnSheet(read3);
   const found2 = await Promise.all(loaded.map((l) => sourceOf(read3, l.at)));
-  const queue = [...declaredSheet ? [declaredSheet] : CANDIDATE_SHEETS, ...found2.filter((p) => Boolean(p))];
+  const queue = [
+    ...declaredSheet ? [declaredSheet] : CANDIDATE_SHEETS,
+    ...found2.filter((p) => Boolean(p))
+  ];
   const resolve4 = packageResolver(read3);
   const seen2 = /* @__PURE__ */ new Set();
   const sheets = [];
@@ -14631,7 +14712,9 @@ async function readSheets(read3, loaded = []) {
     sheets.push(sheet);
     queue.unshift(...(await importsOf(sheet, resolve4)).filter((p) => !seen2.has(p)));
   }
-  const onPage = loaded.flatMap((l, i) => found2[i] || !l.text || l.text.length > MAX_SHEET_BYTES ? [] : [{ path: `${PAGE_SHEET}${l.at ?? `inline ${i + 1}`}`, text: l.text }]);
+  const onPage = loaded.flatMap(
+    (l, i) => found2[i] || !l.text || l.text.length > MAX_SHEET_BYTES ? [] : [{ path: `${PAGE_SHEET}${l.at ?? `inline ${i + 1}`}`, text: l.text }]
+  );
   return [...sheets, ...onPage].slice(0, MAX_SHEETS);
 }
 
@@ -14680,11 +14763,11 @@ function partsOf(body) {
 function fromHsl(h, s, l, a) {
   const light = l / PERCENT;
   const reach = s / PERCENT * Math.min(light, 1 - light);
-  const channel = (n) => {
+  const channel2 = (n) => {
     const k = (n + h / HUE_STEP) % HUE_TURN;
     return (light - reach * Math.max(-1, Math.min(k - 3, 9 - k, 1))) * BYTE;
   };
-  return { r: channel(0), g: channel(8), b: channel(4), a };
+  return { r: channel2(0), g: channel2(8), b: channel2(4), a };
 }
 var toGamma = (v) => v <= 31308e-7 ? 12.92 * v : 1.055 * v ** (1 / 2.4) - 0.055;
 function fromOklch(lightness, chroma, hue, a) {
@@ -14693,14 +14776,37 @@ function fromOklch(lightness, chroma, hue, a) {
   const l = (L + 0.3963377774 * A + 0.2158037573 * B) ** 3;
   const m = (L - 0.1055613458 * A - 0.0638541728 * B) ** 3;
   const s = (L - 0.0894841775 * A - 1.291485548 * B) ** 3;
-  const linear = [4.0767416621 * l - 3.3077115913 * m + 0.2309699292 * s, -1.2684380046 * l + 2.6097574011 * m - 0.3413193965 * s, -0.0041960863 * l - 0.7034186147 * m + 1.707614701 * s];
+  const linear = [
+    4.0767416621 * l - 3.3077115913 * m + 0.2309699292 * s,
+    -1.2684380046 * l + 2.6097574011 * m - 0.3413193965 * s,
+    -0.0041960863 * l - 0.7034186147 * m + 1.707614701 * s
+  ];
   const [r, g, b] = linear.map((v) => toGamma(clamp2(v, 1)) * BYTE);
   return { r, g, b, a };
 }
 var FUNCTIONS = {
-  rgb: (p, a) => ({ format: "rgb" /* Rgb */, rgba: { r: p[0].unit === "%" ? p[0].value * BYTE / PERCENT : p[0].value, g: p[1].unit === "%" ? p[1].value * BYTE / PERCENT : p[1].value, b: p[2].unit === "%" ? p[2].value * BYTE / PERCENT : p[2].value, a } }),
-  hsl: (p, a) => ({ format: "hsl" /* Hsl */, rgba: fromHsl(p[0].value, p[1].value, p[2].value, a) }),
-  oklch: (p, a) => ({ format: "oklch" /* Oklch */, rgba: fromOklch(p[0].unit === "%" ? p[0].value / PERCENT : p[0].value, p[1].value, p[2].value, a) })
+  rgb: (p, a) => ({
+    format: "rgb" /* Rgb */,
+    rgba: {
+      r: p[0].unit === "%" ? p[0].value * BYTE / PERCENT : p[0].value,
+      g: p[1].unit === "%" ? p[1].value * BYTE / PERCENT : p[1].value,
+      b: p[2].unit === "%" ? p[2].value * BYTE / PERCENT : p[2].value,
+      a
+    }
+  }),
+  hsl: (p, a) => ({
+    format: "hsl" /* Hsl */,
+    rgba: fromHsl(p[0].value, p[1].value, p[2].value, a)
+  }),
+  oklch: (p, a) => ({
+    format: "oklch" /* Oklch */,
+    rgba: fromOklch(
+      p[0].unit === "%" ? p[0].value / PERCENT : p[0].value,
+      p[1].value,
+      p[2].value,
+      a
+    )
+  })
 };
 function read2(raw) {
   const text = raw.trim().toLowerCase();
@@ -14712,7 +14818,10 @@ function read2(raw) {
   }
   const bare2 = BARE_HSL.exec(text);
   if (bare2) {
-    return { format: "bare-hsl" /* BareHsl */, rgba: fromHsl(Number(bare2[1]), Number(bare2[2]), Number(bare2[3]), OPAQUE) };
+    return {
+      format: "bare-hsl" /* BareHsl */,
+      rgba: fromHsl(Number(bare2[1]), Number(bare2[2]), Number(bare2[3]), OPAQUE)
+    };
   }
   const fn3 = FUNCTION.exec(text);
   const parsed = fn3 ? partsOf(fn3[2]) : null;
@@ -14772,13 +14881,19 @@ var named = (declared, prefix, remPx) => declared.flatMap((d) => {
   const px = d.name.startsWith(prefix) ? pxOf(d.raw, remPx) : null;
   return px === null ? [] : [[px, d.name.slice(prefix.length)]];
 });
-var scaleOf = (inRem, inPx, remPx) => new Map([...inRem.map(([rem, name]) => [rem * remPx, name]), ...inPx].map(([px, name]) => [Math.round(px), name]));
+var scaleOf = (inRem, inPx, remPx) => new Map(
+  [...inRem.map(([rem, name]) => [rem * remPx, name]), ...inPx].map(
+    ([px, name]) => [Math.round(px), name]
+  )
+);
 async function liveTheme(read3, remPx = DEFAULT_REM_PX) {
   const { declared } = parseSheets(await readSheets(read3));
-  const colours = new Map(declared.flatMap((d) => {
-    const hex = d.name.startsWith("--color-") ? colourOf(d.raw) : null;
-    return hex ? [[hex, d.name.slice("--color-".length)]] : [];
-  }));
+  const colours = new Map(
+    declared.flatMap((d) => {
+      const hex = d.name.startsWith("--color-") ? colourOf(d.raw) : null;
+      return hex ? [[hex, d.name.slice("--color-".length)]] : [];
+    })
+  );
   return {
     colours,
     radii: scaleOf(DEFAULT_RADII_REM, named(declared, "--radius-", remPx), remPx),
@@ -15459,12 +15574,22 @@ async function stylePatchCss(read3, at, css, options) {
 
 // src/core/live-edit/data-source.ts
 var FIRST_NAME = /^\{\s*(?:[#:@][a-z]+\s+)?([A-Za-z_$][\w$]*)/;
-var MODULE_EXTENSIONS = ["", ".ts", ".js", ".svelte.ts", ".svelte.js", "/index.ts", "/index.js"];
+var MODULE_EXTENSIONS = [
+  "",
+  ".ts",
+  ".js",
+  ".svelte.ts",
+  ".svelte.js",
+  "/index.ts",
+  "/index.js"
+];
 var CONSTANT_NAME = /^\{\{?\s*([A-Za-z_$][\w$]*)\s*\}?\}$/;
 var MEMBER_NAME = /^\{\{?\s*([A-Za-z_$][\w$]*)\.([A-Za-z_$][\w$]*)\s*\}?\}$/;
 var objectDeclaration = (name) => new RegExp(`\\b(?:const|let|var)\\s+${name}\\s*(?::[^=]+)?=\\s*\\{`);
 var entryLiteral = (key) => new RegExp(`(?:^|[,{\\s])${key}\\s*:\\s*(['"\`])((?:\\\\.|(?!\\1)[^\\\\])*)\\1`);
-var literalDeclaration = (name) => new RegExp(`\\b(?:const|let|var)\\s+${name}\\s*(?::[^=]+)?=\\s*(['"\`])((?:\\\\.|(?!\\1)[^\\\\])*)\\1\\s*(?:as const)?\\s*[;\\n]`);
+var literalDeclaration = (name) => new RegExp(
+  `\\b(?:const|let|var)\\s+${name}\\s*(?::[^=]+)?=\\s*(['"\`])((?:\\\\.|(?!\\1)[^\\\\])*)\\1\\s*(?:as const)?\\s*[;\\n]`
+);
 var declaration = (name) => new RegExp(`\\b(?:const|let|var|function)\\s+(${name})\\b`);
 var importOf = (name) => new RegExp(`import\\s*\\{[^}]*\\b${name}\\b[^}]*\\}\\s*from\\s*['"](\\.{1,2}/[^'"]+)['"]`);
 var dirOf = (file) => file.slice(0, file.lastIndexOf("/") + 1);
@@ -15568,7 +15693,13 @@ async function resolved(read3, file, text, name, find) {
 async function stringLiteral(read3, file, text, expression) {
   const member = expression.match(MEMBER_NAME);
   if (member && !member[1].includes("$")) {
-    return resolved(read3, file, text, member[1], (body, path) => entryIn(body, path, member[1], member[2]));
+    return resolved(
+      read3,
+      file,
+      text,
+      member[1],
+      (body, path) => entryIn(body, path, member[1], member[2])
+    );
   }
   const name = expression.match(CONSTANT_NAME)?.[1];
   if (!name || name.includes("$")) {
@@ -15965,8 +16096,14 @@ var NO_LOOP = "the element is not rendered by a loop in this file: move it in th
 var NESTED_LOOPS = "the element sits in nested loops: edit the data source by hand";
 var EXPRESSION_REFUSALS = [
   { applies: /^$/, reason: () => "the loop runs over an expression, not a plain array" },
-  { applies: /\(/, reason: (expression) => `the loop runs over \`${expression}\`, a function call or chain, not an array literal` },
-  { applies: /./, reason: (expression) => `the loop reads \`${expression}\`, a property, not an array literal` }
+  {
+    applies: /\(/,
+    reason: (expression) => `the loop runs over \`${expression}\`, a function call or chain, not an array literal`
+  },
+  {
+    applies: /./,
+    reason: (expression) => `the loop reads \`${expression}\`, a property, not an array literal`
+  }
 ];
 var notDeclared = (name) => `\`${name}\` is not an array literal in this file or in a file it imports (props, fetched data or a store): change the order in the data source`;
 var notLiteral = (name) => `\`${name}\` is built by an expression, not an array literal: change the order in the data source`;
@@ -15998,7 +16135,12 @@ function eachHeads(text, until) {
     if (as3) {
       const item = patternAt(text, AS.lastIndex);
       const key = text.slice(AS.lastIndex + item.length).match(EACH_KEY)?.[1];
-      open3.push({ at: m.index, expression: text.slice(EACH.lastIndex, as3.index).trim(), item, key: key?.trim() });
+      open3.push({
+        at: m.index,
+        expression: text.slice(EACH.lastIndex, as3.index).trim(),
+        item,
+        key: key?.trim()
+      });
     }
   }
   return open3;
@@ -16040,7 +16182,11 @@ function mapHeads(text, until) {
   for (const call of before.matchAll(MAP)) {
     const rest = before.slice(call.index + call[0].length);
     if (staysOpen(rest)) {
-      heads.push({ at: call.index, expression: expressionBefore(text, call.index), item: patternAt(rest, rest.match(MAP_PARAMETER)[0].length) });
+      heads.push({
+        at: call.index,
+        expression: expressionBefore(text, call.index),
+        item: patternAt(rest, rest.match(MAP_PARAMETER)[0].length)
+      });
     }
   }
   return heads;
@@ -16055,7 +16201,9 @@ function vueHeads(text, start) {
   }
   return heads;
 }
-var loopsAt = (text, start) => [...vueHeads(text, start), ...eachHeads(text, start), ...mapHeads(text, start)].sort((a, b) => a.at - b.at);
+var loopsAt = (text, start) => [...vueHeads(text, start), ...eachHeads(text, start), ...mapHeads(text, start)].sort(
+  (a, b) => a.at - b.at
+);
 function piecesOf(source, open3) {
   const closer = CLOSERS[OPENERS2.indexOf(source[open3])];
   const pieces = [];
@@ -16100,7 +16248,9 @@ function located(text, file, offset2) {
   return { file, line: lines.length, col: lines[lines.length - 1].length + 1 };
 }
 function literalArray(file, text, name) {
-  const declared = new RegExp(`\\b(?:const|let|var)\\s+${escaped(name)}(?![\\w$])\\s*(?::[^=]+?)?=\\s*(${WRAPPERS}\\[)?`).exec(text);
+  const declared = new RegExp(
+    `\\b(?:const|let|var)\\s+${escaped(name)}(?![\\w$])\\s*(?::[^=]+?)?=\\s*(${WRAPPERS}\\[)?`
+  ).exec(text);
   if (!declared) {
     return null;
   }
@@ -16130,7 +16280,11 @@ function moduleBase(file, specifier) {
   return root + ALIASES[alias] + specifier.slice(alias.length);
 }
 async function importedArray(read3, file, text, name) {
-  const from = text.match(new RegExp(`import\\s+(?:type\\s+)?\\{[^}]*\\b${escaped(name)}\\b[^}]*\\}\\s*from\\s*['"]([^'"]+)['"]`));
+  const from = text.match(
+    new RegExp(
+      `import\\s+(?:type\\s+)?\\{[^}]*\\b${escaped(name)}\\b[^}]*\\}\\s*from\\s*['"]([^'"]+)['"]`
+    )
+  );
   const base = from && moduleBase(file, from[1]);
   if (!base) {
     return null;
@@ -16158,7 +16312,12 @@ async function loopArray(read3, at) {
   }
   const head2 = heads[0];
   if (!PLAIN_NAME.test(head2.expression)) {
-    return { reason: EXPRESSION_REFUSALS.find((r) => r.applies.test(head2.expression)).reason(head2.expression), at };
+    return {
+      reason: EXPRESSION_REFUSALS.find((r) => r.applies.test(head2.expression)).reason(
+        head2.expression
+      ),
+      at
+    };
   }
   const array2 = await arrayOf(read3, at.file, source, head2.expression);
   return "reason" in array2 ? array2 : { array: array2, head: head2 };
@@ -16178,8 +16337,14 @@ var NO_POSITION = "no position of the item given";
 var OUTSIDE = "the item is outside the array";
 var NOT_OBJECT = "the entry is not an object literal: edit it in the data source";
 var VALUE_REFUSALS = [
-  { applies: PLAIN_NAME2, reason: (field, value3) => `\`${field}\` of this item is the constant \`${value3}\`, not a string literal: edit it where it is declared` },
-  { applies: /./, reason: (field, value3) => `\`${field}\` of this item is \`${value3.slice(0, SHOWN_LENGTH)}\`, an expression, not a string literal` }
+  {
+    applies: PLAIN_NAME2,
+    reason: (field, value3) => `\`${field}\` of this item is the constant \`${value3}\`, not a string literal: edit it where it is declared`
+  },
+  {
+    applies: /./,
+    reason: (field, value3) => `\`${field}\` of this item is \`${value3.slice(0, SHOWN_LENGTH)}\`, an expression, not a string literal`
+  }
 ];
 var shown = (field) => field || "the entry";
 function bindingsOf(item) {
@@ -16233,10 +16398,19 @@ function literalAt(array2, span, field) {
   const value3 = array2.text.slice(span.start, span.end).trim();
   const found2 = value3.match(STRING_LITERAL);
   if (!found2 || found2[1] === "`" && found2[2].includes("${")) {
-    return { reason: VALUE_REFUSALS.find((r) => r.applies.test(value3)).reason(shown(field), value3) };
+    return {
+      reason: VALUE_REFUSALS.find((r) => r.applies.test(value3)).reason(shown(field), value3)
+    };
   }
   const start = span.start + array2.text.slice(span.start).indexOf(found2[1]) + 1;
-  return { path: array2.path, text: array2.text, start, end: start + found2[2].length, quote: found2[1], value: found2[2] };
+  return {
+    path: array2.path,
+    text: array2.text,
+    start,
+    end: start + found2[2].length,
+    quote: found2[1],
+    value: found2[2]
+  };
 }
 async function loopLiteral(read3, at, instance, raw) {
   const source = await read3(at.file);
@@ -16291,7 +16465,9 @@ function jsxText(raw) {
   if (lines.length === 1) {
     return raw;
   }
-  const trimmed2 = lines.map((line, i) => i === 0 ? line.trimEnd() : i === lines.length - 1 ? line.trimStart() : line.trim());
+  const trimmed2 = lines.map(
+    (line, i) => i === 0 ? line.trimEnd() : i === lines.length - 1 ? line.trimStart() : line.trim()
+  );
   return trimmed2.filter(Boolean).join(SPACE);
 }
 function piecesOf2(inner) {
@@ -16301,7 +16477,11 @@ function piecesOf2(inner) {
     if (found2.index > last) {
       pieces.push({ kind: Kind.Text, raw: inner.slice(last, found2.index), start: last });
     }
-    pieces.push({ kind: found2[0].startsWith("<") ? Kind.Tag : Kind.Expression, raw: found2[0], start: found2.index });
+    pieces.push({
+      kind: found2[0].startsWith("<") ? Kind.Tag : Kind.Expression,
+      raw: found2[0],
+      start: found2.index
+    });
     last = found2.index + found2[0].length;
   }
   if (last < inner.length) {
@@ -16329,7 +16509,11 @@ async function refusedExpression(read3, text, file, expression, offset2) {
   if (data) {
     return { ok: false, reason: dataReason(data), at: data.at };
   }
-  return { ok: false, reason: `This text comes from \`${expression}\`.`, at: atOffset(text, offset2, file) };
+  return {
+    ok: false,
+    reason: `This text comes from \`${expression}\`.`,
+    at: atOffset(text, offset2, file)
+  };
 }
 function editOf(doms, was, value3) {
   const current = doms.join("");
@@ -16363,7 +16547,11 @@ function editOf(doms, was, value3) {
   return null;
 }
 async function segmentText(read3, text, at, pieces, innerStart, was, value3, instance) {
-  const found2 = await Promise.all(pieces.map((p) => p.kind === Kind.Expression ? literalOf(read3, at, text, p.raw, instance) : null));
+  const found2 = await Promise.all(
+    pieces.map(
+      (p) => p.kind === Kind.Expression ? literalOf(read3, at, text, p.raw, instance) : null
+    )
+  );
   const refused = found2.find((l) => l && "reason" in l);
   if (refused && "reason" in refused) {
     return { ok: false, ...refused };
@@ -16372,7 +16560,13 @@ async function segmentText(read3, text, at, pieces, innerStart, was, value3, ins
   const unresolved = pieces.findIndex((p, i) => p.kind === Kind.Expression && !literals2[i]);
   if (unresolved >= 0) {
     const unresolvedPiece = pieces[unresolved];
-    return refusedExpression(read3, text, at.file, unresolvedPiece.raw, innerStart + unresolvedPiece.start);
+    return refusedExpression(
+      read3,
+      text,
+      at.file,
+      unresolvedPiece.raw,
+      innerStart + unresolvedPiece.start
+    );
   }
   if (pieces.some((p) => p.kind === Kind.Text && /[{}]/.test(p.raw))) {
     return { ok: false, reason: `${at.file}:${at.line}: ${UNMATCHED}` };
@@ -16389,7 +16583,10 @@ async function segmentText(read3, text, at, pieces, innerStart, was, value3, ins
     return { ok: true, changes: [] };
   }
   if (!edit) {
-    return { ok: false, reason: `${at.file}:${at.line}: ${UNMATCHED}, or the change spans several parts` };
+    return {
+      ok: false,
+      reason: `${at.file}:${at.line}: ${UNMATCHED}, or the change spans several parts`
+    };
   }
   const piece = pieces[edit.piece];
   if (piece.kind === Kind.Expression) {
@@ -16409,7 +16606,10 @@ async function literalText(read3, at, value3, was, instance) {
     return { ok: false, reason: `${at.file}:${at.line}: the element is not where the page says` };
   }
   if (MARKUP_CHARACTER.test(value3)) {
-    return { ok: false, reason: "The text has characters that would be read as markup: not written." };
+    return {
+      ok: false,
+      reason: "The text has characters that would be read as markup: not written."
+    };
   }
   const text = source;
   const inner = text.slice(end2 + 1, close3);
@@ -16428,7 +16628,10 @@ async function literalText(read3, at, value3, was, instance) {
   if (pieces.length > 1 || pieces[0]?.kind !== Kind.Text) {
     if (was === void 0) {
       const expression = inner.match(ANY_EXPRESSION);
-      return expression ? refusedExpression(read3, text, at.file, expression[0], end2 + 1 + expression.index) : { ok: false, reason: `${at.file}:${at.line}: the text is mixed with markup, not written` };
+      return expression ? refusedExpression(read3, text, at.file, expression[0], end2 + 1 + expression.index) : {
+        ok: false,
+        reason: `${at.file}:${at.line}: the text is mixed with markup, not written`
+      };
     }
     return segmentText(read3, text, at, pieces, end2 + 1, was, value3, instance);
   }
@@ -16709,7 +16912,10 @@ async function rewritten(read3, at, rewrite) {
   if ("reason" in out) {
     return { ok: false, ...out };
   }
-  return { ok: true, change: { path: at.file, before: out.source, after: rewrite(out.source, out.whole) } };
+  return {
+    ok: true,
+    change: { path: at.file, before: out.source, after: rewrite(out.source, out.whole) }
+  };
 }
 function copied(source, whole) {
   const piece = source.slice(whole.start, whole.end);
@@ -19135,7 +19341,7 @@ import * as NodeCrypto from "node:crypto";
 import * as NodeFS from "node:fs";
 import * as NodeOS from "node:os";
 
-// ../../node_modules/.pnpm/effect@4.2.0_patch_hash=15c9b2ba13f36064f7632ed935b162b6be2d9ac11b85ad81bcd5cef3b667e8ca/node_modules/effect/dist/Ref.js
+// node_modules/.pnpm/effect@4.2.1/node_modules/effect/dist/Ref.js
 var TypeId33 = "~effect/Ref";
 var RefProto = {
   [TypeId33]: {
@@ -21098,7 +21304,7 @@ function activate(sdk) {
         const assets = await runDesign(
           gen2(function* () {
             const svc = yield* SandboxDesignService;
-            return yield* svc.listArtboards(scope3, workspaceRoot);
+            return yield* svc.listArtboards(scope3 === "project" ? workspaceRoot : null);
           })
         );
         return jsonResponse({ ok: true, assets });
@@ -21114,7 +21320,7 @@ function activate(sdk) {
         const artboards = await runDesign(
           gen2(function* () {
             const svc = yield* SandboxDesignService;
-            return yield* svc.listArtboards(scope3, workspaceRoot);
+            return yield* svc.listArtboards(scope3 === "project" ? workspaceRoot : null);
           })
         );
         return jsonResponse({ ok: true, artboards });
@@ -21152,7 +21358,9 @@ function activate(sdk) {
         const artboards = await runDesign(
           gen2(function* () {
             const svc = yield* SandboxDesignService;
-            return yield* svc.listArtboards(body.scope ?? "studio", body.workspaceRoot ?? null);
+            return yield* svc.listArtboards(
+              body.scope === "project" ? body.workspaceRoot ?? null : null
+            );
           })
         );
         const match8 = artboards.find((a) => a.title === body.title) ?? null;
@@ -21232,7 +21440,10 @@ function activate(sdk) {
           tabId: body.tabId,
           script: buildInspectLayersScript()
         });
-        return jsonResponse({ ok: true, ...typeof res === "object" && res ? res : { layers: [] } });
+        return jsonResponse({
+          ok: true,
+          ...typeof res === "object" && res ? res : { layers: [] }
+        });
       }
     })
   );

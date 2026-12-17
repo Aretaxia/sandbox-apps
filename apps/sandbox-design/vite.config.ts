@@ -61,6 +61,9 @@ function sandboxExtensionHostExternals(): Plugin {
 
 export default defineConfig({
   plugins: [tailwindcss(), sandboxExtensionHostExternals()],
+  define: {
+    "process.env.NODE_ENV": '"production"',
+  },
   esbuild: {
     jsx: "automatic",
   },
