@@ -1,0 +1,48 @@
+{
+  "id": "sandbox.freewrite",
+  "name": "Freewrite",
+  "version": "0.1.0",
+  "description": "Distraction-free stream-of-consciousness writing studio with session timer, local history, and AI reflection.",
+  "author": "T3 Sandbox (MIT, inspired by farzaa/freewrite)",
+  "category": "productivity",
+  "badge": "Official",
+  "starterPreset": "personal",
+  "permissions": [
+    "ui.slots",
+    "storage.local",
+    "mcp.tools",
+    "agent.context"
+  ],
+  "slots": [
+    {
+      "kind": "workspace-mode",
+      "id": "freewrite",
+      "label": "Freewrite",
+      "description": "Distraction-free writing studio with session timer and AI reflection."
+    },
+    {
+      "kind": "main-canvas",
+      "id": "freewrite",
+      "label": "Freewrite"
+    },
+    {
+      "kind": "home-card",
+      "id": "freewrite-launcher",
+      "label": "Freewrite",
+      "description": "Open a calm, distraction-free writing session and reflect with AI."
+    }
+  ],
+  "mcpTools": [
+    "freewrite_list_entries",
+    "freewrite_read_entry",
+    "freewrite_create_entry",
+    "freewrite_reflect"
+  ],
+  "agentInstructions": "Freewrite is installed. Use `freewrite_list_entries`, `freewrite_read_entry`, `freewrite_create_entry`, and `freewrite_reflect` when the user asks about their writing entries or wants reflection. When asked to customize Freewrite's UI, colors, fonts, or features, use `sandbox_app_list_files`, `sandbox_app_read_file`, `sandbox_app_edit_file`, and `sandbox_app_rebuild` on `sandbox.freewrite`.",
+  "entry": {
+    "source": "src/ui.tsx",
+    "ui": "dist/ui.mjs",
+    "css": "dist/ui.css",
+    "server": "dist/server.mjs"
+  }
+}

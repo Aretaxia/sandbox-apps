@@ -34,7 +34,11 @@ jobs:
           pnpm install --no-frozen-lockfile
           pnpm run build
           TGZ="${SLUG}-${VER}.tgz"
-          tar -czf "../../${TGZ}" sandbox-extension.json dist/
+          if [ -d "src" ]; then
+            tar -czf "../../${TGZ}" sandbox-extension.json dist/ src/
+          else
+            tar -czf "../../${TGZ}" sandbox-extension.json dist/
+          fi
           SHA=$(sha256sum "../../${TGZ}" | awk '{print $1}')
           echo "tgz=${TGZ}" >> "$GITHUB_OUTPUT"
           echo "sha256=sha256-${SHA}" >> "$GITHUB_OUTPUT"
