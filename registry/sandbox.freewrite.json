@@ -53,6 +53,6 @@
   "source": {
     "type": "tarball",
     "url": "https://github.com/Aretaxia/sandbox-apps/releases/download/freewrite@0.1.0/freewrite-0.1.0.tgz",
-    "integrity": "sha256-0000000000000000000000000000000000000000000000000000000000000000"
+    "integrity": "sha256-2b6b7eca7f5690ef47a255298a10661746074ccdbec0f072a913419ee59c31e6"
   }
 }

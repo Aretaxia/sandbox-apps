@@ -1,6 +1,6 @@
 {
   "schemaVersion": 1,
-  "generatedAt": "2026-12-17T08:37:08.678Z",
+  "generatedAt": "2026-12-17T10:44:26.336Z",
   "entries": [
     {
       "id": "sandbox.design",
@@ -75,6 +75,72 @@
         "type": "tarball",
         "url": "https://github.com/Aretaxia/sandbox-apps/releases/download/sandbox-design@1.0.1/sandbox-design-1.0.1.tgz",
         "integrity": "sha256-faa911a09ce1cdaed969cc8d1a8a426e5f8cfb58e06fb22cf83abf238f88d5b9"
+      }
+    },
+    {
+      "id": "sandbox.freewrite",
+      "name": "Freewrite",
+      "tagline": "Distraction-free writing studio with session timer and AI reflection",
+      "description": "Distraction-free stream-of-consciousness writing studio with session timer, local history, and AI reflection.",
+      "version": "0.1.0",
+      "tier": "official",
+      "featured": true,
+      "author": {
+        "name": "T3 Sandbox (MIT, inspired by farzaa/freewrite)",
+        "github": "Aretaxia",
+        "url": "https://github.com/Aretaxia"
+      },
+      "icon": "pen-line",
+      "category": "productivity",
+      "badge": "Official",
+      "starterPreset": "personal",
+      "tags": [
+        "writing",
+        "malleable",
+        "freewrite",
+        "mcp"
+      ],
+      "surfaces": [
+        "web",
+        "desktop"
+      ],
+      "minSdkVersion": "0.1.0",
+      "permissions": [
+        "ui.slots",
+        "storage.local",
+        "mcp.tools",
+        "agent.context"
+      ],
+      "slots": [
+        {
+          "kind": "workspace-mode",
+          "id": "freewrite",
+          "label": "Freewrite",
+          "description": "Distraction-free writing studio with session timer and AI reflection."
+        },
+        {
+          "kind": "main-canvas",
+          "id": "freewrite",
+          "label": "Freewrite"
+        },
+        {
+          "kind": "home-card",
+          "id": "freewrite-launcher",
+          "label": "Freewrite",
+          "description": "Open a calm, distraction-free writing session and reflect with AI."
+        }
+      ],
+      "highlights": [
+        "Distraction-free writing canvas (no spellcheck or toolbar clutter)",
+        "Scroll/click session timer, warm paper / dark ink themes & local history",
+        "Ships editable src/ — customize fonts, layout, or features via chat"
+      ],
+      "homepageUrl": "https://github.com/Aretaxia/sandbox-apps/tree/main/apps/freewrite",
+      "repositoryUrl": "https://github.com/Aretaxia/sandbox-apps",
+      "source": {
+        "type": "tarball",
+        "url": "https://github.com/Aretaxia/sandbox-apps/releases/download/freewrite@0.1.0/freewrite-0.1.0.tgz",
+        "integrity": "sha256-2b6b7eca7f5690ef47a255298a10661746074ccdbec0f072a913419ee59c31e6"
       }
     }
   ]
