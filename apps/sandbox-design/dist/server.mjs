@@ -21467,6 +21467,66 @@ function activate(sdk) {
     })
   );
   disposers.push(
+    sdk.http.route("GET", "/preview/status", {
+      auth: "read",
+      handler: async (req) => {
+        const workspaceRoot = req.query.workspaceRoot ?? "";
+        if (!workspaceRoot) {
+          return jsonResponse({ ok: false, status: "idle", url: null });
+        }
+        const snapshot = await runDesign(
+          gen2(function* () {
+            const svc = yield* SandboxDesignService;
+            return yield* svc.getPreviewServer(workspaceRoot);
+          })
+        );
+        return jsonResponse({ ok: true, ...snapshot });
+      }
+    })
+  );
+  disposers.push(
+    sdk.http.route("POST", "/preview/start", {
+      auth: "operate",
+      handler: async (req) => {
+        const body = parseJsonBody(req.bodyText);
+        if (!body.workspaceRoot) {
+          return jsonResponse({ ok: false, status: "error", error: "Missing workspaceRoot" }, 400);
+        }
+        const snapshot = await runDesign(
+          gen2(function* () {
+            const svc = yield* SandboxDesignService;
+            return yield* svc.ensurePreviewServer({
+              workspaceRoot: body.workspaceRoot,
+              ...body.command ? { command: body.command } : {}
+            });
+          })
+        );
+        return jsonResponse({ ok: true, ...snapshot });
+      }
+    })
+  );
+  disposers.push(
+    sdk.http.route("POST", "/preview/restart", {
+      auth: "operate",
+      handler: async (req) => {
+        const body = parseJsonBody(req.bodyText);
+        if (!body.workspaceRoot) {
+          return jsonResponse({ ok: false, status: "error", error: "Missing workspaceRoot" }, 400);
+        }
+        const snapshot = await runDesign(
+          gen2(function* () {
+            const svc = yield* SandboxDesignService;
+            return yield* svc.restartPreviewServer({
+              workspaceRoot: body.workspaceRoot,
+              ...body.command ? { command: body.command } : {}
+            });
+          })
+        );
+        return jsonResponse({ ok: true, ...snapshot });
+      }
+    })
+  );
+  disposers.push(
     sdk.mcp.registerTool({
       name: "sandbox_design_status",
       description: "Return the active Sandbox Design Mode state for this thread: Code vs Design mode, drag mode, viewport, preview URL, and selected element.",

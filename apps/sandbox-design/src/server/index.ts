@@ -388,6 +388,69 @@ export function activate(sdk: ServerExtensionSdk) {
   );
 
   disposers.push(
+    sdk.http.route("GET", "/preview/status", {
+      auth: "read",
+      handler: async (req: ExtensionHttpRequest) => {
+        const workspaceRoot = req.query.workspaceRoot ?? "";
+        if (!workspaceRoot) {
+          return jsonResponse({ ok: false, status: "idle", url: null });
+        }
+        const snapshot = await runDesign(
+          Effect.gen(function* () {
+            const svc = yield* SandboxDesignService.SandboxDesignService;
+            return yield* svc.getPreviewServer(workspaceRoot);
+          }),
+        );
+        return jsonResponse({ ok: true, ...snapshot });
+      },
+    }),
+  );
+
+  disposers.push(
+    sdk.http.route("POST", "/preview/start", {
+      auth: "operate",
+      handler: async (req: ExtensionHttpRequest) => {
+        const body = parseJsonBody<{ workspaceRoot?: string; command?: string }>(req.bodyText);
+        if (!body.workspaceRoot) {
+          return jsonResponse({ ok: false, status: "error", error: "Missing workspaceRoot" }, 400);
+        }
+        const snapshot = await runDesign(
+          Effect.gen(function* () {
+            const svc = yield* SandboxDesignService.SandboxDesignService;
+            return yield* svc.ensurePreviewServer({
+              workspaceRoot: body.workspaceRoot!,
+              ...(body.command ? { command: body.command } : {}),
+            });
+          }),
+        );
+        return jsonResponse({ ok: true, ...snapshot });
+      },
+    }),
+  );
+
+  disposers.push(
+    sdk.http.route("POST", "/preview/restart", {
+      auth: "operate",
+      handler: async (req: ExtensionHttpRequest) => {
+        const body = parseJsonBody<{ workspaceRoot?: string; command?: string }>(req.bodyText);
+        if (!body.workspaceRoot) {
+          return jsonResponse({ ok: false, status: "error", error: "Missing workspaceRoot" }, 400);
+        }
+        const snapshot = await runDesign(
+          Effect.gen(function* () {
+            const svc = yield* SandboxDesignService.SandboxDesignService;
+            return yield* svc.restartPreviewServer({
+              workspaceRoot: body.workspaceRoot!,
+              ...(body.command ? { command: body.command } : {}),
+            });
+          }),
+        );
+        return jsonResponse({ ok: true, ...snapshot });
+      },
+    }),
+  );
+
+  disposers.push(
     sdk.mcp.registerTool({
       name: "sandbox_design_status",
       description:

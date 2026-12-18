@@ -1,12 +1,27 @@
-import { useEffect, useState } from "react";
+import { useCallback, useEffect, useRef, useState } from "react";
 import type {
   DesignArtboardSummary,
   DesignCanvasToolId,
   DesignLayerNode,
   DesignSelectedElement,
 } from "../core/react/designWorkspaceStore";
+import type { LiveProp } from "../core/live-edit/live-fields";
+import { DesignRightPanel } from "./DesignRightPanel";
 import { DesignSurfaceOverlay, setDesignOverlayTabId } from "./DesignSurfaceOverlay";
-import { Button, getDesignExtensionSdk, SidebarChromeHeader } from "./hostKit";
+import {
+  Button,
+  extensionServerFetch,
+  getDesignExtensionSdk,
+  SidebarChromeHeader,
+  useActiveExtensionScope,
+} from "./hostKit";
+
+interface PreviewServerStatus {
+  readonly status: "idle" | "starting" | "running" | "error" | "no-script";
+  readonly url: string | null;
+  readonly command: string | null;
+  readonly error: string | null;
+}
 
 interface DesignStoreSnapshot {
   readonly activeTool: DesignCanvasToolId;
@@ -15,6 +30,10 @@ interface DesignStoreSnapshot {
   readonly previewTabId: string | null;
   readonly previewUrl: string | null;
   readonly viewport: "desktop" | "tablet" | "mobile";
+  readonly pickActive: boolean;
+  readonly serverStatus: PreviewServerStatus["status"];
+  readonly serverError: string | null;
+  readonly saveError: string | null;
 }
 
 let store: DesignStoreSnapshot = {
@@ -24,6 +43,10 @@ let store: DesignStoreSnapshot = {
   previewTabId: null,
   previewUrl: null,
   viewport: "desktop",
+  pickActive: true,
+  serverStatus: "idle",
+  serverError: null,
+  saveError: null,
 };
 
 const storeListeners = new Set<() => void>();
@@ -53,29 +76,151 @@ export function useDesignWorkspaceStore(): DesignStoreSnapshot {
   return store;
 }
 
+function projectNameFromRoot(workspaceRoot: string | null | undefined): string {
+  if (!workspaceRoot) return "No project";
+  const parts = workspaceRoot.split(/[/\\]/).filter(Boolean);
+  return parts.at(-1) ?? workspaceRoot;
+}
+
 export function DesignWorkspaceCanvas() {
   const sdk = getDesignExtensionSdk();
+  const scope = useActiveExtensionScope();
   const state = useDesignWorkspaceStore();
-  const [urlInput, setUrlInput] = useState(state.previewUrl ?? "http://127.0.0.1:5173");
+  const [urlInput, setUrlInput] = useState(state.previewUrl ?? "");
+  const [aiPrompt, setAiPrompt] = useState("");
+  const startedRootRef = useRef<string | null>(null);
+
+  const startActiveProject = useCallback(async (workspaceRoot: string) => {
+    setDesignStorePatch({ serverStatus: "starting", serverError: null });
+    const res = await extensionServerFetch("/preview/start", {
+      method: "POST",
+      headers: { "content-type": "application/json" },
+      body: JSON.stringify({ workspaceRoot }),
+    }).catch(() => null);
+    if (!res?.ok) {
+      setDesignStorePatch({
+        serverStatus: "error",
+        serverError: "Could not start the project dev server automatically.",
+      });
+      return;
+    }
+    const snap = (await res.json().catch(() => null)) as PreviewServerStatus | null;
+    if (!snap) return;
+    setDesignStorePatch({
+      serverStatus: snap.status,
+      serverError: snap.error,
+      ...(snap.url ? { previewUrl: snap.url, previewTabId: "liveui-preview" } : {}),
+    });
+    if (snap.url) {
+      setUrlInput(snap.url);
+      setDesignOverlayTabId("liveui-preview");
+    }
+  }, []);
+
+  useEffect(() => {
+    const root = scope.workspaceRoot;
+    if (!root || startedRootRef.current === root) return;
+    startedRootRef.current = root;
+    void startActiveProject(root);
+  }, [scope.workspaceRoot, startActiveProject]);
+
+  useEffect(() => {
+    if (state.serverStatus !== "starting" || !scope.workspaceRoot) return;
+    const timer = window.setInterval(() => {
+      void extensionServerFetch(
+        `/preview/status?workspaceRoot=${encodeURIComponent(scope.workspaceRoot!)}`,
+      )
+        .then((res) => (res.ok ? res.json() : null))
+        .then((snap: PreviewServerStatus | null) => {
+          if (!snap) return;
+          setDesignStorePatch({
+            serverStatus: snap.status,
+            serverError: snap.error,
+            ...(snap.url ? { previewUrl: snap.url, previewTabId: "liveui-preview" } : {}),
+          });
+          if (snap.url) {
+            setUrlInput(snap.url);
+            setDesignOverlayTabId("liveui-preview");
+          }
+        })
+        .catch(() => undefined);
+    }, 900);
+    return () => window.clearInterval(timer);
+  }, [scope.workspaceRoot, state.serverStatus]);
 
   const handleOpenUrl = () => {
     const trimmed = urlInput.trim();
     if (!trimmed) return;
     const normalized = /^https?:\/\//i.test(trimmed) ? trimmed : `http://${trimmed}`;
-    setDesignOverlayTabId(state.previewTabId ?? "liveui-preview");
-    setDesignStorePatch({ previewUrl: normalized, previewTabId: state.previewTabId ?? "liveui-preview" });
+    setDesignOverlayTabId("liveui-preview");
+    setDesignStorePatch({ previewUrl: normalized, previewTabId: "liveui-preview" });
+  };
+
+  const applyEdit = async (payload: {
+    readonly css?: Record<string, string>;
+    readonly style?: { readonly prop: LiveProp; readonly value: string };
+    readonly text?: string;
+    readonly removeClass?: string;
+    readonly reorder?: "up" | "down";
+    readonly summary: string;
+  }) => {
+    if (!scope.workspaceRoot || !state.selected?.source) {
+      setDesignStorePatch({
+        saveError: "Select an element from your running app (or use AI Edit below) to apply code changes.",
+      });
+      return;
+    }
+    setDesignStorePatch({ saveError: null });
+    const res = await extensionServerFetch("/apply", {
+      method: "POST",
+      headers: { "content-type": "application/json" },
+      body: JSON.stringify({
+        workspaceRoot: scope.workspaceRoot,
+        source: state.selected.source,
+        ...payload,
+      }),
+    }).catch(() => null);
+    if (!res?.ok) {
+      setDesignStorePatch({ saveError: "Failed to write visual edit to source file." });
+    }
+  };
+
+  const handleAiPrompt = async () => {
+    const prompt = aiPrompt.trim();
+    if (!prompt) return;
+    setAiPrompt("");
+    await sdk.agent.openWithContext({
+      prompt,
+      context: {
+        workspaceRoot: scope.workspaceRoot,
+        previewUrl: state.previewUrl,
+        selected: state.selected,
+      },
+    });
   };
 
   const frameWidth =
     state.viewport === "mobile" ? "390px" : state.viewport === "tablet" ? "820px" : "100%";
+  const projectLabel = projectNameFromRoot(scope.workspaceRoot);
 
   return (
     <div className="flex h-full min-h-0 flex-col bg-background">
       <div className="flex h-11 shrink-0 items-center justify-between gap-2 border-b border-border/60 px-3">
         <div className="flex min-w-0 flex-1 items-center gap-2">
-          <span className="text-xs font-semibold text-foreground">LiveUI</span>
+          <span className="inline-flex items-center gap-1.5 rounded-md bg-muted/60 px-2 py-1 text-xs font-medium text-foreground">
+            <span
+              className={`size-1.5 rounded-full ${
+                state.serverStatus === "running" || state.previewUrl
+                  ? "bg-emerald-500"
+                  : state.serverStatus === "starting"
+                    ? "bg-amber-400"
+                    : "bg-muted-foreground/50"
+              }`}
+            />
+            <span className="truncate max-w-36">{projectLabel}</span>
+          </span>
           <form
-            className="flex min-w-0 flex-1 max-w-md items-center gap-1.5"
+            className="flex min-w-0 flex-1 max-w-sm items-center gap-1.5"
             onSubmit={(e) => {
               e.preventDefault();
               handleOpenUrl();
@@ -85,14 +230,19 @@ export function DesignWorkspaceCanvas() {
               type="text"
               value={urlInput}
               onChange={(e) => setUrlInput(e.target.value)}
-              placeholder="http://localhost:3000"
+              placeholder={
+                state.serverStatus === "starting"
+                  ? "Starting project dev server…"
+                  : "http://localhost:3000"
+              }
               className="h-7 min-w-0 flex-1 rounded-md border border-border bg-muted/40 px-2.5 text-xs text-foreground outline-none focus:border-primary"
             />
-            <Button size="xs" variant="default" type="submit">
-              Inspect
+            <Button size="xs" variant="outline" type="submit">
+              Go
             </Button>
           </form>
         </div>
+
         <div className="flex items-center gap-1.5">
           {(["desktop", "tablet", "mobile"] as const).map((vp) => (
             <Button
@@ -104,41 +254,125 @@ export function DesignWorkspaceCanvas() {
               {vp[0]!.toUpperCase() + vp.slice(1)}
             </Button>
           ))}
+          {scope.workspaceRoot ? (
+            <Button
+              size="xs"
+              variant="ghost"
+              onClick={() => void startActiveProject(scope.workspaceRoot!)}
+            >
+              Restart
+            </Button>
+          ) : null}
           <Button size="xs" variant="outline" onClick={() => sdk.setWorkspaceMode("code")}>
             Back to Chat
           </Button>
         </div>
       </div>
 
-      {state.previewUrl ? (
-        <div className="relative flex min-h-0 flex-1 items-stretch justify-center overflow-auto bg-muted/20 p-3">
-          <div
-            className="relative h-full overflow-hidden rounded-lg border border-border/70 bg-background shadow-sm transition-[width]"
-            style={{ width: frameWidth }}
+      <div className="flex min-h-0 flex-1 overflow-hidden">
+        <DesignSidebarPanel />
+
+        <div className="relative flex min-w-0 flex-1 flex-col overflow-hidden bg-muted/20">
+          {state.previewUrl ? (
+            <div className="relative flex min-h-0 flex-1 items-stretch justify-center overflow-auto p-3">
+              <div
+                className="relative h-full overflow-hidden rounded-lg border border-border/70 bg-background shadow-sm transition-[width]"
+                style={{ width: frameWidth }}
+              >
+                <iframe
+                  title="LiveUI Target"
+                  src={state.previewUrl}
+                  className="h-full w-full border-0 bg-white"
+                />
+                <DesignSurfaceOverlay tabId={state.previewTabId ?? "liveui-preview"} />
+              </div>
+            </div>
+          ) : (
+            <div className="mx-auto flex w-full max-w-lg flex-1 flex-col items-center justify-center gap-3 p-6 text-center">
+              <h1 className="text-base font-semibold text-foreground">
+                {state.serverStatus === "starting"
+                  ? `Starting ${projectLabel}…`
+                  : scope.workspaceRoot
+                    ? `Ready to inspect ${projectLabel}`
+                    : "Open a project or URL in LiveUI"}
+              </h1>
+              <p className="text-xs leading-relaxed text-muted-foreground">
+                {state.serverError
+                  ? state.serverError
+                  : state.serverStatus === "no-script"
+                    ? "No dev script found in package.json. Enter a running URL above or ask your Sandbox AI to set up and run this project."
+                    : "LiveUI automatically starts your active project's dev server so you can inspect elements and edit styles straight into code."}
+              </p>
+              <div className="flex flex-wrap items-center justify-center gap-2">
+                {scope.workspaceRoot ? (
+                  <Button
+                    size="sm"
+                    variant="default"
+                    disabled={state.serverStatus === "starting"}
+                    onClick={() => void startActiveProject(scope.workspaceRoot!)}
+                  >
+                    {state.serverStatus === "starting" ? "Starting…" : `Start ${projectLabel}`}
+                  </Button>
+                ) : null}
+                <Button
+                  size="sm"
+                  variant="outline"
+                  onClick={() =>
+                    void sdk.agent.openWithContext({
+                      prompt: `Set up and start ${projectLabel} so I can inspect and visually edit it in LiveUI.`,
+                    })
+                  }
+                >
+                  Set up with AI
+                </Button>
+              </div>
+            </div>
+          )}
+
+          <form
+            onSubmit={(e) => {
+              e.preventDefault();
+              void handleAiPrompt();
+            }}
+            className="flex shrink-0 items-center gap-2 border-t border-border/60 bg-background/95 px-3 py-2"
           >
-            <iframe
-              title="LiveUI Target"
-              src={state.previewUrl}
-              className="h-full w-full border-0 bg-white"
+            <input
+              type="text"
+              value={aiPrompt}
+              onChange={(e) => setAiPrompt(e.target.value)}
+              placeholder="Ask AI to edit this page (e.g. 'Make the hero heading bolder and add more breathing room')…"
+              className="h-8 min-w-0 flex-1 rounded-lg border border-border bg-muted/40 px-3 text-xs text-foreground outline-none focus:border-primary"
             />
-            <DesignSurfaceOverlay tabId={state.previewTabId ?? "liveui-preview"} />
-          </div>
+            <Button size="sm" variant="default" type="submit" disabled={!aiPrompt.trim()}>
+              Apply with AI
+            </Button>
+          </form>
         </div>
-      ) : (
-        <div className="mx-auto flex w-full max-w-xl flex-1 flex-col items-center justify-center gap-3 p-6 text-center">
-          <h1 className="text-lg font-semibold tracking-tight text-foreground">
-            LiveUI Visual Editor
-          </h1>
-          <p className="text-xs leading-relaxed text-muted-foreground">
-            Enter your running app URL above (e.g. <code>http://localhost:3000</code> or{" "}
-            <code>http://127.0.0.1:5173</code>) to inspect elements, preview responsive viewports,
-            and edit UI visually with your Sandbox AI.
-          </p>
-          <Button size="sm" variant="default" onClick={handleOpenUrl}>
-            Open {urlInput}
-          </Button>
-        </div>
-      )}
+
+        <DesignRightPanel
+          inspectorProps={{
+            selectedSource: state.selected?.source ?? null,
+            selectedLabel: state.selected?.label ?? null,
+            selectedTagName: state.selected?.tagName ?? null,
+            selectedClassName: state.selected?.className ?? null,
+            selectedText: state.selected?.textPreview ?? null,
+            selectedStyles: state.selected?.computedStyles ?? null,
+            pickActive: state.pickActive,
+            activeWorkspaceRoot: scope.workspaceRoot ?? null,
+            saveError: state.saveError,
+            onDismissSaveError: () => setDesignStorePatch({ saveError: null }),
+            onPickElement: () => setDesignStorePatch({ pickActive: !state.pickActive }),
+            onApplyCss: (css, summary) => void applyEdit({ css, summary }),
+            onApplyStyle: (prop, value) =>
+              void applyEdit({ style: { prop, value }, summary: `Update ${prop}` }),
+            onApplyText: (text) => void applyEdit({ text, summary: "Update text" }),
+            onRemoveClass: (removeClass) =>
+              void applyEdit({ removeClass, summary: `Remove ${removeClass}` }),
+            onReorderSibling: (reorder) =>
+              void applyEdit({ reorder, summary: `Move block ${reorder}` }),
+          }}
+        />
+      </div>
     </div>
   );
 }
@@ -146,31 +380,35 @@ export function DesignWorkspaceCanvas() {
 export function DesignSidebarPanel() {
   const state = useDesignWorkspaceStore();
   return (
-    <div className="flex h-full min-h-0 flex-col">
-      <SidebarChromeHeader title="LiveUI Inspector" />
-      <div className="flex flex-1 flex-col gap-3 overflow-y-auto p-3 text-xs">
-        <div className="rounded-lg border border-border/60 bg-muted/30 p-2.5">
-          <div className="text-[11px] font-medium text-muted-foreground">Target URL</div>
-          <div className="mt-1 truncate text-xs text-foreground">
-            {state.previewUrl ?? "No site loaded yet"}
+    <aside className="flex h-full w-56 shrink-0 flex-col border-r border-border/50 bg-sidebar/95">
+      <SidebarChromeHeader title="Layers" />
+      <div className="flex flex-1 flex-col gap-2 overflow-y-auto p-2.5 text-xs">
+        <div className="rounded-lg border border-border/60 bg-muted/30 px-2.5 py-2">
+          <div className="text-[10px] font-medium uppercase tracking-wider text-muted-foreground">
+            Target
+          </div>
+          <div className="mt-0.5 truncate text-xs text-foreground">
+            {state.previewUrl ?? "Not started"}
           </div>
         </div>
-        <div className="font-medium text-muted-foreground">Layers ({state.layers.length})</div>
+        <div className="mt-1 text-[11px] font-medium text-muted-foreground">
+          Elements ({state.layers.length})
+        </div>
         {state.layers.length === 0 ? (
-          <p className="text-[11px] text-muted-foreground">
-            Inspect a running site to browse its live UI layers.
+          <p className="text-[11px] leading-relaxed text-muted-foreground">
+            Click elements on the live site or use the Inspector on the right to edit styles & blocks.
           </p>
         ) : (
           state.layers.map((layer) => (
             <div
               key={layer.id}
-              className="truncate rounded px-2 py-1 text-[11px] text-foreground/90"
+              className="truncate rounded-md px-2 py-1 text-[11px] text-foreground/90 hover:bg-accent/60"
             >
               {layer.name || layer.kind}
             </div>
           ))
         )}
       </div>
-    </div>
+    </aside>
   );
 }

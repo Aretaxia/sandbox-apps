@@ -1,13 +1,12 @@
-import { lazy, Suspense } from "react";
-import { T, useGT, Var } from "gt-react";
 import { AlertTriangleIcon, SlidersHorizontalIcon } from "lucide-react";
-import type { DesignInspectorBarProps } from "@sandbox/design/react/DesignInspectorBar";
+import DesignInspectorBar, {
+  type DesignInspectorBarProps,
+} from "../core/react/DesignInspectorBar";
 import {
   requestDesignInspectorTab,
   useDesignDiagnostics,
-} from "@sandbox/design/react/designWorkspaceStore";
-
-const DesignInspectorBar = lazy(() => import("@sandbox/design/react/DesignInspectorBar"));
+} from "../core/react/designWorkspaceStore";
+import { T, useGT, Var } from "./gtShim";
 
 interface DesignRightPanelProps {
   readonly inspectorProps: DesignInspectorBarProps;
@@ -48,9 +47,7 @@ export function DesignRightPanel({ inspectorProps }: DesignRightPanelProps) {
 
       <div className="flex min-h-0 flex-1 flex-col overflow-hidden">
         <div className="min-h-0 flex-1 overflow-y-auto [&>aside]:w-full [&>aside]:border-l-0">
-          <Suspense fallback={null}>
-            <DesignInspectorBar {...inspectorProps} />
-          </Suspense>
+          <DesignInspectorBar {...inspectorProps} />
         </div>
       </div>
     </aside>
