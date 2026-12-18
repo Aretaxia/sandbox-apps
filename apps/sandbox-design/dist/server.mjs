@@ -4,6 +4,10 @@ var __export = (target, all3) => {
     __defProp(target, name, { get: all3[name], enumerable: true });
 };
 
+// src/server/index.ts
+import * as NodeFs2 from "node:fs";
+import * as NodePath3 from "node:path";
+
 // node_modules/.pnpm/effect@4.2.1/node_modules/effect/dist/Pipeable.js
 var pipeArguments = (self, args2) => {
   let ret = self;
@@ -3806,7 +3810,7 @@ var makeCachedUnsafe = (self, ttlMillis) => {
   let expiresAt = 0;
   let exit3;
   let current;
-  const join5 = (fiber2, run2) => {
+  const join7 = (fiber2, run2) => {
     run2.awaiters++;
     onExitUnsafe(fiber2, () => {
       if (--run2.awaiters > 0 || run2.done) return;
@@ -3817,7 +3821,7 @@ var makeCachedUnsafe = (self, ttlMillis) => {
   };
   return [withFiber((fiber2) => {
     if (current !== void 0) {
-      return fiber2 === current.fiber ? fiberJoin(current.fiber) : join5(fiber2, current);
+      return fiber2 === current.fiber ? fiberJoin(current.fiber) : join7(fiber2, current);
     }
     if (exit3 !== void 0 && (expiresAt === Infinity || fiber2.getRef(ClockRef).currentTimeMillisUnsafe() < expiresAt)) {
       return exit3;
@@ -3830,7 +3834,7 @@ var makeCachedUnsafe = (self, ttlMillis) => {
       done: false
     };
     current = run2;
-    const joined3 = join5(fiber2, run2);
+    const joined3 = join7(fiber2, run2);
     run2.fiber.evaluate(onExitPrimitive(self, (exit_) => {
       run2.done = true;
       if (current !== run2) return;
@@ -4215,8 +4219,8 @@ var runPromiseExitWith = (context3) => {
   const runFork3 = runForkWith(context3);
   return (effect2, options) => {
     const fiber2 = runFork3(effect2, options);
-    return new Promise((resolve4) => {
-      fiber2.addObserver((exit3) => resolve4(exit3));
+    return new Promise((resolve5) => {
+      fiber2.addObserver((exit3) => resolve5(exit3));
     });
   };
 };
@@ -12873,10 +12877,10 @@ var InterpretedEntry = class {
 var CompilerEntry = class extends InterpretedEntry {
   compiled;
   resolve;
-  constructor(ast, compiled, resolve4) {
+  constructor(ast, compiled, resolve5) {
     super(ast);
     this.compiled = compiled;
-    this.resolve = resolve4;
+    this.resolve = resolve5;
   }
   save(key, value3) {
     Object.defineProperty(this, key, {
@@ -12928,8 +12932,8 @@ function withDecode(fastDecode, decodeEffect2) {
     return (detailed ??= decodeEffect2())(input, options);
   };
 }
-function lazyParser(resolve4, ast, operation) {
-  const entry = resolve4(ast);
+function lazyParser(resolve5, ast, operation) {
+  const entry = resolve5(ast);
   if (entry.compiled === void 0 || Object.hasOwn(entry, operation)) {
     return entry[operation];
   }
@@ -14475,6 +14479,42 @@ function buildBridgeScript() {
       else hoverBox.style.display = "none";
     } else if (msg.type === "liveui:get-layers") {
       window.parent.postMessage({ type: "liveui:layers", layers: collectLayers() }, "*");
+    } else if (msg.type === "liveui:run-checks") {
+      const issues = [];
+      const vw = window.innerWidth || document.documentElement.clientWidth || 1280;
+      const isHidden = (el) => {
+        const cs = getComputedStyle(el);
+        if (cs.display === "none" || cs.visibility === "hidden" || parseFloat(cs.opacity) === 0) return true;
+        if (el.classList?.contains("sr-only")) return true;
+        const r = el.getBoundingClientRect();
+        return r.width <= 1 && r.height <= 1;
+      };
+      const addIssue = (kind, message, el) => {
+        if (issues.length >= 20) return;
+        const tag = el.tagName.toLowerCase();
+        const label = el.id ? tag + "#" + el.id : tag;
+        issues.push({ id: "chk-" + issues.length, kind, message, label, selector: uniqueSelector(el) });
+      };
+      for (const el of Array.from(document.querySelectorAll("body *"))) {
+        if (issues.length >= 20) break;
+        if (isOverlayNode(el) || isHidden(el)) continue;
+        const r = el.getBoundingClientRect();
+        const tag = el.tagName.toLowerCase();
+        if (r.right > vw + 4 && r.width < vw * 1.5 && el.children.length === 0) {
+          addIssue("overflow", "Overflows right edge (" + Math.round(r.right - vw) + "px)", el);
+        }
+        if (tag === "img" && el.complete && el.naturalWidth === 0) {
+          addIssue("image", "Broken image failed to load", el);
+        }
+        if ((tag === "button" || tag === "a") && (r.width < 32 || r.height < 28)) {
+          addIssue("tap-target", "Small tap target (" + Math.round(r.width) + "x" + Math.round(r.height) + "px)", el);
+        }
+        const cs = getComputedStyle(el);
+        if (cs.overflowX === "hidden" && el.clientWidth > 0 && el.scrollWidth > el.clientWidth + 4 && el.children.length === 0) {
+          addIssue("clipped", "Text clipped horizontally", el);
+        }
+      }
+      window.parent.postMessage({ type: "liveui:checks-result", issues }, "*");
     } else if (msg.type === "liveui:select-selector" && msg.selector) {
       const el = document.querySelector(msg.selector);
       if (el) {
@@ -14629,11 +14669,11 @@ ${reqHeaders}\r
       upstream.on("error", () => socket.destroy());
       socket.on("error", () => upstream.destroy());
     });
-    await new Promise((resolve4) => {
+    await new Promise((resolve5) => {
       this.server.listen(0, "127.0.0.1", () => {
         const addr = this.server.address();
         this.proxyPort = typeof addr === "object" && addr ? addr.port : null;
-        resolve4();
+        resolve5();
       });
     });
     return `http://127.0.0.1:${this.proxyPort}${parsed.pathname === "/" ? "" : parsed.pathname}${parsed.search}`;
@@ -15463,11 +15503,11 @@ function packageResolver(read3) {
     return null;
   };
 }
-async function importsOf(sheet, resolve4) {
+async function importsOf(sheet, resolve5) {
   const specs = [...sheet.text.matchAll(IMPORT)].map((m) => m[1]);
   const paths = await Promise.all(
     specs.map(
-      (spec) => RELATIVE.test(spec) ? normalize3(join4(dirname2(sheet.path), spec)) : resolve4(spec)
+      (spec) => RELATIVE.test(spec) ? normalize3(join4(dirname2(sheet.path), spec)) : resolve5(spec)
     )
   );
   return paths.filter((p) => Boolean(p) && CSS_FILE.test(p));
@@ -15494,7 +15534,7 @@ async function readSheets(read3, loaded = []) {
     ...declaredSheet ? [declaredSheet] : CANDIDATE_SHEETS,
     ...found2.filter((p) => Boolean(p))
   ];
-  const resolve4 = packageResolver(read3);
+  const resolve5 = packageResolver(read3);
   const seen2 = /* @__PURE__ */ new Set();
   const sheets = [];
   while (queue.length && sheets.length < MAX_SHEETS) {
@@ -15509,7 +15549,7 @@ async function readSheets(read3, loaded = []) {
     }
     const sheet = { path, text };
     sheets.push(sheet);
-    queue.unshift(...(await importsOf(sheet, resolve4)).filter((p) => !seen2.has(p)));
+    queue.unshift(...(await importsOf(sheet, resolve5)).filter((p) => !seen2.has(p)));
   }
   const onPage = loaded.flatMap(
     (l, i) => found2[i] || !l.text || l.text.length > MAX_SHEET_BYTES ? [] : [{ path: `${PAGE_SHEET}${l.at ?? `inline ${i + 1}`}`, text: l.text }]
@@ -20169,7 +20209,10 @@ var modify = /* @__PURE__ */ dual(2, (self, f) => sync2(() => {
 
 // src/server/SandboxDesignPreviewServer.ts
 import * as NodeChildProcess2 from "node:child_process";
+import * as NodeFs from "node:fs";
+import * as NodeHttp from "node:http";
 import * as NodeNet from "node:net";
+import * as NodePath2 from "node:path";
 var ANSI_PATTERN = new RegExp(`${String.fromCharCode(27)}\\[[0-9;]*[A-Za-z]`, "g");
 var LOCAL_URL_PATTERN = /https?:\/\/(?:localhost|127\.0\.0\.1|\[::1\]):(\d{2,5})(?:\/[^\s"'<>]*)?/i;
 function stripAnsi(value3) {
@@ -20258,7 +20301,7 @@ function buildDevCommandFromPackageJson(input) {
   }
   const scripts = parsed?.scripts;
   if (!scripts || typeof scripts !== "object") return null;
-  const preferred = ["dev", "start", "preview"];
+  const preferred = ["dev", "start:dev", "develop", "dev:web", "start", "preview"];
   let chosenName = null;
   let chosenBody = null;
   for (const name of preferred) {
@@ -20267,6 +20310,15 @@ function buildDevCommandFromPackageJson(input) {
       chosenName = name;
       chosenBody = candidate.trim();
       break;
+    }
+  }
+  if (!chosenName) {
+    for (const [name, candidate] of Object.entries(scripts)) {
+      if (name.startsWith("dev:") && typeof candidate === "string" && candidate.trim()) {
+        chosenName = name;
+        chosenBody = candidate.trim();
+        break;
+      }
     }
   }
   if (!chosenName || !chosenBody) return null;
@@ -20282,12 +20334,12 @@ function buildDevCommandFromPackageJson(input) {
   };
 }
 function isTcpPortAvailable(port) {
-  return new Promise((resolve4) => {
+  return new Promise((resolve5) => {
     const server = NodeNet.createServer();
     server.unref();
-    server.once("error", () => resolve4(false));
+    server.once("error", () => resolve5(false));
     server.listen({ port, host: "127.0.0.1" }, () => {
-      server.close(() => resolve4(true));
+      server.close(() => resolve5(true));
     });
   });
 }
@@ -20378,6 +20430,62 @@ function spawnPreviewDevProcess(input) {
     }
   };
   return { child, stop };
+}
+var STATIC_MIME_TYPES = {
+  ".html": "text/html; charset=utf-8",
+  ".js": "application/javascript; charset=utf-8",
+  ".mjs": "application/javascript; charset=utf-8",
+  ".css": "text/css; charset=utf-8",
+  ".json": "application/json; charset=utf-8",
+  ".svg": "image/svg+xml",
+  ".png": "image/png",
+  ".jpg": "image/jpeg",
+  ".jpeg": "image/jpeg",
+  ".webp": "image/webp",
+  ".gif": "image/gif",
+  ".ico": "image/x-icon",
+  ".woff2": "font/woff2",
+  ".woff": "font/woff"
+};
+async function startStaticSiteServer(rootDir, port) {
+  const resolvedRoot = NodePath2.resolve(rootDir);
+  const server = NodeHttp.createServer((req, res) => {
+    const rawPath = (req.url ?? "/").split("?")[0] ?? "/";
+    const decoded = decodeURIComponent(rawPath);
+    const rel = decoded === "/" ? "index.html" : decoded.replace(/^\/+/, "");
+    let filePath = NodePath2.resolve(resolvedRoot, rel);
+    if (!filePath.startsWith(resolvedRoot)) {
+      res.writeHead(403);
+      res.end("Forbidden");
+      return;
+    }
+    if (NodeFs.existsSync(filePath) && NodeFs.statSync(filePath).isDirectory()) {
+      filePath = NodePath2.join(filePath, "index.html");
+    }
+    if (!NodeFs.existsSync(filePath)) {
+      const fallback = NodePath2.join(resolvedRoot, "index.html");
+      if (NodeFs.existsSync(fallback) && !NodePath2.extname(rel)) {
+        filePath = fallback;
+      } else {
+        res.writeHead(404);
+        res.end("Not Found");
+        return;
+      }
+    }
+    const ext = NodePath2.extname(filePath).toLowerCase();
+    res.writeHead(200, { "content-type": STATIC_MIME_TYPES[ext] ?? "application/octet-stream" });
+    NodeFs.createReadStream(filePath).pipe(res);
+  });
+  await new Promise((resolve5, reject) => {
+    server.once("error", reject);
+    server.listen(port, "127.0.0.1", () => resolve5());
+  });
+  return {
+    url: `http://127.0.0.1:${port}`,
+    stop: () => {
+      server.close();
+    }
+  };
 }
 
 // src/server/SandboxDesignService.ts
@@ -20821,6 +20929,37 @@ var make30 = gen2(function* () {
         customCommand: input.command
       });
       if (!detected) {
+        let staticDir = null;
+        for (const candidate of ["", "public", "dist"]) {
+          const checkDir = candidate ? path.join(allowedRoot, candidate) : allowedRoot;
+          const hasHtml = yield* fs.exists(path.join(checkDir, "index.html")).pipe(catch_2(() => succeed6(false)));
+          if (hasHtml) {
+            staticDir = checkDir;
+            break;
+          }
+        }
+        if (staticDir) {
+          const staticSrv = yield* promise2(() => startStaticSiteServer(staticDir, port));
+          const runningStatic = {
+            status: "running",
+            workspaceRoot: allowedRoot,
+            url: staticSrv.url,
+            port,
+            command: "static-server",
+            error: null
+          };
+          previewServers.set(key, {
+            snapshot: runningStatic,
+            process: { child: null, stop: staticSrv.stop },
+            detectedUrl: staticSrv.url,
+            outputTail: [],
+            exited: false,
+            exitCode: null,
+            launchToken: nextLaunchToken++,
+            lastActivityAt: now3
+          });
+          return runningStatic;
+        }
         const noScript = {
           status: "no-script",
           workspaceRoot: allowedRoot,
@@ -22145,6 +22284,7 @@ function activate(sdk) {
   const runDesign = (eff) => runtime.runPromise(eff);
   const disposers = [];
   const previewProxy = new LivePreviewProxy();
+  const recentProjectRoots = /* @__PURE__ */ new Set();
   disposers.push(() => previewProxy.close());
   disposers.push(
     sdk.http.route("GET", "/state", {
@@ -22404,6 +22544,45 @@ function activate(sdk) {
     })
   );
   disposers.push(
+    sdk.http.route("GET", "/projects", {
+      auth: "read",
+      handler: async (req) => {
+        const currentRoot = (req.query.workspaceRoot ?? "").trim();
+        if (currentRoot) recentProjectRoots.add(currentRoot);
+        const byPath = /* @__PURE__ */ new Map();
+        const tryAdd = (dirPath) => {
+          if (byPath.has(dirPath) || byPath.size >= 24) return;
+          try {
+            if (!NodeFs2.existsSync(dirPath) || !NodeFs2.statSync(dirPath).isDirectory()) return;
+            const hasPkg = NodeFs2.existsSync(NodePath3.join(dirPath, "package.json"));
+            const hasHtml = NodeFs2.existsSync(NodePath3.join(dirPath, "index.html")) || NodeFs2.existsSync(NodePath3.join(dirPath, "public", "index.html"));
+            if (!hasPkg && !hasHtml) return;
+            byPath.set(dirPath, {
+              name: NodePath3.basename(dirPath) || dirPath,
+              path: dirPath,
+              kind: hasPkg ? "node" : "static"
+            });
+          } catch {
+          }
+        };
+        for (const root of recentProjectRoots) tryAdd(root);
+        if (currentRoot) {
+          const parentDir = NodePath3.dirname(currentRoot);
+          try {
+            for (const entry of NodeFs2.readdirSync(parentDir, { withFileTypes: true })) {
+              if (!entry.isDirectory() || entry.name.startsWith(".") || entry.name === "node_modules") {
+                continue;
+              }
+              tryAdd(NodePath3.join(parentDir, entry.name));
+            }
+          } catch {
+          }
+        }
+        return jsonResponse({ ok: true, projects: Array.from(byPath.values()) });
+      }
+    })
+  );
+  disposers.push(
     sdk.http.route("POST", "/preview/proxy", {
       auth: "operate",
       handler: async (req) => {
@@ -22443,6 +22622,7 @@ function activate(sdk) {
         if (!body.workspaceRoot) {
           return jsonResponse({ ok: false, status: "error", error: "Missing workspaceRoot" }, 400);
         }
+        recentProjectRoots.add(body.workspaceRoot);
         const snapshot = await runDesign(
           gen2(function* () {
             const svc = yield* SandboxDesignService;
@@ -22465,6 +22645,7 @@ function activate(sdk) {
         if (!body.workspaceRoot) {
           return jsonResponse({ ok: false, status: "error", error: "Missing workspaceRoot" }, 400);
         }
+        recentProjectRoots.add(body.workspaceRoot);
         const snapshot = await runDesign(
           gen2(function* () {
             const svc = yield* SandboxDesignService;

@@ -1,3 +1,5 @@
+import * as NodeFs from "node:fs";
+import * as NodePath from "node:path";
 import * as NodeServices from "@effect/platform-node/NodeServices";
 import * as Effect from "effect/Effect";
 import * as Layer from "effect/Layer";
@@ -231,6 +233,7 @@ export function activate(sdk: ServerExtensionSdk) {
 
   const disposers: Array<() => void> = [];
   const previewProxy = new LivePreviewProxy();
+  const recentProjectRoots = new Set<string>();
   disposers.push(() => previewProxy.close());
 
   disposers.push(
@@ -544,6 +547,50 @@ export function activate(sdk: ServerExtensionSdk) {
   );
 
   disposers.push(
+    sdk.http.route("GET", "/projects", {
+      auth: "read",
+      handler: async (req: ExtensionHttpRequest) => {
+        const currentRoot = (req.query.workspaceRoot ?? "").trim();
+        if (currentRoot) recentProjectRoots.add(currentRoot);
+        const byPath = new Map<string, { name: string; path: string; kind: "node" | "static" }>();
+        const tryAdd = (dirPath: string) => {
+          if (byPath.has(dirPath) || byPath.size >= 24) return;
+          try {
+            if (!NodeFs.existsSync(dirPath) || !NodeFs.statSync(dirPath).isDirectory()) return;
+            const hasPkg = NodeFs.existsSync(NodePath.join(dirPath, "package.json"));
+            const hasHtml =
+              NodeFs.existsSync(NodePath.join(dirPath, "index.html")) ||
+              NodeFs.existsSync(NodePath.join(dirPath, "public", "index.html"));
+            if (!hasPkg && !hasHtml) return;
+            byPath.set(dirPath, {
+              name: NodePath.basename(dirPath) || dirPath,
+              path: dirPath,
+              kind: hasPkg ? "node" : "static",
+            });
+          } catch {
+            // ignore unreadable entries
+          }
+        };
+        for (const root of recentProjectRoots) tryAdd(root);
+        if (currentRoot) {
+          const parentDir = NodePath.dirname(currentRoot);
+          try {
+            for (const entry of NodeFs.readdirSync(parentDir, { withFileTypes: true })) {
+              if (!entry.isDirectory() || entry.name.startsWith(".") || entry.name === "node_modules") {
+                continue;
+              }
+              tryAdd(NodePath.join(parentDir, entry.name));
+            }
+          } catch {
+            // ignore unreadable parent
+          }
+        }
+        return jsonResponse({ ok: true, projects: Array.from(byPath.values()) });
+      },
+    }),
+  );
+
+  disposers.push(
     sdk.http.route("POST", "/preview/proxy", {
       auth: "operate",
       handler: async (req: ExtensionHttpRequest) => {
@@ -585,6 +632,7 @@ export function activate(sdk: ServerExtensionSdk) {
         if (!body.workspaceRoot) {
           return jsonResponse({ ok: false, status: "error", error: "Missing workspaceRoot" }, 400);
         }
+        recentProjectRoots.add(body.workspaceRoot);
         const snapshot = await runDesign(
           Effect.gen(function* () {
             const svc = yield* SandboxDesignService.SandboxDesignService;
@@ -608,6 +656,7 @@ export function activate(sdk: ServerExtensionSdk) {
         if (!body.workspaceRoot) {
           return jsonResponse({ ok: false, status: "error", error: "Missing workspaceRoot" }, 400);
         }
+        recentProjectRoots.add(body.workspaceRoot);
         const snapshot = await runDesign(
           Effect.gen(function* () {
             const svc = yield* SandboxDesignService.SandboxDesignService;

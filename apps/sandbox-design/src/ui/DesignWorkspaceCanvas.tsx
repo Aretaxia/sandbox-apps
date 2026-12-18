@@ -33,8 +33,23 @@ type LiveSelectedElement = DesignSelectedElement & {
   readonly breadcrumbNodes?: ReadonlyArray<BreadcrumbNode>;
 };
 
+interface PageCheckIssue {
+  readonly id: string;
+  readonly kind: string;
+  readonly message: string;
+  readonly label: string;
+  readonly selector: string;
+}
+
+interface DiscoveredProject {
+  readonly name: string;
+  readonly path: string;
+  readonly kind: "node" | "static";
+}
+
 interface DesignStoreSnapshot {
   readonly activeTool: DesignCanvasToolId;
+  readonly activeWorkspaceRoot: string | null;
   readonly layers: ReadonlyArray<DesignLayerNode>;
   readonly selected: LiveSelectedElement | null;
   readonly previewUrl: string | null;
@@ -44,10 +59,12 @@ interface DesignStoreSnapshot {
   readonly serverStatus: PreviewServerStatus["status"];
   readonly serverError: string | null;
   readonly saveError: string | null;
+  readonly checkIssues: ReadonlyArray<PageCheckIssue> | null;
 }
 
 let store: DesignStoreSnapshot = {
   activeTool: "select",
+  activeWorkspaceRoot: null,
   layers: [],
   selected: null,
   previewUrl: null,
@@ -57,6 +74,7 @@ let store: DesignStoreSnapshot = {
   serverStatus: "idle",
   serverError: null,
   saveError: null,
+  checkIssues: null,
 };
 
 const storeListeners = new Set<() => void>();
@@ -103,8 +121,13 @@ export function DesignWorkspaceCanvas() {
   const state = useDesignWorkspaceStore();
   const [urlInput, setUrlInput] = useState(state.previewUrl ?? "");
   const [aiPrompt, setAiPrompt] = useState("");
+  const [projectMenuOpen, setProjectMenuOpen] = useState(false);
+  const [projects, setProjects] = useState<ReadonlyArray<DiscoveredProject>>([]);
+  const [customPathInput, setCustomPathInput] = useState("");
   const startedRootRef = useRef<string | null>(null);
   const iframeRef = useRef<HTMLIFrameElement | null>(null);
+
+  const effectiveWorkspaceRoot = state.activeWorkspaceRoot ?? scope.workspaceRoot ?? null;
 
   useEffect(() => {
     const onMessage = (event: MessageEvent) => {
@@ -117,6 +140,8 @@ export function DesignWorkspaceCanvas() {
         postToPreviewIframe({ type: "liveui:set-mode", pickActive: store.pickActive });
       } else if (data.type === "liveui:layers" && Array.isArray(data.layers)) {
         setDesignStorePatch({ layers: data.layers as ReadonlyArray<DesignLayerNode> });
+      } else if (data.type === "liveui:checks-result" && Array.isArray(data.issues)) {
+        setDesignStorePatch({ checkIssues: data.issues as ReadonlyArray<PageCheckIssue> });
       } else if (data.type === "liveui:selected" && data.element) {
         setDesignStorePatch({
           selected: data.element as LiveSelectedElement,
@@ -125,12 +150,12 @@ export function DesignWorkspaceCanvas() {
       } else if (data.type === "liveui:reorder-request" && data.element) {
         const el = data.element as LiveSelectedElement;
         const direction = data.direction === "up" || data.direction === "down" ? data.direction : null;
-        if (direction && scope.workspaceRoot && el.source) {
+        if (direction && effectiveWorkspaceRoot && el.source) {
           void extensionServerFetch("/apply", {
             method: "POST",
             headers: { "content-type": "application/json" },
             body: JSON.stringify({
-              workspaceRoot: scope.workspaceRoot,
+              workspaceRoot: effectiveWorkspaceRoot,
               source: el.source,
               reorder: direction,
               summary: `Move block ${direction}`,
@@ -141,14 +166,19 @@ export function DesignWorkspaceCanvas() {
     };
     window.addEventListener("message", onMessage);
     return () => window.removeEventListener("message", onMessage);
-  }, [scope.workspaceRoot]);
+  }, [effectiveWorkspaceRoot]);
 
   useEffect(() => {
     postToPreviewIframe({ type: "liveui:set-mode", pickActive: state.pickActive });
   }, [state.pickActive]);
 
   const startActiveProject = useCallback(async (workspaceRoot: string) => {
-    setDesignStorePatch({ serverStatus: "starting", serverError: null });
+    setDesignStorePatch({
+      activeWorkspaceRoot: workspaceRoot,
+      serverStatus: "starting",
+      serverError: null,
+      checkIssues: null,
+    });
     const res = await extensionServerFetch("/preview/start", {
       method: "POST",
       headers: { "content-type": "application/json" },
@@ -172,18 +202,50 @@ export function DesignWorkspaceCanvas() {
     if (snap.url) setUrlInput(snap.url);
   }, []);
 
-  useEffect(() => {
-    const root = scope.workspaceRoot;
-    if (!root || startedRootRef.current === root) return;
-    startedRootRef.current = root;
-    void startActiveProject(root);
-  }, [scope.workspaceRoot, startActiveProject]);
+  const openProjectMenu = async () => {
+    const nextOpen = !projectMenuOpen;
+    setProjectMenuOpen(nextOpen);
+    if (!nextOpen) return;
+    const res = await extensionServerFetch(
+      `/projects?workspaceRoot=${encodeURIComponent(effectiveWorkspaceRoot ?? "")}`,
+    ).catch(() => null);
+    if (!res?.ok) return;
+    const data = (await res.json().catch(() => null)) as {
+      projects?: ReadonlyArray<DiscoveredProject>;
+    } | null;
+    if (Array.isArray(data?.projects)) {
+      setProjects(data.projects);
+    }
+  };
+
+  const switchProjectRoot = (nextRoot: string) => {
+    const trimmed = nextRoot.trim();
+    if (!trimmed) return;
+    setProjectMenuOpen(false);
+    startedRootRef.current = trimmed;
+    setDesignStorePatch({
+      activeWorkspaceRoot: trimmed,
+      previewUrl: null,
+      proxyUrl: null,
+      layers: [],
+      selected: null,
+      checkIssues: null,
+    });
+    void startActiveProject(trimmed);
+  };
 
   useEffect(() => {
-    if (state.serverStatus !== "starting" || !scope.workspaceRoot) return;
+    const root = scope.workspaceRoot;
+    if (!root || state.activeWorkspaceRoot || startedRootRef.current === root) return;
+    startedRootRef.current = root;
+    void startActiveProject(root);
+  }, [scope.workspaceRoot, state.activeWorkspaceRoot, startActiveProject]);
+
+  useEffect(() => {
+    if (state.serverStatus !== "starting" || !effectiveWorkspaceRoot) return;
     const timer = window.setInterval(() => {
       void extensionServerFetch(
-        `/preview/status?workspaceRoot=${encodeURIComponent(scope.workspaceRoot!)}`,
+        `/preview/status?workspaceRoot=${encodeURIComponent(effectiveWorkspaceRoot)}`,
       )
         .then((res) => (res.ok ? res.json() : null))
         .then((snap: PreviewServerStatus | null) => {
@@ -199,7 +261,7 @@ export function DesignWorkspaceCanvas() {
         .catch(() => undefined);
     }, 900);
     return () => window.clearInterval(timer);
-  }, [scope.workspaceRoot, state.serverStatus]);
+  }, [effectiveWorkspaceRoot, state.serverStatus]);
 
   const handleOpenUrl = async () => {
     const trimmed = urlInput.trim();
@@ -247,7 +309,7 @@ export function DesignWorkspaceCanvas() {
       });
     }
 
-    if (!scope.workspaceRoot || !selected.source) {
+    if (!effectiveWorkspaceRoot || !selected.source) {
       setDesignStorePatch({
         saveError:
           "Live preview updated. This element has no source-map tag — use 'Apply with AI' below to save it to code.",
@@ -259,7 +321,7 @@ export function DesignWorkspaceCanvas() {
       method: "POST",
       headers: { "content-type": "application/json" },
       body: JSON.stringify({
-        workspaceRoot: scope.workspaceRoot,
+        workspaceRoot: effectiveWorkspaceRoot,
         source: selected.source,
         ...payload,
       }),
@@ -276,7 +338,7 @@ export function DesignWorkspaceCanvas() {
     await sdk.agent.openWithContext({
       prompt,
       context: {
-        workspaceRoot: scope.workspaceRoot,
+        workspaceRoot: effectiveWorkspaceRoot,
         previewUrl: state.previewUrl,
         selected: state.selected,
       },
@@ -285,14 +347,19 @@ export function DesignWorkspaceCanvas() {
 
   const frameWidth =
     state.viewport === "mobile" ? "390px" : state.viewport === "tablet" ? "820px" : "100%";
-  const projectLabel = projectNameFromRoot(scope.workspaceRoot);
+  const projectLabel = projectNameFromRoot(effectiveWorkspaceRoot);
   const iframeSrc = state.proxyUrl ?? state.previewUrl;
 
   return (
     <div className="flex h-full min-h-0 flex-col bg-background">
       <div className="flex h-11 shrink-0 items-center justify-between gap-2 border-b border-border/60 px-3">
-        <div className="flex min-w-0 flex-1 items-center gap-2">
-          <span className="inline-flex items-center gap-1.5 rounded-md bg-muted/60 px-2 py-1 text-xs font-medium text-foreground">
+        <div className="relative flex min-w-0 flex-1 items-center gap-2">
+          <button
+            type="button"
+            onClick={() => void openProjectMenu()}
+            className="inline-flex cursor-pointer items-center gap-1.5 rounded-md bg-muted/60 px-2 py-1 text-xs font-medium text-foreground transition-colors hover:bg-accent"
+            title="Switch project"
+          >
             <span
               className={`size-1.5 rounded-full ${
                 state.serverStatus === "running" || state.previewUrl
@@ -303,78 +370,56 @@ export function DesignWorkspaceCanvas() {
               }`}
             />
             <span className="max-w-36 truncate">{projectLabel}</span>
-          </span>
-          {state.selected?.breadcrumbNodes && state.selected.breadcrumbNodes.length > 0 ? (
-            <div className="flex shrink-0 items-center justify-between gap-2 border-t border-border/50 bg-background/85 px-3 py-1.5 text-[11px]">
-              <div className="flex min-w-0 flex-1 items-center gap-1 overflow-x-auto [scrollbar-width:none] [&::-webkit-scrollbar]:hidden">
-                {state.selected.breadcrumbNodes.map((node, idx) => {
-                  const isCurrent = idx === state.selected!.breadcrumbNodes!.length - 1;
+            <span className="text-[10px] text-muted-foreground">▾</span>
+          </button>
+
+          {projectMenuOpen ? (
+            <div className="absolute top-9 left-0 z-50 w-72 rounded-lg border border-border bg-popover p-2 text-xs shadow-lg">
+              <div className="mb-1.5 px-1.5 text-[10px] font-medium uppercase tracking-wider text-muted-foreground">
+                Switch Project
+              </div>
+              <div className="flex max-h-52 flex-col gap-0.5 overflow-y-auto">
+                {projects.map((proj) => {
+                  const isCurrent = proj.path === effectiveWorkspaceRoot;
                   return (
-                    <span key={node.selector} className="flex shrink-0 items-center gap-1">
-                      {idx > 0 ? <span className="text-muted-foreground/50">›</span> : null}
-                      <button
-                        type="button"
-                        onMouseEnter={() =>
-                          postToPreviewIframe({
-                            type: "liveui:hover-selector",
-                            selector: node.selector,
-                          })
-                        }
-                        onMouseLeave={() =>
-                          postToPreviewIframe({ type: "liveui:hover-selector", selector: null })
-                        }
-                        onClick={() =>
-                          postToPreviewIframe({
-                            type: "liveui:select-selector",
-                            selector: node.selector,
-                          })
-                        }
-                        className={`cursor-pointer rounded px-1.5 py-0.5 transition-colors ${
-                          isCurrent
-                            ? "bg-primary/15 font-medium text-foreground"
-                            : "text-muted-foreground hover:bg-accent hover:text-foreground"
-                        }`}
-                      >
-                        {node.label}
-                      </button>
-                    </span>
+                    <button
+                      key={proj.path}
+                      type="button"
+                      onClick={() => switchProjectRoot(proj.path)}
+                      className={`flex w-full cursor-pointer items-center justify-between rounded-md px-2 py-1.5 text-left transition-colors ${
+                        isCurrent ? "bg-primary/15 font-medium text-foreground" : "hover:bg-accent"
+                      }`}
+                    >
+                      <span className="truncate">{proj.name}</span>
+                      <span className="shrink-0 text-[10px] text-muted-foreground">{proj.kind}</span>
+                    </button>
                   );
                 })}
+                {projects.length === 0 ? (
+                  <div className="px-2 py-1.5 text-[11px] text-muted-foreground">
+                    No sibling projects detected. Paste a folder path below.
+                  </div>
+                ) : null}
               </div>
-              <div className="flex shrink-0 items-center gap-1">
-                <Button
-                  size="xs"
-                  variant="ghost"
-                  onClick={() => postToPreviewIframe({ type: "liveui:navigate", direction: "parent" })}
-                  title="Select parent container (Esc)"
-                >
-                  ↑ Parent
+              <form
+                className="mt-2 flex items-center gap-1 border-t border-border/60 pt-2"
+                onSubmit={(e) => {
+                  e.preventDefault();
+                  switchProjectRoot(customPathInput);
+                  setCustomPathInput("");
+                }}
+              >
+                <input
+                  type="text"
+                  value={customPathInput}
+                  onChange={(e) => setCustomPathInput(e.target.value)}
+                  placeholder="/path/to/project"
+                  className="h-7 min-w-0 flex-1 rounded-md border border-border bg-muted/40 px-2 text-[11px] outline-none focus:border-primary"
+                />
+                <Button size="xs" variant="outline" type="submit">
+                  Open
                 </Button>
-                <Button
-                  size="xs"
-                  variant="ghost"
-                  onClick={() => postToPreviewIframe({ type: "liveui:navigate", direction: "prev" })}
-                  title="Select previous sibling (←)"
-                >
-                  ←
-                </Button>
-                <Button
-                  size="xs"
-                  variant="ghost"
-                  onClick={() => postToPreviewIframe({ type: "liveui:navigate", direction: "next" })}
-                  title="Select next sibling (→)"
-                >
-                  →
-                </Button>
-                <Button
-                  size="xs"
-                  variant="ghost"
-                  onClick={() => postToPreviewIframe({ type: "liveui:navigate", direction: "child" })}
-                  title="Select first child (Cmd+↓)"
-                >
-                  ↓ Child
-                </Button>
-              </div>
+              </form>
             </div>
           ) : null}
 
@@ -415,6 +460,16 @@ export function DesignWorkspaceCanvas() {
           >
             {state.pickActive ? "Design" : "Interact"}
           </Button>
+          {iframeSrc ? (
+            <Button
+              size="xs"
+              variant={state.checkIssues ? "secondary" : "ghost"}
+              onClick={() => postToPreviewIframe({ type: "liveui:run-checks" })}
+              title="Scan page for layout overflow, small tap targets, and broken images"
+            >
+              Check
+            </Button>
+          ) : null}
           {(["desktop", "tablet", "mobile"] as const).map((vp) => (
             <Button
               key={vp}
@@ -425,11 +480,11 @@ export function DesignWorkspaceCanvas() {
               {vp[0]!.toUpperCase() + vp.slice(1)}
             </Button>
           ))}
-          {scope.workspaceRoot ? (
+          {effectiveWorkspaceRoot ? (
             <Button
               size="xs"
               variant="ghost"
-              onClick={() => void startActiveProject(scope.workspaceRoot!)}
+              onClick={() => void startActiveProject(effectiveWorkspaceRoot)}
             >
               Restart
             </Button>
@@ -442,6 +497,61 @@ export function DesignWorkspaceCanvas() {
 
       <div className="flex min-h-0 flex-1 overflow-hidden">
         <div className="relative flex min-w-0 flex-1 flex-col overflow-hidden bg-muted/20">
+          {state.checkIssues ? (
+            <div className="flex shrink-0 items-center justify-between gap-2 border-b border-border/50 bg-background/90 px-3 py-1.5 text-[11px]">
+              <div className="flex min-w-0 flex-1 items-center gap-1.5 overflow-x-auto [scrollbar-width:none] [&::-webkit-scrollbar]:hidden">
+                <span className="shrink-0 font-medium text-foreground">
+                  {state.checkIssues.length === 0
+                    ? `✓ No layout issues found (${state.viewport})`
+                    : `${state.checkIssues.length} issue${state.checkIssues.length === 1 ? "" : "s"} (${state.viewport}):`}
+                </span>
+                {state.checkIssues.map((issue) => (
+                  <button
+                    key={issue.id}
+                    type="button"
+                    onClick={() =>
+                      postToPreviewIframe({
+                        type: "liveui:select-selector",
+                        selector: issue.selector,
+                      })
+                    }
+                    className="shrink-0 cursor-pointer rounded bg-amber-500/15 px-1.5 py-0.5 text-amber-300 transition-colors hover:bg-amber-500/25"
+                    title={issue.message}
+                  >
+                    {issue.label}: {issue.message}
+                  </button>
+                ))}
+              </div>
+              <div className="flex shrink-0 items-center gap-1">
+                {state.checkIssues.length > 0 ? (
+                  <Button
+                    size="xs"
+                    variant="default"
+                    onClick={() =>
+                      void sdk.agent.openWithContext({
+                        prompt: `Fix these ${state.viewport} layout issues found by LiveUI Page Checks:\n${state
+                          .checkIssues!.map((i) => `- ${i.label} (${i.selector}): ${i.message}`)
+                          .join("\n")}`,
+                        context: {
+                          workspaceRoot: effectiveWorkspaceRoot,
+                          previewUrl: state.previewUrl,
+                        },
+                      })
+                    }
+                  >
+                    Fix with AI
+                  </Button>
+                ) : null}
+                <Button
+                  size="xs"
+                  variant="ghost"
+                  onClick={() => setDesignStorePatch({ checkIssues: null })}
+                >
+                  ×
+                </Button>
+              </div>
+            </div>
+          ) : null}
           {iframeSrc ? (
             <div className="relative flex min-h-0 flex-1 items-stretch justify-center overflow-auto p-3">
               <div
@@ -469,7 +579,7 @@ export function DesignWorkspaceCanvas() {
               <h1 className="text-base font-semibold text-foreground">
                 {state.serverStatus === "starting"
                   ? `Starting ${projectLabel}…`
-                  : scope.workspaceRoot
+                  : effectiveWorkspaceRoot
                     ? `Ready to inspect ${projectLabel}`
                     : "Open a project or URL in LiveUI"}
               </h1>
@@ -477,16 +587,16 @@ export function DesignWorkspaceCanvas() {
                 {state.serverError
                   ? state.serverError
                   : state.serverStatus === "no-script"
-                    ? "No dev script found in package.json. Enter a running URL above or ask your Sandbox AI to set up and run this project."
+                    ? "No dev script or index.html found. Enter a running URL above, switch projects, or ask Sandbox AI to set up this project."
                     : "LiveUI automatically starts your active project's dev server so you can inspect elements and edit styles straight into code."}
               </p>
               <div className="flex flex-wrap items-center justify-center gap-2">
-                {scope.workspaceRoot ? (
+                {effectiveWorkspaceRoot ? (
                   <Button
                     size="sm"
                     variant="default"
                     disabled={state.serverStatus === "starting"}
-                    onClick={() => void startActiveProject(scope.workspaceRoot!)}
+                    onClick={() => void startActiveProject(effectiveWorkspaceRoot)}
                   >
                     {state.serverStatus === "starting" ? "Starting…" : `Start ${projectLabel}`}
                   </Button>
@@ -609,7 +719,7 @@ export function DesignWorkspaceCanvas() {
             selectedText: state.selected?.textContent ?? null,
             selectedStyles: state.selected?.computedStyles ?? null,
             pickActive: state.pickActive,
-            activeWorkspaceRoot: scope.workspaceRoot ?? null,
+            activeWorkspaceRoot: effectiveWorkspaceRoot,
             saveError: state.saveError,
             onDismissSaveError: () => setDesignStorePatch({ saveError: null }),
             onPickElement: () => setDesignStorePatch({ pickActive: !state.pickActive }),

@@ -1,5 +1,8 @@
 import * as NodeChildProcess from "node:child_process";
+import * as NodeFs from "node:fs";
+import * as NodeHttp from "node:http";
 import * as NodeNet from "node:net";
+import * as NodePath from "node:path";
 
 export type ManagedPreviewServerStatus = "idle" | "starting" | "running" | "error" | "no-script";
 
@@ -126,7 +129,7 @@ export function buildDevCommandFromPackageJson(input: {
   const scripts = parsed?.scripts;
   if (!scripts || typeof scripts !== "object") return null;
 
-  const preferred = ["dev", "start", "preview"] as const;
+  const preferred = ["dev", "start:dev", "develop", "dev:web", "start", "preview"] as const;
   let chosenName: string | null = null;
   let chosenBody: string | null = null;
   for (const name of preferred) {
@@ -135,6 +138,15 @@ export function buildDevCommandFromPackageJson(input: {
       chosenName = name;
       chosenBody = candidate.trim();
       break;
+    }
+  }
+  if (!chosenName) {
+    for (const [name, candidate] of Object.entries(scripts)) {
+      if (name.startsWith("dev:") && typeof candidate === "string" && candidate.trim()) {
+        chosenName = name;
+        chosenBody = candidate.trim();
+        break;
+      }
     }
   }
   if (!chosenName || !chosenBody) return null;
@@ -283,4 +295,67 @@ export function spawnPreviewDevProcess(input: {
   };
 
   return { child, stop };
+}
+
+const STATIC_MIME_TYPES: Record<string, string> = {
+  ".html": "text/html; charset=utf-8",
+  ".js": "application/javascript; charset=utf-8",
+  ".mjs": "application/javascript; charset=utf-8",
+  ".css": "text/css; charset=utf-8",
+  ".json": "application/json; charset=utf-8",
+  ".svg": "image/svg+xml",
+  ".png": "image/png",
+  ".jpg": "image/jpeg",
+  ".jpeg": "image/jpeg",
+  ".webp": "image/webp",
+  ".gif": "image/gif",
+  ".ico": "image/x-icon",
+  ".woff2": "font/woff2",
+  ".woff": "font/woff",
+};
+
+export async function startStaticSiteServer(
+  rootDir: string,
+  port: number,
+): Promise<{ readonly url: string; readonly stop: () => void }> {
+  const resolvedRoot = NodePath.resolve(rootDir);
+  const server = NodeHttp.createServer((req, res) => {
+    const rawPath = (req.url ?? "/").split("?")[0] ?? "/";
+    const decoded = decodeURIComponent(rawPath);
+    const rel = decoded === "/" ? "index.html" : decoded.replace(/^\/+/, "");
+    let filePath = NodePath.resolve(resolvedRoot, rel);
+    if (!filePath.startsWith(resolvedRoot)) {
+      res.writeHead(403);
+      res.end("Forbidden");
+      return;
+    }
+    if (NodeFs.existsSync(filePath) && NodeFs.statSync(filePath).isDirectory()) {
+      filePath = NodePath.join(filePath, "index.html");
+    }
+    if (!NodeFs.existsSync(filePath)) {
+      const fallback = NodePath.join(resolvedRoot, "index.html");
+      if (NodeFs.existsSync(fallback) && !NodePath.extname(rel)) {
+        filePath = fallback;
+      } else {
+        res.writeHead(404);
+        res.end("Not Found");
+        return;
+      }
+    }
+    const ext = NodePath.extname(filePath).toLowerCase();
+    res.writeHead(200, { "content-type": STATIC_MIME_TYPES[ext] ?? "application/octet-stream" });
+    NodeFs.createReadStream(filePath).pipe(res);
+  });
+
+  await new Promise<void>((resolve, reject) => {
+    server.once("error", reject);
+    server.listen(port, "127.0.0.1", () => resolve());
+  });
+
+  return {
+    url: `http://127.0.0.1:${port}`,
+    stop: () => {
+      server.close();
+    },
+  };
 }

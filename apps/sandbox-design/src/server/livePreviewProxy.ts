@@ -625,6 +625,42 @@ function buildBridgeScript(): string {
       else hoverBox.style.display = "none";
     } else if (msg.type === "liveui:get-layers") {
       window.parent.postMessage({ type: "liveui:layers", layers: collectLayers() }, "*");
+    } else if (msg.type === "liveui:run-checks") {
+      const issues = [];
+      const vw = window.innerWidth || document.documentElement.clientWidth || 1280;
+      const isHidden = (el) => {
+        const cs = getComputedStyle(el);
+        if (cs.display === "none" || cs.visibility === "hidden" || parseFloat(cs.opacity) === 0) return true;
+        if (el.classList?.contains("sr-only")) return true;
+        const r = el.getBoundingClientRect();
+        return r.width <= 1 && r.height <= 1;
+      };
+      const addIssue = (kind, message, el) => {
+        if (issues.length >= 20) return;
+        const tag = el.tagName.toLowerCase();
+        const label = el.id ? tag + "#" + el.id : tag;
+        issues.push({ id: "chk-" + issues.length, kind, message, label, selector: uniqueSelector(el) });
+      };
+      for (const el of Array.from(document.querySelectorAll("body *"))) {
+        if (issues.length >= 20) break;
+        if (isOverlayNode(el) || isHidden(el)) continue;
+        const r = el.getBoundingClientRect();
+        const tag = el.tagName.toLowerCase();
+        if (r.right > vw + 4 && r.width < vw * 1.5 && el.children.length === 0) {
+          addIssue("overflow", "Overflows right edge (" + Math.round(r.right - vw) + "px)", el);
+        }
+        if (tag === "img" && el.complete && el.naturalWidth === 0) {
+          addIssue("image", "Broken image failed to load", el);
+        }
+        if ((tag === "button" || tag === "a") && (r.width < 32 || r.height < 28)) {
+          addIssue("tap-target", "Small tap target (" + Math.round(r.width) + "x" + Math.round(r.height) + "px)", el);
+        }
+        const cs = getComputedStyle(el);
+        if (cs.overflowX === "hidden" && el.clientWidth > 0 && el.scrollWidth > el.clientWidth + 4 && el.children.length === 0) {
+          addIssue("clipped", "Text clipped horizontally", el);
+        }
+      }
+      window.parent.postMessage({ type: "liveui:checks-result", issues }, "*");
     } else if (msg.type === "liveui:select-selector" && msg.selector) {
       const el = document.querySelector(msg.selector);
       if (el) {

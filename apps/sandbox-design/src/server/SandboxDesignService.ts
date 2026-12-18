@@ -34,6 +34,7 @@ import {
   findAvailablePreviewPort,
   probeHttpServerReady,
   spawnPreviewDevProcess,
+  startStaticSiteServer,
   stripAnsi,
   type ManagedPreviewServerSnapshot,
   type RunningPreviewProcess,
@@ -816,6 +817,39 @@ export const make = Effect.gen(function* () {
       });
 
       if (!detected) {
+        let staticDir: string | null = null;
+        for (const candidate of ["", "public", "dist"]) {
+          const checkDir = candidate ? path.join(allowedRoot, candidate) : allowedRoot;
+          const hasHtml = yield* fs
+            .exists(path.join(checkDir, "index.html"))
+            .pipe(Effect.catch(() => Effect.succeed(false)));
+          if (hasHtml) {
+            staticDir = checkDir;
+            break;
+          }
+        }
+        if (staticDir) {
+          const staticSrv = yield* Effect.promise(() => startStaticSiteServer(staticDir!, port));
+          const runningStatic: ManagedPreviewServerSnapshot = {
+            status: "running",
+            workspaceRoot: allowedRoot,
+            url: staticSrv.url,
+            port,
+            command: "static-server",
+            error: null,
+          };
+          previewServers.set(key, {
+            snapshot: runningStatic,
+            process: { child: null as never, stop: staticSrv.stop },
+            detectedUrl: staticSrv.url,
+            outputTail: [],
+            exited: false,
+            exitCode: null,
+            launchToken: nextLaunchToken++,
+            lastActivityAt: now,
+          });
+          return runningStatic;
+        }
         const noScript: ManagedPreviewServerSnapshot = {
           status: "no-script",
           workspaceRoot: allowedRoot,
