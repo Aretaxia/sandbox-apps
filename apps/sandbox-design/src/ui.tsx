@@ -57,8 +57,8 @@ const designExtension = {
       sdk.registerSlot({
         kind: "workspace-mode",
         id: "design",
-        label: "Design",
-        description: "Visual artboard and live DOM/React design studio.",
+        label: "LiveUI",
+        description: "Figma-style visual editor for live running websites and apps.",
         order: 20,
         render: () => null,
       }),
@@ -68,7 +68,7 @@ const designExtension = {
       sdk.registerSlot({
         kind: "sidebar",
         id: "design",
-        label: "Design Explorer",
+        label: "LiveUI Inspector",
         order: 20,
         render: () => <DesignSidebarPanel />,
       }),
@@ -78,7 +78,7 @@ const designExtension = {
       sdk.registerSlot({
         kind: "main-canvas",
         id: "design",
-        label: "Design Studio",
+        label: "LiveUI",
         order: 20,
         render: () => <DesignWorkspaceCanvas />,
       }),
@@ -88,7 +88,8 @@ const designExtension = {
       sdk.registerSlot({
         kind: "home-card",
         id: "design-launcher",
-        label: "Design Mode",
+        label: "LiveUI",
+        description: "Inspect and visually edit your live websites and apps like Figma.",
         order: 20,
         render: () => <DesignHomeCard sdk={sdk} />,
       }),

@@ -1,4 +1,4 @@
-import { useCallback, useEffect, useRef, useState } from "react";
+import { useEffect, useState } from "react";
 import type {
   DesignArtboardSummary,
   DesignCanvasToolId,
@@ -6,36 +6,24 @@ import type {
   DesignSelectedElement,
 } from "../core/react/designWorkspaceStore";
 import { DesignSurfaceOverlay, setDesignOverlayTabId } from "./DesignSurfaceOverlay";
-import { DesignToolRail } from "./DesignToolRail";
-import { FabricArtboardCanvas, type FabricArtboardHandle } from "./FabricArtboardCanvas";
-import {
-  Button,
-  extensionServerFetch,
-  getDesignExtensionSdk,
-  SidebarChromeHeader,
-  useActiveExtensionScope,
-} from "./hostKit";
+import { Button, getDesignExtensionSdk, SidebarChromeHeader } from "./hostKit";
 
 interface DesignStoreSnapshot {
-  readonly artboards: ReadonlyArray<DesignArtboardSummary>;
-  readonly activeArtboard: DesignArtboardSummary | null;
   readonly activeTool: DesignCanvasToolId;
   readonly layers: ReadonlyArray<DesignLayerNode>;
   readonly selected: DesignSelectedElement | null;
   readonly previewTabId: string | null;
   readonly previewUrl: string | null;
-  readonly surfaceKind: "home" | "artboard" | "preview";
+  readonly viewport: "desktop" | "tablet" | "mobile";
 }
 
 let store: DesignStoreSnapshot = {
-  artboards: [],
-  activeArtboard: null,
   activeTool: "select",
   layers: [],
   selected: null,
   previewTabId: null,
   previewUrl: null,
-  surfaceKind: "home",
+  viewport: "desktop",
 };
 
 const storeListeners = new Set<() => void>();
@@ -49,8 +37,7 @@ export function setDesignStorePatch(patch: Partial<DesignStoreSnapshot>) {
   notifyStore();
 }
 
-export function openDesignArtboard(artboard: DesignArtboardSummary) {
-  store = { ...store, activeArtboard: artboard, surfaceKind: "artboard" };
+export function openDesignArtboard(_artboard: DesignArtboardSummary) {
   notifyStore();
 }
 
@@ -66,241 +53,92 @@ export function useDesignWorkspaceStore(): DesignStoreSnapshot {
   return store;
 }
 
-export async function refreshDesignArtboards(workspaceRoot: string | null): Promise<void> {
-  const scope = workspaceRoot ? "project" : "studio";
-  const query = new URLSearchParams({
-    scope,
-    ...(workspaceRoot ? { workspaceRoot } : {}),
-  });
-  const res = await extensionServerFetch(`/artboards?${query.toString()}`).catch(() => null);
-  if (!res?.ok) return;
-  const data = (await res.json().catch(() => null)) as {
-    readonly artboards?: ReadonlyArray<DesignArtboardSummary>;
-  } | null;
-  if (data?.artboards) {
-    setDesignStorePatch({ artboards: data.artboards });
-  }
-}
-
 export function DesignWorkspaceCanvas() {
   const sdk = getDesignExtensionSdk();
-  const scope = useActiveExtensionScope();
   const state = useDesignWorkspaceStore();
-  const fabricRef = useRef<FabricArtboardHandle | null>(null);
-  const [creating, setCreating] = useState(false);
+  const [urlInput, setUrlInput] = useState(state.previewUrl ?? "http://127.0.0.1:5173");
 
-  useEffect(() => {
-    const handoff = sdk.workspace.consumeHandoff<{
-      readonly artboard?: DesignArtboardSummary;
-      readonly tabId?: string;
-      readonly url?: string;
-    }>("design");
-    if (handoff?.artboard) {
-      openDesignArtboard(handoff.artboard);
-    } else if (handoff?.tabId) {
-      setDesignOverlayTabId(handoff.tabId);
-      setDesignStorePatch({
-        previewTabId: handoff.tabId,
-        previewUrl: handoff.url ?? null,
-        surfaceKind: "preview",
-      });
-    }
-  }, [sdk]);
+  const handleOpenUrl = () => {
+    const trimmed = urlInput.trim();
+    if (!trimmed) return;
+    const normalized = /^https?:\/\//i.test(trimmed) ? trimmed : `http://${trimmed}`;
+    setDesignOverlayTabId(state.previewTabId ?? "liveui-preview");
+    setDesignStorePatch({ previewUrl: normalized, previewTabId: state.previewTabId ?? "liveui-preview" });
+  };
 
-  useEffect(() => {
-    void refreshDesignArtboards(scope.workspaceRoot);
-  }, [scope.workspaceRoot]);
-
-  const handleCreateArtboard = useCallback(async () => {
-    if (creating) return;
-    setCreating(true);
-    try {
-      const res = await extensionServerFetch("/artboards", {
-        method: "POST",
-        headers: { "content-type": "application/json" },
-        body: JSON.stringify({
-          scope: scope.workspaceRoot ? "project" : "studio",
-          ...(scope.workspaceRoot ? { workspaceRoot: scope.workspaceRoot } : {}),
-          preset: "custom",
-          title: `Artboard ${store.artboards.length + 1}`,
-          width: 1080,
-          height: 1350,
-        }),
-      });
-      const data = res.ok
-        ? ((await res.json().catch(() => null)) as {
-            readonly artboard?: DesignArtboardSummary;
-          } | null)
-        : null;
-      if (data?.artboard) {
-        await refreshDesignArtboards(scope.workspaceRoot);
-        openDesignArtboard(data.artboard);
-      }
-    } finally {
-      setCreating(false);
-    }
-  }, [creating, scope.workspaceRoot]);
-
-  const handlePersistHtml = useCallback(
-    (nextHtml: string) => {
-      if (!state.activeArtboard) return;
-      void extensionServerFetch("/artboards/save", {
-        method: "POST",
-        headers: { "content-type": "application/json" },
-        body: JSON.stringify({
-          scope: scope.workspaceRoot ? "project" : "studio",
-          ...(scope.workspaceRoot ? { workspaceRoot: scope.workspaceRoot } : {}),
-          fileName: state.activeArtboard.fileName,
-          html: nextHtml,
-        }),
-      });
-    },
-    [scope.workspaceRoot, state.activeArtboard],
-  );
-
-  if (
-    state.surfaceKind === "preview" &&
-    state.previewTabId &&
-    scope.environmentId &&
-    scope.threadId
-  ) {
-    const Surface = sdk.preview.Surface;
-    return (
-      <div className="flex h-full min-h-0 flex-col bg-background">
-        <div className="flex h-11 shrink-0 items-center justify-between border-b border-border/60 px-3">
-          <span className="text-xs font-medium text-foreground">
-            Live Preview Inspector {state.previewUrl ? `— ${state.previewUrl}` : ""}
-          </span>
-          <div className="flex items-center gap-2">
-            <Button
-              size="xs"
-              variant="outline"
-              onClick={() => setDesignStorePatch({ surfaceKind: "home" })}
-            >
-              Design Home
-            </Button>
-          </div>
-        </div>
-        <div className="relative min-h-0 flex-1">
-          <Surface
-            environmentId={scope.environmentId as never}
-            threadId={scope.threadId}
-            tabId={state.previewTabId}
-            visible
-            interceptPointer
-            overlay={DesignSurfaceOverlay}
-          />
-        </div>
-      </div>
-    );
-  }
-
-  if (state.surfaceKind === "artboard" && state.activeArtboard) {
-    const artboard = state.activeArtboard;
-    const artboardUrl = `/api/extensions/${encodeURIComponent(sdk.extensionId)}/srv/artboard-file/${encodeURIComponent(artboard.fileName)}`;
-    return (
-      <div className="relative flex h-full min-h-0 flex-col bg-background">
-        <div className="flex h-11 shrink-0 items-center justify-between border-b border-border/60 px-3">
-          <div className="flex items-center gap-2">
-            <Button
-              size="xs"
-              variant="ghost"
-              onClick={() => setDesignStorePatch({ surfaceKind: "home", activeArtboard: null })}
-            >
-              All Artboards
-            </Button>
-            <span className="text-xs font-medium text-foreground">{artboard.title}</span>
-            <span className="text-[11px] text-muted-foreground">
-              {artboard.width}×{artboard.height}
-            </span>
-          </div>
-          <Button size="xs" variant="outline" onClick={() => sdk.setWorkspaceMode("code")}>
-            Back to Build
-          </Button>
-        </div>
-        <div className="relative flex min-h-0 flex-1">
-          <FabricArtboardCanvas
-            ref={fabricRef}
-            artboard={artboard}
-            artboardUrl={artboardUrl}
-            fetchCredentials="include"
-            activeTool={state.activeTool}
-            onSelectTool={(tool) => setDesignStorePatch({ activeTool: tool })}
-            onLayersChange={(layers) => setDesignStorePatch({ layers })}
-            onSelectionChange={(selected) => setDesignStorePatch({ selected })}
-            onPersistHtml={(nextHtml) => handlePersistHtml(nextHtml)}
-          />
-          <DesignToolRail
-            activeTool={state.activeTool}
-            onSelectTool={(tool) => setDesignStorePatch({ activeTool: tool })}
-            onInsertShape={(variant) => fabricRef.current?.insertShape(variant)}
-            onInsertText={() => fabricRef.current?.insertText("Heading")}
-            onResetView={() => fabricRef.current?.fitCanvas()}
-          />
-        </div>
-      </div>
-    );
-  }
+  const frameWidth =
+    state.viewport === "mobile" ? "390px" : state.viewport === "tablet" ? "820px" : "100%";
 
   return (
     <div className="flex h-full min-h-0 flex-col bg-background">
-      <div className="flex h-11 shrink-0 items-center justify-between border-b border-border/60 px-4">
-        <span className="text-xs font-semibold text-foreground">Design Studio</span>
-        <div className="flex items-center gap-2">
-          <Button
-            size="xs"
-            variant="default"
-            disabled={creating}
-            onClick={() => void handleCreateArtboard()}
+      <div className="flex h-11 shrink-0 items-center justify-between gap-2 border-b border-border/60 px-3">
+        <div className="flex min-w-0 flex-1 items-center gap-2">
+          <span className="text-xs font-semibold text-foreground">LiveUI</span>
+          <form
+            className="flex min-w-0 flex-1 max-w-md items-center gap-1.5"
+            onSubmit={(e) => {
+              e.preventDefault();
+              handleOpenUrl();
+            }}
           >
-            {creating ? "Creating..." : "New Artboard"}
-          </Button>
-          <Button size="xs" variant="outline" onClick={() => sdk.setWorkspaceMode("code")}>
-            Switch to Build
-          </Button>
-        </div>
-      </div>
-      <div className="mx-auto flex w-full max-w-4xl flex-1 flex-col gap-6 overflow-y-auto p-6">
-        <div>
-          <h1 className="text-lg font-semibold tracking-tight text-foreground">Design Studio</h1>
-          <p className="mt-1 text-xs text-muted-foreground">
-            Create interactive artboards or inspect live app previews—running as a standalone Design
-            Mode DLC.
-          </p>
-        </div>
-        {state.artboards.length === 0 ? (
-          <div className="flex flex-col items-start gap-3 rounded-2xl border border-dashed border-border/80 bg-card/40 p-6">
-            <p className="text-sm font-medium text-foreground">No artboards yet</p>
-            <p className="text-xs text-muted-foreground">
-              Create your first artboard to sketch layouts, or open any app preview in Design Mode.
-            </p>
-            <Button
-              size="sm"
-              variant="default"
-              disabled={creating}
-              onClick={() => void handleCreateArtboard()}
-            >
-              Create Artboard
+            <input
+              type="text"
+              value={urlInput}
+              onChange={(e) => setUrlInput(e.target.value)}
+              placeholder="http://localhost:3000"
+              className="h-7 min-w-0 flex-1 rounded-md border border-border bg-muted/40 px-2.5 text-xs text-foreground outline-none focus:border-primary"
+            />
+            <Button size="xs" variant="default" type="submit">
+              Inspect
             </Button>
-          </div>
-        ) : (
-          <div className="grid gap-3 sm:grid-cols-2 lg:grid-cols-3">
-            {state.artboards.map((artboard) => (
-              <button
-                key={artboard.fileName}
-                type="button"
-                onClick={() => openDesignArtboard(artboard)}
-                className="flex cursor-pointer flex-col items-start justify-between rounded-xl border border-border/75 bg-card/60 p-4 text-left transition-colors hover:bg-accent/50"
-              >
-                <span className="text-sm font-medium text-foreground">{artboard.title}</span>
-                <span className="mt-2 text-[11px] text-muted-foreground">
-                  {artboard.width}×{artboard.height} · {artboard.preset}
-                </span>
-              </button>
-            ))}
-          </div>
-        )}
+          </form>
+        </div>
+        <div className="flex items-center gap-1.5">
+          {(["desktop", "tablet", "mobile"] as const).map((vp) => (
+            <Button
+              key={vp}
+              size="xs"
+              variant={state.viewport === vp ? "secondary" : "ghost"}
+              onClick={() => setDesignStorePatch({ viewport: vp })}
+            >
+              {vp[0]!.toUpperCase() + vp.slice(1)}
+            </Button>
+          ))}
+          <Button size="xs" variant="outline" onClick={() => sdk.setWorkspaceMode("code")}>
+            Back to Chat
+          </Button>
+        </div>
       </div>
+
+      {state.previewUrl ? (
+        <div className="relative flex min-h-0 flex-1 items-stretch justify-center overflow-auto bg-muted/20 p-3">
+          <div
+            className="relative h-full overflow-hidden rounded-lg border border-border/70 bg-background shadow-sm transition-[width]"
+            style={{ width: frameWidth }}
+          >
+            <iframe
+              title="LiveUI Target"
+              src={state.previewUrl}
+              className="h-full w-full border-0 bg-white"
+            />
+            <DesignSurfaceOverlay tabId={state.previewTabId ?? "liveui-preview"} />
+          </div>
+        </div>
+      ) : (
+        <div className="mx-auto flex w-full max-w-xl flex-1 flex-col items-center justify-center gap-3 p-6 text-center">
+          <h1 className="text-lg font-semibold tracking-tight text-foreground">
+            LiveUI Visual Editor
+          </h1>
+          <p className="text-xs leading-relaxed text-muted-foreground">
+            Enter your running app URL above (e.g. <code>http://localhost:3000</code> or{" "}
+            <code>http://127.0.0.1:5173</code>) to inspect elements, preview responsive viewports,
+            and edit UI visually with your Sandbox AI.
+          </p>
+          <Button size="sm" variant="default" onClick={handleOpenUrl}>
+            Open {urlInput}
+          </Button>
+        </div>
+      )}
     </div>
   );
 }
@@ -309,38 +147,29 @@ export function DesignSidebarPanel() {
   const state = useDesignWorkspaceStore();
   return (
     <div className="flex h-full min-h-0 flex-col">
-      <SidebarChromeHeader title="Design Explorer" />
+      <SidebarChromeHeader title="LiveUI Inspector" />
       <div className="flex flex-1 flex-col gap-3 overflow-y-auto p-3 text-xs">
-        <div className="flex items-center justify-between">
-          <span className="font-medium text-muted-foreground">Artboards</span>
-          <span className="text-[11px] text-muted-foreground">{state.artboards.length}</span>
+        <div className="rounded-lg border border-border/60 bg-muted/30 p-2.5">
+          <div className="text-[11px] font-medium text-muted-foreground">Target URL</div>
+          <div className="mt-1 truncate text-xs text-foreground">
+            {state.previewUrl ?? "No site loaded yet"}
+          </div>
         </div>
-        {state.artboards.map((artboard) => (
-          <button
-            key={artboard.fileName}
-            type="button"
-            onClick={() => openDesignArtboard(artboard)}
-            className="flex cursor-pointer items-center justify-between rounded-lg px-2 py-1.5 text-left hover:bg-accent"
-          >
-            <span className="truncate font-medium text-foreground">{artboard.title}</span>
-            <span className="text-[10px] text-muted-foreground">
-              {artboard.width}×{artboard.height}
-            </span>
-          </button>
-        ))}
-        {state.layers.length > 0 ? (
-          <>
-            <div className="mt-2 font-medium text-muted-foreground">Layers</div>
-            {state.layers.map((layer) => (
-              <div
-                key={layer.id}
-                className="truncate rounded px-2 py-1 text-[11px] text-foreground/90"
-              >
-                {layer.name || layer.kind}
-              </div>
-            ))}
-          </>
-        ) : null}
+        <div className="font-medium text-muted-foreground">Layers ({state.layers.length})</div>
+        {state.layers.length === 0 ? (
+          <p className="text-[11px] text-muted-foreground">
+            Inspect a running site to browse its live UI layers.
+          </p>
+        ) : (
+          state.layers.map((layer) => (
+            <div
+              key={layer.id}
+              className="truncate rounded px-2 py-1 text-[11px] text-foreground/90"
+            >
+              {layer.name || layer.kind}
+            </div>
+          ))
+        )}
       </div>
     </div>
   );

@@ -1,0 +1,46 @@
+{
+  "id": "sandbox.designer",
+  "name": "Designer",
+  "version": "0.1.0",
+  "description": "Standalone graphic & artboard designer (Affinity/Photoshop alternative) for posters, social graphics, layers, and PNG export.",
+  "author": "T3 Sandbox",
+  "category": "design",
+  "badge": "Official",
+  "starterPreset": "personal",
+  "permissions": [
+    "ui.slots",
+    "storage.local",
+    "mcp.tools",
+    "agent.context"
+  ],
+  "slots": [
+    {
+      "kind": "workspace-mode",
+      "id": "designer",
+      "label": "Designer",
+      "description": "Graphic & artboard designer for posters, social graphics, and layers."
+    },
+    {
+      "kind": "main-canvas",
+      "id": "designer",
+      "label": "Designer"
+    },
+    {
+      "kind": "home-card",
+      "id": "designer-launcher",
+      "label": "Designer",
+      "description": "Create posters, graphics, and layered artboards with PNG export."
+    }
+  ],
+  "mcpTools": [
+    "designer_list_artboards",
+    "designer_create_artboard"
+  ],
+  "agentInstructions": "Designer is installed. Use `designer_list_artboards` and `designer_create_artboard` when the user asks to create or inspect graphic artboards, posters, or social graphics.",
+  "entry": {
+    "source": "src/ui.tsx",
+    "ui": "dist/ui.mjs",
+    "css": "dist/ui.css",
+    "server": "dist/server.mjs"
+  }
+}
