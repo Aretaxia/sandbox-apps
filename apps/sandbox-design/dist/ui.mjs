@@ -2424,6 +2424,7 @@ var Ut = {
 	serverStatus: "idle",
 	serverError: null,
 	saveError: null,
+	applyToSimilar: !1,
 	checkIssues: null
 }, Wt = /* @__PURE__ */ new Set(), Gt = null;
 function Kt() {
@@ -2575,6 +2576,7 @@ function Xt() {
 		t ? (J({ saveError: null }), t.selector && Y({
 			type: "liveui:apply-dom",
 			selector: t.selector,
+			...n.applyToSimilar ? { applyToSimilar: !0 } : {},
 			...e.css ? { css: e.css } : {},
 			...typeof e.text == "string" ? { text: e.text } : {},
 			...e.reorder ? { reorder: e.reorder } : {}
@@ -2856,6 +2858,13 @@ ${n.checkIssues.map((e) => `- ${e.label} (${e.selector}): ${e.message}`).join("\
 						}), /* @__PURE__ */ P("div", {
 							className: "flex shrink-0 items-center gap-1",
 							children: [
+								n.selected.similarCount && n.selected.similarCount > 1 ? /* @__PURE__ */ N(K, {
+									size: "xs",
+									variant: n.applyToSimilar ? "default" : "outline",
+									onClick: () => J({ applyToSimilar: !n.applyToSimilar }),
+									title: "Apply style edits to all matching sibling elements",
+									children: n.applyToSimilar ? `✓ All ${n.selected.similarCount} similar` : `All ${n.selected.similarCount} similar`
+								}) : null,
 								/* @__PURE__ */ N(K, {
 									size: "xs",
 									variant: "ghost",

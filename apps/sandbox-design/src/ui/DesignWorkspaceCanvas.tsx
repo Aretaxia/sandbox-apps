@@ -30,6 +30,7 @@ interface BreadcrumbNode {
 
 type LiveSelectedElement = DesignSelectedElement & {
   readonly parentHorizontal?: boolean;
+  readonly similarCount?: number;
   readonly breadcrumbNodes?: ReadonlyArray<BreadcrumbNode>;
 };
 
@@ -59,6 +60,7 @@ interface DesignStoreSnapshot {
   readonly serverStatus: PreviewServerStatus["status"];
   readonly serverError: string | null;
   readonly saveError: string | null;
+  readonly applyToSimilar: boolean;
   readonly checkIssues: ReadonlyArray<PageCheckIssue> | null;
 }
 
@@ -74,6 +76,7 @@ let store: DesignStoreSnapshot = {
   serverStatus: "idle",
   serverError: null,
   saveError: null,
+  applyToSimilar: false,
   checkIssues: null,
 };
 
@@ -303,6 +306,7 @@ export function DesignWorkspaceCanvas() {
       postToPreviewIframe({
         type: "liveui:apply-dom",
         selector: selected.selector,
+        ...(state.applyToSimilar ? { applyToSimilar: true } : {}),
         ...(payload.css ? { css: payload.css } : {}),
         ...(typeof payload.text === "string" ? { text: payload.text } : {}),
         ...(payload.reorder ? { reorder: payload.reorder } : {}),
@@ -654,6 +658,20 @@ export function DesignWorkspaceCanvas() {
                 })}
               </div>
               <div className="flex shrink-0 items-center gap-1">
+                {state.selected.similarCount && state.selected.similarCount > 1 ? (
+                  <Button
+                    size="xs"
+                    variant={state.applyToSimilar ? "default" : "outline"}
+                    onClick={() =>
+                      setDesignStorePatch({ applyToSimilar: !state.applyToSimilar })
+                    }
+                    title="Apply style edits to all matching sibling elements"
+                  >
+                    {state.applyToSimilar
+                      ? `✓ All ${state.selected.similarCount} similar`
+                      : `All ${state.selected.similarCount} similar`}
+                  </Button>
+                ) : null}
                 <Button
                   size="xs"
                   variant="ghost"

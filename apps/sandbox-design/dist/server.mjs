@@ -14163,6 +14163,21 @@ function buildBridgeScript() {
       bc = bc.parentElement;
     }
     const parentHorizontal = isHorizontalParent(el);
+    const findSimilarSiblings = (node) => {
+      const parent = node.parentElement;
+      if (!parent) return [node];
+      const tag = node.tagName.toLowerCase();
+      const firstCls =
+        typeof node.className === "string"
+          ? node.className.trim().split(/\\s+/).filter(Boolean)[0] || ""
+          : "";
+      return Array.from(parent.children).filter((child) => {
+        if (isOverlayNode(child) || child.tagName.toLowerCase() !== tag) return false;
+        if (!firstCls) return true;
+        return typeof child.className === "string" && child.className.split(/\\s+/).includes(firstCls);
+      });
+    };
+    const similarCount = findSimilarSiblings(el).length;
     return {
       selector: uniqueSelector(el),
       tagName,
@@ -14170,6 +14185,7 @@ function buildBridgeScript() {
       componentName,
       source,
       parentHorizontal,
+      similarCount,
       breadcrumbNodes,
       className: typeof el.className === "string" ? el.className : "",
       textContent: (directText || el.textContent || "").trim().slice(0, 160) || null,
@@ -14525,8 +14541,23 @@ function buildBridgeScript() {
       const el = document.querySelector(msg.selector);
       if (!el) return;
       if (msg.css && typeof msg.css === "object") {
-        for (const [k, v] of Object.entries(msg.css)) {
-          el.style[k] = v;
+        let targets = [el];
+        if (msg.applyToSimilar && el.parentElement) {
+          const tag = el.tagName.toLowerCase();
+          const firstCls =
+            typeof el.className === "string"
+              ? el.className.trim().split(/\\s+/).filter(Boolean)[0] || ""
+              : "";
+          targets = Array.from(el.parentElement.children).filter((child) => {
+            if (isOverlayNode(child) || child.tagName.toLowerCase() !== tag) return false;
+            if (!firstCls) return true;
+            return typeof child.className === "string" && child.className.split(/\\s+/).includes(firstCls);
+          });
+        }
+        for (const target of targets) {
+          for (const [k, v] of Object.entries(msg.css)) {
+            target.style[k] = v;
+          }
         }
       }
       if (typeof msg.text === "string") {
