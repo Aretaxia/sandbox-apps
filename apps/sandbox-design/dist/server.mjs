@@ -13863,12 +13863,22 @@ function buildBridgeScript() {
   let selectedEl = null;
   let hoverEl = null;
 
+  const overlayRoot = document.createElement("div");
+  overlayRoot.setAttribute("data-liveui-overlay", "root");
+  Object.assign(overlayRoot.style, {
+    position: "fixed",
+    inset: "0",
+    pointerEvents: "none",
+    zIndex: "2147483646",
+    margin: "0",
+    padding: "0",
+  });
+
   const hoverBox = document.createElement("div");
   hoverBox.setAttribute("data-liveui-overlay", "hover");
   Object.assign(hoverBox.style, {
-    position: "fixed",
+    position: "absolute",
     pointerEvents: "none",
-    zIndex: "2147483646",
     border: "1.5px dashed #6366f1",
     background: "rgba(99, 102, 241, 0.08)",
     borderRadius: "3px",
@@ -13879,9 +13889,8 @@ function buildBridgeScript() {
   const selectedBox = document.createElement("div");
   selectedBox.setAttribute("data-liveui-overlay", "selected");
   Object.assign(selectedBox.style, {
-    position: "fixed",
+    position: "absolute",
     pointerEvents: "none",
-    zIndex: "2147483647",
     border: "2px solid #6366f1",
     background: "rgba(99, 102, 241, 0.10)",
     borderRadius: "3px",
@@ -13909,8 +13918,9 @@ function buildBridgeScript() {
   const ensureOverlays = () => {
     const host = document.documentElement || document.body;
     if (!host) return;
-    if (!hoverBox.parentNode) host.appendChild(hoverBox);
-    if (!selectedBox.parentNode) host.appendChild(selectedBox);
+    if (!overlayRoot.parentNode) host.appendChild(overlayRoot);
+    if (!hoverBox.parentNode) overlayRoot.appendChild(hoverBox);
+    if (!selectedBox.parentNode) overlayRoot.appendChild(selectedBox);
   };
 
   const isOverlayNode = (el) => {
@@ -13922,16 +13932,20 @@ function buildBridgeScript() {
       box.style.display = "none";
       return;
     }
+    ensureOverlays();
     const r = el.getBoundingClientRect();
     if (r.width <= 0 && r.height <= 0) {
       box.style.display = "none";
       return;
     }
+    const rootRect = overlayRoot.getBoundingClientRect();
+    const scaleX = rootRect.width > 0 ? (overlayRoot.clientWidth || rootRect.width) / rootRect.width : 1;
+    const scaleY = rootRect.height > 0 ? (overlayRoot.clientHeight || rootRect.height) / rootRect.height : 1;
     box.style.display = "block";
-    box.style.left = r.left + "px";
-    box.style.top = r.top + "px";
-    box.style.width = r.width + "px";
-    box.style.height = r.height + "px";
+    box.style.left = (r.left - rootRect.left) * scaleX + "px";
+    box.style.top = (r.top - rootRect.top) * scaleY + "px";
+    box.style.width = r.width * scaleX + "px";
+    box.style.height = r.height * scaleY + "px";
   };
 
   const uniqueSelector = (node) => {
@@ -14064,29 +14078,31 @@ function buildBridgeScript() {
       return "container";
     };
     const walk = (el, depth) => {
-      if (!el || depth > 5 || nodes.length >= 200) return;
+      if (!el || depth > 6 || nodes.length >= 200) return;
       if (isOverlayNode(el)) return;
+      const tag = el.tagName ? el.tagName.toLowerCase() : "";
+      if (!tag || tag === "script" || tag === "style" || tag === "noscript" || tag === "link" || tag === "meta") return;
       const rect = el.getBoundingClientRect();
-      if (rect.width <= 0 || rect.height <= 0) return;
-      const tag = el.tagName.toLowerCase();
-      if (tag === "script" || tag === "style" || tag === "noscript") return;
-      const id = el.id ? "#" + el.id : "";
-      const cls =
-        typeof el.className === "string"
-          ? el.className.trim().split(/\\s+/).filter(Boolean).slice(0, 2).join(".")
-          : "";
-      const label = id ? tag + id : cls ? tag + "." + cls : tag;
-      const textPreview = (el.textContent || "").trim().replace(/\\s+/g, " ").slice(0, 48) || null;
-      nodes.push({
-        id: "layer-" + nodes.length,
-        tag,
-        label,
-        kind: kindForTag(tag),
-        selector: uniqueSelector(el),
-        textPreview,
-        children: [],
-      });
-      for (const child of Array.from(el.children)) {
+      if (el !== document.body && rect.width > 0 && rect.height > 0) {
+        const id = el.id ? "#" + el.id : "";
+        const cls =
+          typeof el.className === "string"
+            ? el.className.trim().split(/\\s+/).filter(Boolean).slice(0, 2).join(".")
+            : "";
+        const label = id ? tag + id : cls ? tag + "." + cls : tag;
+        const textPreview = (el.textContent || "").trim().replace(/\\s+/g, " ").slice(0, 48) || null;
+        nodes.push({
+          id: "layer-" + nodes.length,
+          tag,
+          label,
+          kind: kindForTag(tag),
+          selector: uniqueSelector(el),
+          textPreview,
+          depth: Math.max(0, depth - 1),
+          children: [],
+        });
+      }
+      for (const child of Array.from(el.children || [])) {
         walk(child, depth + 1);
       }
     };
@@ -14192,6 +14208,21 @@ function buildBridgeScript() {
     setTimeout(notifyReady, 150);
   } else {
     window.addEventListener("DOMContentLoaded", () => setTimeout(notifyReady, 150), { once: true });
+  }
+  window.addEventListener("load", () => {
+    setTimeout(() => {
+      window.parent.postMessage({ type: "liveui:layers", layers: collectLayers() }, "*");
+    }, 150);
+  });
+  let mutationTimer = null;
+  const observer = new MutationObserver(() => {
+    if (mutationTimer) clearTimeout(mutationTimer);
+    mutationTimer = setTimeout(() => {
+      window.parent.postMessage({ type: "liveui:layers", layers: collectLayers() }, "*");
+    }, 400);
+  });
+  if (document.documentElement) {
+    observer.observe(document.documentElement, { childList: true, subtree: true });
   }
 })();
 </script>`;

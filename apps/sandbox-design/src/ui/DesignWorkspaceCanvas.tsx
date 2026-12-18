@@ -491,6 +491,7 @@ export function DesignSidebarPanel() {
             {state.layers.map((layer) => {
               const isSelected =
                 Boolean(layer.selector) && state.selected?.selector === layer.selector;
+              const depth = (layer as DesignLayerNode & { readonly depth?: number }).depth ?? 0;
               return (
                 <button
                   key={layer.id}
@@ -503,7 +504,8 @@ export function DesignSidebarPanel() {
                       });
                     }
                   }}
-                  className={`flex w-full cursor-pointer items-center justify-between gap-1.5 rounded-md px-2 py-1 text-left text-[11px] transition-colors ${
+                  style={{ paddingLeft: `${8 + Math.min(depth, 5) * 10}px` }}
+                  className={`flex w-full cursor-pointer items-center justify-between gap-1.5 rounded-md py-1 pr-2 text-left text-[11px] transition-colors ${
                     isSelected
                       ? "bg-primary/15 font-medium text-foreground"
                       : "text-foreground/85 hover:bg-accent/60"

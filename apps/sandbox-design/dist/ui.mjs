@@ -2766,23 +2766,27 @@ function Zt() {
 					children: "Click elements on the live site or hit Refresh once the page loads."
 				}) : /* @__PURE__ */ M("div", {
 					className: "flex flex-col gap-0.5",
-					children: e.layers.map((t) => /* @__PURE__ */ N("button", {
-						type: "button",
-						onClick: () => {
-							t.selector && Y({
-								type: "liveui:select-selector",
-								selector: t.selector
-							});
-						},
-						className: `flex w-full cursor-pointer items-center justify-between gap-1.5 rounded-md px-2 py-1 text-left text-[11px] transition-colors ${t.selector && e.selected?.selector === t.selector ? "bg-primary/15 font-medium text-foreground" : "text-foreground/85 hover:bg-accent/60"}`,
-						children: [/* @__PURE__ */ M("span", {
-							className: "truncate",
-							children: t.label || t.tag
-						}), t.kind ? /* @__PURE__ */ M("span", {
-							className: "shrink-0 text-[10px] text-muted-foreground",
-							children: t.kind
-						}) : null]
-					}, t.id))
+					children: e.layers.map((t) => {
+						let n = !!t.selector && e.selected?.selector === t.selector, r = t.depth ?? 0;
+						return /* @__PURE__ */ N("button", {
+							type: "button",
+							onClick: () => {
+								t.selector && Y({
+									type: "liveui:select-selector",
+									selector: t.selector
+								});
+							},
+							style: { paddingLeft: `${8 + Math.min(r, 5) * 10}px` },
+							className: `flex w-full cursor-pointer items-center justify-between gap-1.5 rounded-md py-1 pr-2 text-left text-[11px] transition-colors ${n ? "bg-primary/15 font-medium text-foreground" : "text-foreground/85 hover:bg-accent/60"}`,
+							children: [/* @__PURE__ */ M("span", {
+								className: "truncate",
+								children: t.label || t.tag
+							}), t.kind ? /* @__PURE__ */ M("span", {
+								className: "shrink-0 text-[10px] text-muted-foreground",
+								children: t.kind
+							}) : null]
+						}, t.id);
+					})
 				})
 			]
 		})]
