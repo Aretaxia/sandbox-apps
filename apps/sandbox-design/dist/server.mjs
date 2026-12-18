@@ -21169,17 +21169,48 @@ function buildInspectContextScript() {
 function buildInspectLayersScript() {
   return `(() => {
     const nodes = [];
+    const kindForTag = (tag) => {
+      if (tag === "nav") return "nav";
+      if (tag === "header" || tag === "section" || tag === "main" || tag === "article") return "section";
+      if (tag === "footer") return "footer";
+      if (/^h[1-6]$/.test(tag)) return "heading";
+      if (tag === "button") return "button";
+      if (tag === "a") return "link";
+      if (tag === "img" || tag === "picture") return "image";
+      if (tag === "svg") return "icon";
+      if (tag === "input" || tag === "textarea" || tag === "select") return "input";
+      if (tag === "p" || tag === "span" || tag === "label") return "text";
+      return "container";
+    };
+    const uniqueSelector = (el) => {
+      if (el.id) return "#" + CSS.escape(el.id);
+      const parts = [];
+      let cur = el;
+      while (cur && cur.nodeType === 1 && cur !== document.body && parts.length < 5) {
+        const tag = cur.tagName.toLowerCase();
+        const siblings = cur.parentElement ? Array.from(cur.parentElement.children).filter((c) => c.tagName === cur.tagName) : [];
+        const idx = siblings.length > 1 ? ":nth-of-type(" + (siblings.indexOf(cur) + 1) + ")" : "";
+        parts.unshift(tag + idx);
+        cur = cur.parentElement;
+      }
+      return parts.join(" > ") || el.tagName.toLowerCase();
+    };
     const walk = (el, depth) => {
-      if (!el || depth > 5 || nodes.length >= 250) return;
+      if (!el || depth > 5 || nodes.length >= 200) return;
       const rect = el.getBoundingClientRect();
       if (rect.width <= 0 || rect.height <= 0) return;
-      const tagName = el.tagName.toLowerCase();
+      const tag = el.tagName.toLowerCase();
+      if (tag === "script" || tag === "style" || tag === "noscript") return;
       const id = el.id ? "#" + el.id : "";
-      const selector = tagName + id;
-      const textPreview = (el.textContent || "").trim().slice(0, 60) || null;
+      const cls = typeof el.className === "string" ? el.className.trim().split(/\\s+/).filter(Boolean).slice(0, 2).join(".") : "";
+      const label = id ? tag + id : cls ? tag + "." + cls : tag;
+      const textPreview = (el.textContent || "").trim().replace(/\\s+/g, " ").slice(0, 48) || null;
       nodes.push({
-        selector,
-        tagName,
+        id: "layer-" + nodes.length,
+        tag,
+        label,
+        kind: kindForTag(tag),
+        selector: uniqueSelector(el),
         textPreview,
         rect: {
           left: rect.left / Math.max(1, window.innerWidth),
@@ -21197,32 +21228,110 @@ function buildInspectLayersScript() {
     return { layers: nodes, pages: [] };
   })()`;
 }
-function buildPickElementScript(x, y) {
+function buildPickElementScript(x, y, selectorOverride) {
   return `(() => {
-    const px = ${JSON.stringify(x)} * window.innerWidth;
-    const py = ${JSON.stringify(y)} * window.innerHeight;
-    const el = document.elementFromPoint(px, py);
+    const el = ${selectorOverride ? `document.querySelector(${JSON.stringify(selectorOverride)})` : `document.elementFromPoint(${JSON.stringify(x)} * window.innerWidth, ${JSON.stringify(y)} * window.innerHeight)`};
     if (!el) return null;
     const rect = el.getBoundingClientRect();
     const tagName = el.tagName.toLowerCase();
-    const selector = el.id ? tagName + "#" + el.id : tagName;
+    const uniqueSelector = (node) => {
+      if (node.id) return "#" + CSS.escape(node.id);
+      const parts = [];
+      let cur = node;
+      while (cur && cur.nodeType === 1 && cur !== document.body && parts.length < 5) {
+        const t = cur.tagName.toLowerCase();
+        const sibs = cur.parentElement ? Array.from(cur.parentElement.children).filter((c) => c.tagName === cur.tagName) : [];
+        const idx = sibs.length > 1 ? ":nth-of-type(" + (sibs.indexOf(cur) + 1) + ")" : "";
+        parts.unshift(t + idx);
+        cur = cur.parentElement;
+      }
+      return parts.join(" > ") || node.tagName.toLowerCase();
+    };
+    const parseSrcAttr = (raw) => {
+      if (!raw) return null;
+      const trimmed = String(raw).trim();
+      const last = trimmed.lastIndexOf(":");
+      if (last <= 0) return null;
+      const prev = trimmed.lastIndexOf(":", last - 1);
+      if (prev <= 0) return null;
+      const file = trimmed.slice(0, prev);
+      const line = parseInt(trimmed.slice(prev + 1, last), 10);
+      const col = parseInt(trimmed.slice(last + 1), 10);
+      if (!file || !Number.isFinite(line) || line < 1) return null;
+      return { file, line, col: Number.isFinite(col) && col >= 1 ? col : 1 };
+    };
+    let source = null;
+    let componentName = null;
+    let curEl = el;
+    while (curEl && curEl.nodeType === 1 && !source) {
+      source = parseSrcAttr(curEl.getAttribute("data-feega-src") || curEl.getAttribute("data-source") || curEl.getAttribute("data-loc"));
+      if (!source) curEl = curEl.parentElement;
+    }
+    const fiberKey = Object.keys(el).find((k) => k.startsWith("__reactFiber$") || k.startsWith("__reactInternalInstance$"));
+    if (fiberKey) {
+      let fiber = el[fiberKey];
+      let steps = 0;
+      while (fiber && steps < 25) {
+        if (!componentName && typeof fiber.type === "function") {
+          componentName = fiber.type.displayName || fiber.type.name || null;
+        }
+        if (!source && fiber._debugSource && fiber._debugSource.fileName) {
+          source = {
+            file: fiber._debugSource.fileName,
+            line: fiber._debugSource.lineNumber || 1,
+            col: fiber._debugSource.columnNumber || 1,
+          };
+        }
+        fiber = fiber.return;
+        steps++;
+      }
+    }
     const cs = getComputedStyle(el);
+    const label = componentName ? componentName + " (" + tagName + ")" : el.id ? tagName + "#" + el.id : tagName;
+    const directText = Array.from(el.childNodes)
+      .filter((n) => n.nodeType === 3)
+      .map((n) => n.textContent || "")
+      .join("")
+      .trim();
     return {
-      selector,
+      selector: uniqueSelector(el),
       tagName,
+      label,
+      componentName,
+      source,
       className: typeof el.className === "string" ? el.className : "",
-      textPreview: (el.textContent || "").trim().slice(0, 120) || null,
+      textContent: (directText || el.textContent || "").trim().slice(0, 160) || null,
       rect: {
         left: rect.left / Math.max(1, window.innerWidth),
         top: rect.top / Math.max(1, window.innerHeight),
         width: rect.width / Math.max(1, window.innerWidth),
         height: rect.height / Math.max(1, window.innerHeight),
       },
-      styles: {
-        color: cs.color,
-        backgroundColor: cs.backgroundColor,
+      computedStyles: {
+        display: cs.display,
+        flexDirection: cs.flexDirection,
+        flexWrap: cs.flexWrap,
+        alignItems: cs.alignItems,
+        justifyContent: cs.justifyContent,
+        gap: cs.gap,
+        fontFamily: cs.fontFamily,
         fontSize: cs.fontSize,
         fontWeight: cs.fontWeight,
+        lineHeight: cs.lineHeight,
+        letterSpacing: cs.letterSpacing,
+        textAlign: cs.textAlign,
+        color: cs.color,
+        backgroundColor: cs.backgroundColor,
+        padding: cs.padding,
+        margin: cs.margin,
+        borderRadius: cs.borderRadius,
+        borderWidth: cs.borderWidth,
+        borderStyle: cs.borderStyle,
+        borderColor: cs.borderColor,
+        opacity: cs.opacity,
+        width: cs.width,
+        height: cs.height,
+        position: cs.position,
       },
     };
   })()`;
@@ -21451,18 +21560,45 @@ function activate(sdk) {
     sdk.http.route("POST", "/pick", {
       auth: "operate",
       handler: async (req) => {
-        const body = parseJsonBody(
-          req.bodyText
-        );
+        const body = parseJsonBody(req.bodyText);
         if (!body.threadId || !body.tabId) {
           return jsonResponse({ ok: false, element: null });
         }
         const element = await sdk.preview.evaluateInTab({
           threadId: body.threadId,
           tabId: body.tabId,
-          script: buildPickElementScript(body.x ?? 0.5, body.y ?? 0.5)
+          script: buildPickElementScript(body.x ?? 0.5, body.y ?? 0.5, body.selector)
         });
         return jsonResponse({ ok: true, element });
+      }
+    })
+  );
+  disposers.push(
+    sdk.http.route("POST", "/preview/apply-dom", {
+      auth: "operate",
+      handler: async (req) => {
+        const body = parseJsonBody(req.bodyText);
+        if (!body.threadId || !body.tabId || !body.selector) {
+          return jsonResponse({ ok: false });
+        }
+        const script = `(() => {
+          const el = document.querySelector(${JSON.stringify(body.selector)});
+          if (!el) return false;
+          const css = ${JSON.stringify(body.css ?? {})};
+          for (const [k, v] of Object.entries(css)) {
+            el.style[k] = v;
+          }
+          if (${JSON.stringify(typeof body.text === "string")}) {
+            el.textContent = ${JSON.stringify(body.text ?? "")};
+          }
+          return true;
+        })()`;
+        const applied = await sdk.preview.evaluateInTab({
+          threadId: body.threadId,
+          tabId: body.tabId,
+          script
+        });
+        return jsonResponse({ ok: Boolean(applied) });
       }
     })
   );

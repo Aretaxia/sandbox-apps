@@ -1,4 +1,5 @@
 import { useCallback, useEffect, useRef, useState } from "react";
+import type { ServerBrowserHandle } from "../../../../apps/web/src/browser/ServerBrowserSurface";
 import type {
   DesignArtboardSummary,
   DesignCanvasToolId,
@@ -7,7 +8,14 @@ import type {
 } from "../core/react/designWorkspaceStore";
 import type { LiveProp } from "../core/live-edit/live-fields";
 import { DesignRightPanel } from "./DesignRightPanel";
-import { DesignSurfaceOverlay, setDesignOverlayTabId } from "./DesignSurfaceOverlay";
+import {
+  clearDesignOverlaySelection,
+  DesignSurfaceOverlay,
+  registerOverlaySelectHandler,
+  setDesignOverlaySelectedBox,
+  setDesignOverlayTabId,
+  type PickedOverlayElement,
+} from "./DesignSurfaceOverlay";
 import {
   Button,
   extensionServerFetch,
@@ -36,11 +44,13 @@ interface DesignStoreSnapshot {
   readonly saveError: string | null;
 }
 
+const LIVEUI_TAB_ID = "liveui-preview";
+
 let store: DesignStoreSnapshot = {
   activeTool: "select",
   layers: [],
   selected: null,
-  previewTabId: null,
+  previewTabId: LIVEUI_TAB_ID,
   previewUrl: null,
   viewport: "desktop",
   pickActive: true,
@@ -82,6 +92,34 @@ function projectNameFromRoot(workspaceRoot: string | null | undefined): string {
   return parts.at(-1) ?? workspaceRoot;
 }
 
+function toSelectedElement(el: PickedOverlayElement): DesignSelectedElement {
+  return {
+    source: el.source ?? null,
+    label: el.label ?? el.tagName ?? null,
+    componentName: el.componentName ?? null,
+    tagName: el.tagName ?? null,
+    className: el.className ?? null,
+    textContent: el.textContent ?? null,
+    computedStyles: el.computedStyles ?? null,
+    selector: el.selector ?? null,
+  };
+}
+
+async function fetchLayersIntoStore(threadId: string, tabId: string): Promise<void> {
+  const res = await extensionServerFetch("/layers", {
+    method: "POST",
+    headers: { "content-type": "application/json" },
+    body: JSON.stringify({ threadId, tabId }),
+  }).catch(() => null);
+  if (!res?.ok) return;
+  const data = (await res.json().catch(() => null)) as {
+    layers?: ReadonlyArray<DesignLayerNode>;
+  } | null;
+  if (Array.isArray(data?.layers)) {
+    setDesignStorePatch({ layers: data.layers });
+  }
+}
+
 export function DesignWorkspaceCanvas() {
   const sdk = getDesignExtensionSdk();
   const scope = useActiveExtensionScope();
@@ -89,33 +127,67 @@ export function DesignWorkspaceCanvas() {
   const [urlInput, setUrlInput] = useState(state.previewUrl ?? "");
   const [aiPrompt, setAiPrompt] = useState("");
   const startedRootRef = useRef<string | null>(null);
+  const surfaceRef = useRef<ServerBrowserHandle | null>(null);
+  const lastNavigatedUrlRef = useRef<string | null>(null);
+  const controlNavigatedRef = useRef<string | null>(null);
 
-  const startActiveProject = useCallback(async (workspaceRoot: string) => {
-    setDesignStorePatch({ serverStatus: "starting", serverError: null });
-    const res = await extensionServerFetch("/preview/start", {
-      method: "POST",
-      headers: { "content-type": "application/json" },
-      body: JSON.stringify({ workspaceRoot }),
-    }).catch(() => null);
-    if (!res?.ok) {
+  const threadId = scope.threadId ?? "liveui-default";
+  const tabId = state.previewTabId ?? LIVEUI_TAB_ID;
+  const Surface = sdk.preview.Surface;
+
+  const refreshLayers = useCallback(() => {
+    void fetchLayersIntoStore(threadId, tabId);
+  }, [threadId, tabId]);
+
+  useEffect(() => {
+    setDesignOverlayTabId(tabId);
+    registerOverlaySelectHandler((element) => {
       setDesignStorePatch({
-        serverStatus: "error",
-        serverError: "Could not start the project dev server automatically.",
+        selected: toSelectedElement(element),
+        saveError: null,
       });
-      return;
-    }
-    const snap = (await res.json().catch(() => null)) as PreviewServerStatus | null;
-    if (!snap) return;
-    setDesignStorePatch({
-      serverStatus: snap.status,
-      serverError: snap.error,
-      ...(snap.url ? { previewUrl: snap.url, previewTabId: "liveui-preview" } : {}),
     });
-    if (snap.url) {
-      setUrlInput(snap.url);
-      setDesignOverlayTabId("liveui-preview");
-    }
+    return () => {
+      registerOverlaySelectHandler(null);
+    };
+  }, [tabId]);
+
+  const navigateSurface = useCallback((url: string) => {
+    lastNavigatedUrlRef.current = url;
+    clearDesignOverlaySelection();
+    surfaceRef.current?.navigate(url);
   }, []);
+
+  const startActiveProject = useCallback(
+    async (workspaceRoot: string) => {
+      setDesignStorePatch({ serverStatus: "starting", serverError: null });
+      const res = await extensionServerFetch("/preview/start", {
+        method: "POST",
+        headers: { "content-type": "application/json" },
+        body: JSON.stringify({ workspaceRoot }),
+      }).catch(() => null);
+      if (!res?.ok) {
+        setDesignStorePatch({
+          serverStatus: "error",
+          serverError: "Could not start the project dev server automatically.",
+        });
+        return;
+      }
+      const snap = (await res.json().catch(() => null)) as PreviewServerStatus | null;
+      if (!snap) return;
+      setDesignStorePatch({
+        serverStatus: snap.status,
+        serverError: snap.error,
+        ...(snap.url ? { previewUrl: snap.url, previewTabId: LIVEUI_TAB_ID } : {}),
+      });
+      if (snap.url) {
+        setUrlInput(snap.url);
+        setDesignOverlayTabId(LIVEUI_TAB_ID);
+        navigateSurface(snap.url);
+      }
+    },
+    [navigateSurface],
+  );
 
   useEffect(() => {
     const root = scope.workspaceRoot;
@@ -136,24 +208,32 @@ export function DesignWorkspaceCanvas() {
           setDesignStorePatch({
             serverStatus: snap.status,
             serverError: snap.error,
-            ...(snap.url ? { previewUrl: snap.url, previewTabId: "liveui-preview" } : {}),
+            ...(snap.url ? { previewUrl: snap.url, previewTabId: LIVEUI_TAB_ID } : {}),
           });
           if (snap.url) {
             setUrlInput(snap.url);
-            setDesignOverlayTabId("liveui-preview");
+            setDesignOverlayTabId(LIVEUI_TAB_ID);
+            navigateSurface(snap.url);
           }
         })
         .catch(() => undefined);
     }, 900);
     return () => window.clearInterval(timer);
-  }, [scope.workspaceRoot, state.serverStatus]);
+  }, [scope.workspaceRoot, state.serverStatus, navigateSurface]);
+
+  useEffect(() => {
+    if (state.previewUrl && state.previewUrl !== lastNavigatedUrlRef.current) {
+      navigateSurface(state.previewUrl);
+    }
+  }, [state.previewUrl, navigateSurface]);
 
   const handleOpenUrl = () => {
     const trimmed = urlInput.trim();
     if (!trimmed) return;
     const normalized = /^https?:\/\//i.test(trimmed) ? trimmed : `http://${trimmed}`;
-    setDesignOverlayTabId("liveui-preview");
-    setDesignStorePatch({ previewUrl: normalized, previewTabId: "liveui-preview" });
+    setDesignOverlayTabId(LIVEUI_TAB_ID);
+    setDesignStorePatch({ previewUrl: normalized, previewTabId: LIVEUI_TAB_ID });
+    navigateSurface(normalized);
   };
 
   const applyEdit = async (payload: {
@@ -164,19 +244,44 @@ export function DesignWorkspaceCanvas() {
     readonly reorder?: "up" | "down";
     readonly summary: string;
   }) => {
-    if (!scope.workspaceRoot || !state.selected?.source) {
+    const selected = state.selected;
+    if (!selected) {
       setDesignStorePatch({
-        saveError: "Select an element from your running app (or use AI Edit below) to apply code changes.",
+        saveError: "Click any element on the page first to edit its styles or text.",
       });
       return;
     }
+
     setDesignStorePatch({ saveError: null });
+
+    if (selected.selector && (payload.css || typeof payload.text === "string")) {
+      void extensionServerFetch("/preview/apply-dom", {
+        method: "POST",
+        headers: { "content-type": "application/json" },
+        body: JSON.stringify({
+          threadId,
+          tabId,
+          selector: selected.selector,
+          ...(payload.css ? { css: payload.css } : {}),
+          ...(typeof payload.text === "string" ? { text: payload.text } : {}),
+        }),
+      }).catch(() => undefined);
+    }
+
+    if (!scope.workspaceRoot || !selected.source) {
+      setDesignStorePatch({
+        saveError:
+          "Live preview updated. This element has no source-map tag — use 'Apply with AI' below to write it to code.",
+      });
+      return;
+    }
+
     const res = await extensionServerFetch("/apply", {
       method: "POST",
       headers: { "content-type": "application/json" },
       body: JSON.stringify({
         workspaceRoot: scope.workspaceRoot,
-        source: state.selected.source,
+        source: selected.source,
         ...payload,
       }),
     }).catch(() => null);
@@ -217,10 +322,10 @@ export function DesignWorkspaceCanvas() {
                     : "bg-muted-foreground/50"
               }`}
             />
-            <span className="truncate max-w-36">{projectLabel}</span>
+            <span className="max-w-36 truncate">{projectLabel}</span>
           </span>
           <form
-            className="flex min-w-0 flex-1 max-w-sm items-center gap-1.5"
+            className="flex min-w-0 max-w-sm flex-1 items-center gap-1.5"
             onSubmit={(e) => {
               e.preventDefault();
               handleOpenUrl();
@@ -244,6 +349,18 @@ export function DesignWorkspaceCanvas() {
         </div>
 
         <div className="flex items-center gap-1.5">
+          <Button
+            size="xs"
+            variant={state.pickActive ? "default" : "outline"}
+            onClick={() => setDesignStorePatch({ pickActive: !state.pickActive })}
+            title={
+              state.pickActive
+                ? "Click elements on the page to select & edit"
+                : "Interact with the live website normally"
+            }
+          >
+            {state.pickActive ? "Select" : "Interact"}
+          </Button>
           {(["desktop", "tablet", "mobile"] as const).map((vp) => (
             <Button
               key={vp}
@@ -270,8 +387,6 @@ export function DesignWorkspaceCanvas() {
       </div>
 
       <div className="flex min-h-0 flex-1 overflow-hidden">
-        <DesignSidebarPanel />
-
         <div className="relative flex min-w-0 flex-1 flex-col overflow-hidden bg-muted/20">
           {state.previewUrl ? (
             <div className="relative flex min-h-0 flex-1 items-stretch justify-center overflow-auto p-3">
@@ -279,12 +394,37 @@ export function DesignWorkspaceCanvas() {
                 className="relative h-full overflow-hidden rounded-lg border border-border/70 bg-background shadow-sm transition-[width]"
                 style={{ width: frameWidth }}
               >
-                <iframe
-                  title="LiveUI Target"
-                  src={state.previewUrl}
-                  className="h-full w-full border-0 bg-white"
-                />
-                <DesignSurfaceOverlay tabId={state.previewTabId ?? "liveui-preview"} />
+                {scope.environmentId ? (
+                  <Surface
+                    key={`${scope.environmentId}:${threadId}:${tabId}`}
+                    ref={surfaceRef}
+                    environmentId={scope.environmentId}
+                    threadId={threadId}
+                    tabId={tabId}
+                    visible={true}
+                    hideControlBar={true}
+                    interceptPointer={state.pickActive}
+                    overlay={state.pickActive ? DesignSurfaceOverlay : undefined}
+                    onFirstFrame={refreshLayers}
+                    onControl={(control) => {
+                      if (
+                        control?.controller === "you" &&
+                        state.previewUrl &&
+                        controlNavigatedRef.current !== state.previewUrl
+                      ) {
+                        controlNavigatedRef.current = state.previewUrl;
+                        surfaceRef.current?.navigate(state.previewUrl);
+                      }
+                    }}
+                    className="h-full w-full"
+                  />
+                ) : (
+                  <iframe
+                    title="LiveUI Target"
+                    src={state.previewUrl}
+                    className="h-full w-full border-0 bg-white"
+                  />
+                )}
               </div>
             </div>
           ) : (
@@ -355,7 +495,7 @@ export function DesignWorkspaceCanvas() {
             selectedLabel: state.selected?.label ?? null,
             selectedTagName: state.selected?.tagName ?? null,
             selectedClassName: state.selected?.className ?? null,
-            selectedText: state.selected?.textPreview ?? null,
+            selectedText: state.selected?.textContent ?? null,
             selectedStyles: state.selected?.computedStyles ?? null,
             pickActive: state.pickActive,
             activeWorkspaceRoot: scope.workspaceRoot ?? null,
@@ -378,9 +518,41 @@ export function DesignWorkspaceCanvas() {
 }
 
 export function DesignSidebarPanel() {
+  const scope = useActiveExtensionScope();
   const state = useDesignWorkspaceStore();
+  const threadId = scope.threadId ?? "liveui-default";
+  const tabId = state.previewTabId ?? LIVEUI_TAB_ID;
+
+  const selectLayer = (layer: DesignLayerNode) => {
+    if (!layer.selector) return;
+    void extensionServerFetch("/pick", {
+      method: "POST",
+      headers: { "content-type": "application/json" },
+      body: JSON.stringify({
+        threadId,
+        tabId,
+        selector: layer.selector,
+      }),
+    })
+      .then((res) => (res.ok ? res.json() : null))
+      .then((data: { element?: PickedOverlayElement | null } | null) => {
+        if (!data?.element) return;
+        if (data.element.rect) {
+          setDesignOverlaySelectedBox({
+            ...data.element.rect,
+            label: data.element.label ?? data.element.tagName ?? null,
+          });
+        }
+        setDesignStorePatch({
+          selected: toSelectedElement(data.element),
+          saveError: null,
+        });
+      })
+      .catch(() => undefined);
+  };
+
   return (
-    <aside className="flex h-full w-56 shrink-0 flex-col border-r border-border/50 bg-sidebar/95">
+    <aside className="flex h-full w-full flex-col bg-sidebar/95">
       <SidebarChromeHeader title="Layers" />
       <div className="flex flex-1 flex-col gap-2 overflow-y-auto p-2.5 text-xs">
         <div className="rounded-lg border border-border/60 bg-muted/30 px-2.5 py-2">
@@ -391,22 +563,46 @@ export function DesignSidebarPanel() {
             {state.previewUrl ?? "Not started"}
           </div>
         </div>
-        <div className="mt-1 text-[11px] font-medium text-muted-foreground">
-          Elements ({state.layers.length})
+        <div className="mt-1 flex items-center justify-between">
+          <span className="text-[11px] font-medium text-muted-foreground">
+            Elements ({state.layers.length})
+          </span>
+          <Button
+            size="xs"
+            variant="ghost"
+            onClick={() => void fetchLayersIntoStore(threadId, tabId)}
+          >
+            Refresh
+          </Button>
         </div>
         {state.layers.length === 0 ? (
           <p className="text-[11px] leading-relaxed text-muted-foreground">
-            Click elements on the live site or use the Inspector on the right to edit styles & blocks.
+            Click elements on the live site or hit Refresh once the page loads.
           </p>
         ) : (
-          state.layers.map((layer) => (
-            <div
-              key={layer.id}
-              className="truncate rounded-md px-2 py-1 text-[11px] text-foreground/90 hover:bg-accent/60"
-            >
-              {layer.name || layer.kind}
-            </div>
-          ))
+          <div className="flex flex-col gap-0.5">
+            {state.layers.map((layer) => {
+              const isSelected =
+                Boolean(layer.selector) && state.selected?.selector === layer.selector;
+              return (
+                <button
+                  key={layer.id}
+                  type="button"
+                  onClick={() => selectLayer(layer)}
+                  className={`flex w-full cursor-pointer items-center justify-between gap-1.5 rounded-md px-2 py-1 text-left text-[11px] transition-colors ${
+                    isSelected
+                      ? "bg-primary/15 text-foreground font-medium"
+                      : "text-foreground/85 hover:bg-accent/60"
+                  }`}
+                >
+                  <span className="truncate">{layer.label || layer.tag}</span>
+                  {layer.kind ? (
+                    <span className="shrink-0 text-[10px] text-muted-foreground">{layer.kind}</span>
+                  ) : null}
+                </button>
+              );
+            })}
+          </div>
         )}
       </div>
     </aside>
