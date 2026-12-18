@@ -2455,17 +2455,34 @@ function Xt() {
 	let e = Bt(), t = Ut(), n = Jt(), [s, c] = o(n.previewUrl ?? ""), [l, u] = o(""), d = a(null), f = a(null);
 	i(() => {
 		let e = (e) => {
-			let t = e.data;
-			t && typeof t == "object" && (t.type === "liveui:ready" ? (Array.isArray(t.layers) && J({ layers: t.layers }), Y({
-				type: "liveui:set-mode",
-				pickActive: q.pickActive
-			})) : t.type === "liveui:layers" && Array.isArray(t.layers) ? J({ layers: t.layers }) : t.type === "liveui:selected" && t.element && J({
-				selected: t.element,
-				saveError: null
-			}));
+			let n = e.data;
+			if (n && typeof n == "object") {
+				if (n.type === "liveui:ready") Array.isArray(n.layers) && J({ layers: n.layers }), Y({
+					type: "liveui:set-mode",
+					pickActive: q.pickActive
+				});
+				else if (n.type === "liveui:layers" && Array.isArray(n.layers)) J({ layers: n.layers });
+				else if (n.type === "liveui:selected" && n.element) J({
+					selected: n.element,
+					saveError: null
+				});
+				else if (n.type === "liveui:reorder-request" && n.element) {
+					let e = n.element, r = n.direction === "up" || n.direction === "down" ? n.direction : null;
+					r && t.workspaceRoot && e.source && K("/apply", {
+						method: "POST",
+						headers: { "content-type": "application/json" },
+						body: JSON.stringify({
+							workspaceRoot: t.workspaceRoot,
+							source: e.source,
+							reorder: r,
+							summary: `Move block ${r}`
+						})
+					}).catch(() => void 0);
+				}
+			}
 		};
 		return window.addEventListener("message", e), () => window.removeEventListener("message", e);
-	}, []), i(() => {
+	}, [t.workspaceRoot]), i(() => {
 		Y({
 			type: "liveui:set-mode",
 			pickActive: n.pickActive
@@ -2561,30 +2578,109 @@ function Xt() {
 			className: "flex h-11 shrink-0 items-center justify-between gap-2 border-b border-border/60 px-3",
 			children: [/* @__PURE__ */ N("div", {
 				className: "flex min-w-0 flex-1 items-center gap-2",
-				children: [/* @__PURE__ */ N("span", {
-					className: "inline-flex items-center gap-1.5 rounded-md bg-muted/60 px-2 py-1 text-xs font-medium text-foreground",
-					children: [/* @__PURE__ */ M("span", { className: `size-1.5 rounded-full ${n.serverStatus === "running" || n.previewUrl ? "bg-emerald-500" : n.serverStatus === "starting" ? "bg-amber-400" : "bg-muted-foreground/50"}` }), /* @__PURE__ */ M("span", {
-						className: "max-w-36 truncate",
-						children: _
-					})]
-				}), /* @__PURE__ */ N("form", {
-					className: "flex min-w-0 max-w-sm flex-1 items-center gap-1.5",
-					onSubmit: (e) => {
-						e.preventDefault(), ee();
-					},
-					children: [/* @__PURE__ */ M("input", {
-						type: "text",
-						value: s,
-						onChange: (e) => c(e.target.value),
-						placeholder: n.serverStatus === "starting" ? "Starting project dev server…" : "http://localhost:3000",
-						className: "h-7 min-w-0 flex-1 rounded-md border border-border bg-muted/40 px-2.5 text-xs text-foreground outline-none focus:border-primary"
-					}), /* @__PURE__ */ M(G, {
-						size: "xs",
-						variant: "outline",
-						type: "submit",
-						children: "Go"
-					})]
-				})]
+				children: [
+					/* @__PURE__ */ N("span", {
+						className: "inline-flex items-center gap-1.5 rounded-md bg-muted/60 px-2 py-1 text-xs font-medium text-foreground",
+						children: [/* @__PURE__ */ M("span", { className: `size-1.5 rounded-full ${n.serverStatus === "running" || n.previewUrl ? "bg-emerald-500" : n.serverStatus === "starting" ? "bg-amber-400" : "bg-muted-foreground/50"}` }), /* @__PURE__ */ M("span", {
+							className: "max-w-36 truncate",
+							children: _
+						})]
+					}),
+					n.selected?.breadcrumbNodes && n.selected.breadcrumbNodes.length > 0 ? /* @__PURE__ */ N("div", {
+						className: "flex shrink-0 items-center justify-between gap-2 border-t border-border/50 bg-background/85 px-3 py-1.5 text-[11px]",
+						children: [/* @__PURE__ */ M("div", {
+							className: "flex min-w-0 flex-1 items-center gap-1 overflow-x-auto [scrollbar-width:none] [&::-webkit-scrollbar]:hidden",
+							children: n.selected.breadcrumbNodes.map((e, t) => {
+								let r = t === n.selected.breadcrumbNodes.length - 1;
+								return /* @__PURE__ */ N("span", {
+									className: "flex shrink-0 items-center gap-1",
+									children: [t > 0 ? /* @__PURE__ */ M("span", {
+										className: "text-muted-foreground/50",
+										children: "›"
+									}) : null, /* @__PURE__ */ M("button", {
+										type: "button",
+										onMouseEnter: () => Y({
+											type: "liveui:hover-selector",
+											selector: e.selector
+										}),
+										onMouseLeave: () => Y({
+											type: "liveui:hover-selector",
+											selector: null
+										}),
+										onClick: () => Y({
+											type: "liveui:select-selector",
+											selector: e.selector
+										}),
+										className: `cursor-pointer rounded px-1.5 py-0.5 transition-colors ${r ? "bg-primary/15 font-medium text-foreground" : "text-muted-foreground hover:bg-accent hover:text-foreground"}`,
+										children: e.label
+									})]
+								}, e.selector);
+							})
+						}), /* @__PURE__ */ N("div", {
+							className: "flex shrink-0 items-center gap-1",
+							children: [
+								/* @__PURE__ */ M(G, {
+									size: "xs",
+									variant: "ghost",
+									onClick: () => Y({
+										type: "liveui:navigate",
+										direction: "parent"
+									}),
+									title: "Select parent container (Esc)",
+									children: "↑ Parent"
+								}),
+								/* @__PURE__ */ M(G, {
+									size: "xs",
+									variant: "ghost",
+									onClick: () => Y({
+										type: "liveui:navigate",
+										direction: "prev"
+									}),
+									title: "Select previous sibling (←)",
+									children: "←"
+								}),
+								/* @__PURE__ */ M(G, {
+									size: "xs",
+									variant: "ghost",
+									onClick: () => Y({
+										type: "liveui:navigate",
+										direction: "next"
+									}),
+									title: "Select next sibling (→)",
+									children: "→"
+								}),
+								/* @__PURE__ */ M(G, {
+									size: "xs",
+									variant: "ghost",
+									onClick: () => Y({
+										type: "liveui:navigate",
+										direction: "child"
+									}),
+									title: "Select first child (Cmd+↓)",
+									children: "↓ Child"
+								})
+							]
+						})]
+					}) : null,
+					/* @__PURE__ */ N("form", {
+						className: "flex min-w-0 max-w-sm flex-1 items-center gap-1.5",
+						onSubmit: (e) => {
+							e.preventDefault(), ee();
+						},
+						children: [/* @__PURE__ */ M("input", {
+							type: "text",
+							value: s,
+							onChange: (e) => c(e.target.value),
+							placeholder: n.serverStatus === "starting" ? "Starting project dev server…" : "http://localhost:3000",
+							className: "h-7 min-w-0 flex-1 rounded-md border border-border bg-muted/40 px-2.5 text-xs text-foreground outline-none focus:border-primary"
+						}), /* @__PURE__ */ M(G, {
+							size: "xs",
+							variant: "outline",
+							type: "submit",
+							children: "Go"
+						})]
+					})
+				]
 			}), /* @__PURE__ */ N("div", {
 				className: "flex items-center gap-1.5",
 				children: [
@@ -2592,8 +2688,8 @@ function Xt() {
 						size: "xs",
 						variant: n.pickActive ? "default" : "outline",
 						onClick: () => J({ pickActive: !n.pickActive }),
-						title: n.pickActive ? "Click elements on the page to select & edit" : "Interact with the live website normally",
-						children: n.pickActive ? "Select" : "Interact"
+						title: n.pickActive ? "Design mode: click to select, drag blocks to reorder, or use arrows" : "Interact mode: browse and click links normally",
+						children: n.pickActive ? "Design" : "Interact"
 					}),
 					[
 						"desktop",
@@ -2623,72 +2719,151 @@ function Xt() {
 			className: "flex min-h-0 flex-1 overflow-hidden",
 			children: [/* @__PURE__ */ N("div", {
 				className: "relative flex min-w-0 flex-1 flex-col overflow-hidden bg-muted/20",
-				children: [v ? /* @__PURE__ */ M("div", {
-					className: "relative flex min-h-0 flex-1 items-stretch justify-center overflow-auto p-3",
-					children: /* @__PURE__ */ M("div", {
-						className: "relative h-full overflow-hidden rounded-lg border border-border/70 bg-background shadow-sm transition-[width]",
-						style: { width: g },
-						children: /* @__PURE__ */ M("iframe", {
-							ref: (e) => {
-								f.current = e, Gt = e?.contentWindow ?? null;
-							},
-							onLoad: () => {
-								Gt = f.current?.contentWindow ?? null, Y({
-									type: "liveui:set-mode",
-									pickActive: n.pickActive
-								}), Y({ type: "liveui:get-layers" });
-							},
-							title: "LiveUI Target",
-							src: v,
-							className: "h-full w-full border-0 bg-white"
+				children: [
+					v ? /* @__PURE__ */ M("div", {
+						className: "relative flex min-h-0 flex-1 items-stretch justify-center overflow-auto p-3",
+						children: /* @__PURE__ */ M("div", {
+							className: "relative h-full overflow-hidden rounded-lg border border-border/70 bg-background shadow-sm transition-[width]",
+							style: { width: g },
+							children: /* @__PURE__ */ M("iframe", {
+								ref: (e) => {
+									f.current = e, Gt = e?.contentWindow ?? null;
+								},
+								onLoad: () => {
+									Gt = f.current?.contentWindow ?? null, Y({
+										type: "liveui:set-mode",
+										pickActive: n.pickActive
+									}), Y({ type: "liveui:get-layers" });
+								},
+								title: "LiveUI Target",
+								src: v,
+								className: "h-full w-full border-0 bg-white"
+							})
 						})
+					}) : /* @__PURE__ */ N("div", {
+						className: "mx-auto flex w-full max-w-lg flex-1 flex-col items-center justify-center gap-3 p-6 text-center",
+						children: [
+							/* @__PURE__ */ M("h1", {
+								className: "text-base font-semibold text-foreground",
+								children: n.serverStatus === "starting" ? `Starting ${_}…` : t.workspaceRoot ? `Ready to inspect ${_}` : "Open a project or URL in LiveUI"
+							}),
+							/* @__PURE__ */ M("p", {
+								className: "text-xs leading-relaxed text-muted-foreground",
+								children: n.serverError ? n.serverError : n.serverStatus === "no-script" ? "No dev script found in package.json. Enter a running URL above or ask your Sandbox AI to set up and run this project." : "LiveUI automatically starts your active project's dev server so you can inspect elements and edit styles straight into code."
+							}),
+							/* @__PURE__ */ N("div", {
+								className: "flex flex-wrap items-center justify-center gap-2",
+								children: [t.workspaceRoot ? /* @__PURE__ */ M(G, {
+									size: "sm",
+									variant: "default",
+									disabled: n.serverStatus === "starting",
+									onClick: () => void p(t.workspaceRoot),
+									children: n.serverStatus === "starting" ? "Starting…" : `Start ${_}`
+								}) : null, /* @__PURE__ */ M(G, {
+									size: "sm",
+									variant: "outline",
+									onClick: () => void e.agent.openWithContext({ prompt: `Set up and start ${_} so I can inspect and visually edit it in LiveUI.` }),
+									children: "Set up with AI"
+								})]
+							})
+						]
+					}),
+					n.selected?.breadcrumbNodes && n.selected.breadcrumbNodes.length > 0 ? /* @__PURE__ */ N("div", {
+						className: "flex shrink-0 items-center justify-between gap-2 border-t border-border/50 bg-background/85 px-3 py-1.5 text-[11px]",
+						children: [/* @__PURE__ */ M("div", {
+							className: "flex min-w-0 flex-1 items-center gap-1 overflow-x-auto [scrollbar-width:none] [&::-webkit-scrollbar]:hidden",
+							children: n.selected.breadcrumbNodes.map((e, t) => {
+								let r = t === n.selected.breadcrumbNodes.length - 1;
+								return /* @__PURE__ */ N("span", {
+									className: "flex shrink-0 items-center gap-1",
+									children: [t > 0 ? /* @__PURE__ */ M("span", {
+										className: "text-muted-foreground/50",
+										children: "›"
+									}) : null, /* @__PURE__ */ M("button", {
+										type: "button",
+										onMouseEnter: () => Y({
+											type: "liveui:hover-selector",
+											selector: e.selector
+										}),
+										onMouseLeave: () => Y({
+											type: "liveui:hover-selector",
+											selector: null
+										}),
+										onClick: () => Y({
+											type: "liveui:select-selector",
+											selector: e.selector
+										}),
+										className: `cursor-pointer rounded px-1.5 py-0.5 transition-colors ${r ? "bg-primary/15 font-medium text-foreground" : "text-muted-foreground hover:bg-accent hover:text-foreground"}`,
+										children: e.label
+									})]
+								}, e.selector);
+							})
+						}), /* @__PURE__ */ N("div", {
+							className: "flex shrink-0 items-center gap-1",
+							children: [
+								/* @__PURE__ */ M(G, {
+									size: "xs",
+									variant: "ghost",
+									onClick: () => Y({
+										type: "liveui:navigate",
+										direction: "parent"
+									}),
+									title: "Select parent container (Esc)",
+									children: "↑ Parent"
+								}),
+								/* @__PURE__ */ M(G, {
+									size: "xs",
+									variant: "ghost",
+									onClick: () => Y({
+										type: "liveui:navigate",
+										direction: "prev"
+									}),
+									title: "Select previous sibling (←)",
+									children: "←"
+								}),
+								/* @__PURE__ */ M(G, {
+									size: "xs",
+									variant: "ghost",
+									onClick: () => Y({
+										type: "liveui:navigate",
+										direction: "next"
+									}),
+									title: "Select next sibling (→)",
+									children: "→"
+								}),
+								/* @__PURE__ */ M(G, {
+									size: "xs",
+									variant: "ghost",
+									onClick: () => Y({
+										type: "liveui:navigate",
+										direction: "child"
+									}),
+									title: "Select first child (Cmd+↓)",
+									children: "↓ Child"
+								})
+							]
+						})]
+					}) : null,
+					/* @__PURE__ */ N("form", {
+						onSubmit: (e) => {
+							e.preventDefault(), h();
+						},
+						className: "flex shrink-0 items-center gap-2 border-t border-border/60 bg-background/95 px-3 py-2",
+						children: [/* @__PURE__ */ M("input", {
+							type: "text",
+							value: l,
+							onChange: (e) => u(e.target.value),
+							placeholder: "Ask AI to edit this page (e.g. 'Make the hero heading bolder and add more breathing room')…",
+							className: "h-8 min-w-0 flex-1 rounded-lg border border-border bg-muted/40 px-3 text-xs text-foreground outline-none focus:border-primary"
+						}), /* @__PURE__ */ M(G, {
+							size: "sm",
+							variant: "default",
+							type: "submit",
+							disabled: !l.trim(),
+							children: "Apply with AI"
+						})]
 					})
-				}) : /* @__PURE__ */ N("div", {
-					className: "mx-auto flex w-full max-w-lg flex-1 flex-col items-center justify-center gap-3 p-6 text-center",
-					children: [
-						/* @__PURE__ */ M("h1", {
-							className: "text-base font-semibold text-foreground",
-							children: n.serverStatus === "starting" ? `Starting ${_}…` : t.workspaceRoot ? `Ready to inspect ${_}` : "Open a project or URL in LiveUI"
-						}),
-						/* @__PURE__ */ M("p", {
-							className: "text-xs leading-relaxed text-muted-foreground",
-							children: n.serverError ? n.serverError : n.serverStatus === "no-script" ? "No dev script found in package.json. Enter a running URL above or ask your Sandbox AI to set up and run this project." : "LiveUI automatically starts your active project's dev server so you can inspect elements and edit styles straight into code."
-						}),
-						/* @__PURE__ */ N("div", {
-							className: "flex flex-wrap items-center justify-center gap-2",
-							children: [t.workspaceRoot ? /* @__PURE__ */ M(G, {
-								size: "sm",
-								variant: "default",
-								disabled: n.serverStatus === "starting",
-								onClick: () => void p(t.workspaceRoot),
-								children: n.serverStatus === "starting" ? "Starting…" : `Start ${_}`
-							}) : null, /* @__PURE__ */ M(G, {
-								size: "sm",
-								variant: "outline",
-								onClick: () => void e.agent.openWithContext({ prompt: `Set up and start ${_} so I can inspect and visually edit it in LiveUI.` }),
-								children: "Set up with AI"
-							})]
-						})
-					]
-				}), /* @__PURE__ */ N("form", {
-					onSubmit: (e) => {
-						e.preventDefault(), h();
-					},
-					className: "flex shrink-0 items-center gap-2 border-t border-border/60 bg-background/95 px-3 py-2",
-					children: [/* @__PURE__ */ M("input", {
-						type: "text",
-						value: l,
-						onChange: (e) => u(e.target.value),
-						placeholder: "Ask AI to edit this page (e.g. 'Make the hero heading bolder and add more breathing room')…",
-						className: "h-8 min-w-0 flex-1 rounded-lg border border-border bg-muted/40 px-3 text-xs text-foreground outline-none focus:border-primary"
-					}), /* @__PURE__ */ M(G, {
-						size: "sm",
-						variant: "default",
-						type: "submit",
-						disabled: !l.trim(),
-						children: "Apply with AI"
-					})]
-				})]
+				]
 			}), /* @__PURE__ */ M(Rt, { inspectorProps: {
 				selectedSource: n.selected?.source ?? null,
 				selectedLabel: n.selected?.label ?? null,

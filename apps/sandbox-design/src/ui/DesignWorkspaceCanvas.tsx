@@ -23,10 +23,20 @@ interface PreviewServerStatus {
   readonly error: string | null;
 }
 
+interface BreadcrumbNode {
+  readonly label: string;
+  readonly selector: string;
+}
+
+type LiveSelectedElement = DesignSelectedElement & {
+  readonly parentHorizontal?: boolean;
+  readonly breadcrumbNodes?: ReadonlyArray<BreadcrumbNode>;
+};
+
 interface DesignStoreSnapshot {
   readonly activeTool: DesignCanvasToolId;
   readonly layers: ReadonlyArray<DesignLayerNode>;
-  readonly selected: DesignSelectedElement | null;
+  readonly selected: LiveSelectedElement | null;
   readonly previewUrl: string | null;
   readonly proxyUrl: string | null;
   readonly viewport: "desktop" | "tablet" | "mobile";
@@ -109,14 +119,29 @@ export function DesignWorkspaceCanvas() {
         setDesignStorePatch({ layers: data.layers as ReadonlyArray<DesignLayerNode> });
       } else if (data.type === "liveui:selected" && data.element) {
         setDesignStorePatch({
-          selected: data.element as DesignSelectedElement,
+          selected: data.element as LiveSelectedElement,
           saveError: null,
         });
+      } else if (data.type === "liveui:reorder-request" && data.element) {
+        const el = data.element as LiveSelectedElement;
+        const direction = data.direction === "up" || data.direction === "down" ? data.direction : null;
+        if (direction && scope.workspaceRoot && el.source) {
+          void extensionServerFetch("/apply", {
+            method: "POST",
+            headers: { "content-type": "application/json" },
+            body: JSON.stringify({
+              workspaceRoot: scope.workspaceRoot,
+              source: el.source,
+              reorder: direction,
+              summary: `Move block ${direction}`,
+            }),
+          }).catch(() => undefined);
+        }
       }
     };
     window.addEventListener("message", onMessage);
     return () => window.removeEventListener("message", onMessage);
-  }, []);
+  }, [scope.workspaceRoot]);
 
   useEffect(() => {
     postToPreviewIframe({ type: "liveui:set-mode", pickActive: state.pickActive });
@@ -279,6 +304,80 @@ export function DesignWorkspaceCanvas() {
             />
             <span className="max-w-36 truncate">{projectLabel}</span>
           </span>
+          {state.selected?.breadcrumbNodes && state.selected.breadcrumbNodes.length > 0 ? (
+            <div className="flex shrink-0 items-center justify-between gap-2 border-t border-border/50 bg-background/85 px-3 py-1.5 text-[11px]">
+              <div className="flex min-w-0 flex-1 items-center gap-1 overflow-x-auto [scrollbar-width:none] [&::-webkit-scrollbar]:hidden">
+                {state.selected.breadcrumbNodes.map((node, idx) => {
+                  const isCurrent = idx === state.selected!.breadcrumbNodes!.length - 1;
+                  return (
+                    <span key={node.selector} className="flex shrink-0 items-center gap-1">
+                      {idx > 0 ? <span className="text-muted-foreground/50">›</span> : null}
+                      <button
+                        type="button"
+                        onMouseEnter={() =>
+                          postToPreviewIframe({
+                            type: "liveui:hover-selector",
+                            selector: node.selector,
+                          })
+                        }
+                        onMouseLeave={() =>
+                          postToPreviewIframe({ type: "liveui:hover-selector", selector: null })
+                        }
+                        onClick={() =>
+                          postToPreviewIframe({
+                            type: "liveui:select-selector",
+                            selector: node.selector,
+                          })
+                        }
+                        className={`cursor-pointer rounded px-1.5 py-0.5 transition-colors ${
+                          isCurrent
+                            ? "bg-primary/15 font-medium text-foreground"
+                            : "text-muted-foreground hover:bg-accent hover:text-foreground"
+                        }`}
+                      >
+                        {node.label}
+                      </button>
+                    </span>
+                  );
+                })}
+              </div>
+              <div className="flex shrink-0 items-center gap-1">
+                <Button
+                  size="xs"
+                  variant="ghost"
+                  onClick={() => postToPreviewIframe({ type: "liveui:navigate", direction: "parent" })}
+                  title="Select parent container (Esc)"
+                >
+                  ↑ Parent
+                </Button>
+                <Button
+                  size="xs"
+                  variant="ghost"
+                  onClick={() => postToPreviewIframe({ type: "liveui:navigate", direction: "prev" })}
+                  title="Select previous sibling (←)"
+                >
+                  ←
+                </Button>
+                <Button
+                  size="xs"
+                  variant="ghost"
+                  onClick={() => postToPreviewIframe({ type: "liveui:navigate", direction: "next" })}
+                  title="Select next sibling (→)"
+                >
+                  →
+                </Button>
+                <Button
+                  size="xs"
+                  variant="ghost"
+                  onClick={() => postToPreviewIframe({ type: "liveui:navigate", direction: "child" })}
+                  title="Select first child (Cmd+↓)"
+                >
+                  ↓ Child
+                </Button>
+              </div>
+            </div>
+          ) : null}
+
           <form
             className="flex min-w-0 max-w-sm flex-1 items-center gap-1.5"
             onSubmit={(e) => {
@@ -310,11 +409,11 @@ export function DesignWorkspaceCanvas() {
             onClick={() => setDesignStorePatch({ pickActive: !state.pickActive })}
             title={
               state.pickActive
-                ? "Click elements on the page to select & edit"
-                : "Interact with the live website normally"
+                ? "Design mode: click to select, drag blocks to reorder, or use arrows"
+                : "Interact mode: browse and click links normally"
             }
           >
-            {state.pickActive ? "Select" : "Interact"}
+            {state.pickActive ? "Design" : "Interact"}
           </Button>
           {(["desktop", "tablet", "mobile"] as const).map((vp) => (
             <Button
@@ -406,6 +505,80 @@ export function DesignWorkspaceCanvas() {
               </div>
             </div>
           )}
+
+          {state.selected?.breadcrumbNodes && state.selected.breadcrumbNodes.length > 0 ? (
+            <div className="flex shrink-0 items-center justify-between gap-2 border-t border-border/50 bg-background/85 px-3 py-1.5 text-[11px]">
+              <div className="flex min-w-0 flex-1 items-center gap-1 overflow-x-auto [scrollbar-width:none] [&::-webkit-scrollbar]:hidden">
+                {state.selected.breadcrumbNodes.map((node, idx) => {
+                  const isCurrent = idx === state.selected!.breadcrumbNodes!.length - 1;
+                  return (
+                    <span key={node.selector} className="flex shrink-0 items-center gap-1">
+                      {idx > 0 ? <span className="text-muted-foreground/50">›</span> : null}
+                      <button
+                        type="button"
+                        onMouseEnter={() =>
+                          postToPreviewIframe({
+                            type: "liveui:hover-selector",
+                            selector: node.selector,
+                          })
+                        }
+                        onMouseLeave={() =>
+                          postToPreviewIframe({ type: "liveui:hover-selector", selector: null })
+                        }
+                        onClick={() =>
+                          postToPreviewIframe({
+                            type: "liveui:select-selector",
+                            selector: node.selector,
+                          })
+                        }
+                        className={`cursor-pointer rounded px-1.5 py-0.5 transition-colors ${
+                          isCurrent
+                            ? "bg-primary/15 font-medium text-foreground"
+                            : "text-muted-foreground hover:bg-accent hover:text-foreground"
+                        }`}
+                      >
+                        {node.label}
+                      </button>
+                    </span>
+                  );
+                })}
+              </div>
+              <div className="flex shrink-0 items-center gap-1">
+                <Button
+                  size="xs"
+                  variant="ghost"
+                  onClick={() => postToPreviewIframe({ type: "liveui:navigate", direction: "parent" })}
+                  title="Select parent container (Esc)"
+                >
+                  ↑ Parent
+                </Button>
+                <Button
+                  size="xs"
+                  variant="ghost"
+                  onClick={() => postToPreviewIframe({ type: "liveui:navigate", direction: "prev" })}
+                  title="Select previous sibling (←)"
+                >
+                  ←
+                </Button>
+                <Button
+                  size="xs"
+                  variant="ghost"
+                  onClick={() => postToPreviewIframe({ type: "liveui:navigate", direction: "next" })}
+                  title="Select next sibling (→)"
+                >
+                  →
+                </Button>
+                <Button
+                  size="xs"
+                  variant="ghost"
+                  onClick={() => postToPreviewIframe({ type: "liveui:navigate", direction: "child" })}
+                  title="Select first child (Cmd+↓)"
+                >
+                  ↓ Child
+                </Button>
+              </div>
+            </div>
+          ) : null}
 
           <form
             onSubmit={(e) => {

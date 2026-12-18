@@ -13862,6 +13862,12 @@ function buildBridgeScript() {
   let pickActive = true;
   let selectedEl = null;
   let hoverEl = null;
+  let lastClickPoint = null;
+  let lastStack = [];
+  let lastStackIndex = 0;
+
+  let dragState = null;
+  let suppressNextClick = false;
 
   const overlayRoot = document.createElement("div");
   overlayRoot.setAttribute("data-liveui-overlay", "root");
@@ -13886,6 +13892,17 @@ function buildBridgeScript() {
     transition: "all 40ms ease-out",
   });
 
+  const dropLine = document.createElement("div");
+  dropLine.setAttribute("data-liveui-overlay", "drop");
+  Object.assign(dropLine.style, {
+    position: "absolute",
+    pointerEvents: "none",
+    background: "#6366f1",
+    borderRadius: "2px",
+    boxShadow: "0 0 0 2px rgba(99, 102, 241, 0.28)",
+    display: "none",
+  });
+
   const selectedBox = document.createElement("div");
   selectedBox.setAttribute("data-liveui-overlay", "selected");
   Object.assign(selectedBox.style, {
@@ -13897,34 +13914,108 @@ function buildBridgeScript() {
     display: "none",
   });
 
-  const selectedBadge = document.createElement("span");
-  Object.assign(selectedBadge.style, {
+  const actionPill = document.createElement("div");
+  actionPill.setAttribute("data-liveui-overlay", "pill");
+  Object.assign(actionPill.style, {
     position: "absolute",
-    top: "-20px",
-    left: "-1px",
-    background: "#6366f1",
+    top: "-26px",
+    left: "-2px",
+    display: "inline-flex",
+    alignItems: "center",
+    gap: "2px",
+    background: "#18181b",
+    border: "1px solid rgba(99, 102, 241, 0.7)",
     color: "#ffffff",
     fontSize: "10px",
     fontWeight: "600",
     fontFamily: "ui-sans-serif, system-ui, sans-serif",
-    padding: "2px 6px",
-    borderRadius: "4px",
+    padding: "2px 4px",
+    borderRadius: "6px",
     whiteSpace: "nowrap",
     lineHeight: "14px",
-    boxShadow: "0 1px 3px rgba(0,0,0,0.25)",
+    boxShadow: "0 4px 12px rgba(0,0,0,0.35)",
+    pointerEvents: "auto",
   });
-  selectedBox.appendChild(selectedBadge);
+
+  const makePillBtn = (text, title, onClick) => {
+    const btn = document.createElement("button");
+    btn.type = "button";
+    btn.textContent = text;
+    btn.title = title;
+    Object.assign(btn.style, {
+      background: "transparent",
+      border: "none",
+      color: "#e4e4e7",
+      cursor: "pointer",
+      padding: "1px 5px",
+      borderRadius: "4px",
+      fontSize: "10px",
+      fontWeight: "600",
+      lineHeight: "14px",
+    });
+    btn.addEventListener("mouseenter", () => {
+      btn.style.background = "rgba(99, 102, 241, 0.35)";
+      btn.style.color = "#ffffff";
+    });
+    btn.addEventListener("mouseleave", () => {
+      btn.style.background = "transparent";
+      btn.style.color = "#e4e4e7";
+    });
+    btn.addEventListener("mousedown", (e) => {
+      e.preventDefault();
+      e.stopPropagation();
+    });
+    btn.addEventListener("click", (e) => {
+      e.preventDefault();
+      e.stopPropagation();
+      onClick();
+    });
+    return btn;
+  };
+
+  const selectedBadge = document.createElement("span");
+  Object.assign(selectedBadge.style, {
+    color: "#a5b4fc",
+    padding: "1px 4px",
+    fontSize: "10px",
+    fontWeight: "600",
+  });
+
+  const parentBtn = makePillBtn("\u2191", "Select Parent (Esc)", () => navigateSelection("parent"));
+  const movePrevBtn = makePillBtn("\u2190", "Move Left / Up (Alt+\u2190)", () => reorderSelected("up"));
+  const moveNextBtn = makePillBtn("\u2192", "Move Right / Down (Alt+\u2192)", () => reorderSelected("down"));
+
+  actionPill.appendChild(selectedBadge);
+  actionPill.appendChild(parentBtn);
+  actionPill.appendChild(movePrevBtn);
+  actionPill.appendChild(moveNextBtn);
+  selectedBox.appendChild(actionPill);
 
   const ensureOverlays = () => {
     const host = document.documentElement || document.body;
     if (!host) return;
     if (!overlayRoot.parentNode) host.appendChild(overlayRoot);
     if (!hoverBox.parentNode) overlayRoot.appendChild(hoverBox);
+    if (!dropLine.parentNode) overlayRoot.appendChild(dropLine);
     if (!selectedBox.parentNode) overlayRoot.appendChild(selectedBox);
   };
 
   const isOverlayNode = (el) => {
     return !el || (el.closest && el.closest("[data-liveui-overlay]"));
+  };
+
+  const isHorizontalParent = (el) => {
+    const parent = el?.parentElement;
+    if (!parent) return false;
+    const cs = getComputedStyle(parent);
+    if (cs.display.includes("flex") && !cs.flexDirection.startsWith("column")) {
+      return true;
+    }
+    if (cs.display.includes("grid")) {
+      const cols = cs.gridTemplateColumns.trim().split(/\\s+/).filter(Boolean);
+      if (cols.length > 1) return true;
+    }
+    return false;
   };
 
   const positionBox = (box, el) => {
@@ -13941,11 +14032,37 @@ function buildBridgeScript() {
     const rootRect = overlayRoot.getBoundingClientRect();
     const scaleX = rootRect.width > 0 ? (overlayRoot.clientWidth || rootRect.width) / rootRect.width : 1;
     const scaleY = rootRect.height > 0 ? (overlayRoot.clientHeight || rootRect.height) / rootRect.height : 1;
+    const topPx = (r.top - rootRect.top) * scaleY;
     box.style.display = "block";
     box.style.left = (r.left - rootRect.left) * scaleX + "px";
-    box.style.top = (r.top - rootRect.top) * scaleY + "px";
+    box.style.top = topPx + "px";
     box.style.width = r.width * scaleX + "px";
     box.style.height = r.height * scaleY + "px";
+    if (box === selectedBox) {
+      actionPill.style.top = topPx < 30 ? r.height * scaleY + 4 + "px" : "-26px";
+    }
+  };
+
+  const positionDropLine = (targetEl, before, horizontal) => {
+    ensureOverlays();
+    const r = targetEl.getBoundingClientRect();
+    const rootRect = overlayRoot.getBoundingClientRect();
+    const scaleX = rootRect.width > 0 ? (overlayRoot.clientWidth || rootRect.width) / rootRect.width : 1;
+    const scaleY = rootRect.height > 0 ? (overlayRoot.clientHeight || rootRect.height) / rootRect.height : 1;
+    dropLine.style.display = "block";
+    if (horizontal) {
+      const x = before ? r.left : r.right;
+      dropLine.style.left = (x - rootRect.left) * scaleX - 1 + "px";
+      dropLine.style.top = (r.top - rootRect.top) * scaleY + "px";
+      dropLine.style.width = "3px";
+      dropLine.style.height = r.height * scaleY + "px";
+    } else {
+      const y = before ? r.top : r.bottom;
+      dropLine.style.left = (r.left - rootRect.left) * scaleX + "px";
+      dropLine.style.top = (y - rootRect.top) * scaleY - 1 + "px";
+      dropLine.style.width = r.width * scaleX + "px";
+      dropLine.style.height = "3px";
+    }
   };
 
   const uniqueSelector = (node) => {
@@ -14025,12 +14142,31 @@ function buildBridgeScript() {
       .map((n) => n.textContent || "")
       .join("")
       .trim();
+    const breadcrumbNodes = [];
+    let bc = el;
+    while (bc && bc.nodeType === 1 && bc !== document.documentElement && breadcrumbNodes.length < 7) {
+      const bTag = bc.tagName.toLowerCase();
+      const bId = bc.id ? "#" + bc.id : "";
+      const bCls =
+        typeof bc.className === "string"
+          ? bc.className.trim().split(/\\s+/).filter(Boolean)[0] || ""
+          : "";
+      breadcrumbNodes.unshift({
+        label: bId ? bTag + bId : bCls ? bTag + "." + bCls.slice(0, 18) : bTag,
+        selector: uniqueSelector(bc),
+      });
+      if (bc === document.body) break;
+      bc = bc.parentElement;
+    }
+    const parentHorizontal = isHorizontalParent(el);
     return {
       selector: uniqueSelector(el),
       tagName,
       label,
       componentName,
       source,
+      parentHorizontal,
+      breadcrumbNodes,
       className: typeof el.className === "string" ? el.className : "",
       textContent: (directText || el.textContent || "").trim().slice(0, 160) || null,
       computedStyles: {
@@ -14115,19 +14251,112 @@ function buildBridgeScript() {
     ensureOverlays();
     selectedEl = el;
     const serialized = serializeElement(el);
+    const horizontal = Boolean(serialized?.parentHorizontal);
     selectedBadge.textContent = serialized?.label || el.tagName.toLowerCase();
+    movePrevBtn.textContent = horizontal ? "\u2190" : "\u2191";
+    movePrevBtn.title = horizontal ? "Swap Left (Alt+\u2190)" : "Move Up (Alt+\u2191)";
+    moveNextBtn.textContent = horizontal ? "\u2192" : "\u2193";
+    moveNextBtn.title = horizontal ? "Swap Right (Alt+\u2192)" : "Move Down (Alt+\u2193)";
+    parentBtn.style.display = el.parentElement && el.parentElement !== document.documentElement ? "inline-block" : "none";
+    movePrevBtn.style.display = el.previousElementSibling ? "inline-block" : "none";
+    moveNextBtn.style.display = el.nextElementSibling ? "inline-block" : "none";
     positionBox(selectedBox, el);
     window.parent.postMessage({ type: "liveui:selected", element: serialized }, "*");
   };
+
+  function navigateSelection(dir) {
+    if (!selectedEl) return;
+    let next = null;
+    if (dir === "parent") {
+      if (selectedEl.parentElement && selectedEl.parentElement !== document.documentElement && selectedEl.parentElement !== document.body) {
+        next = selectedEl.parentElement;
+      }
+    } else if (dir === "child") {
+      next = Array.from(selectedEl.children || []).find((c) => !isOverlayNode(c) && c.getBoundingClientRect().height > 0) || null;
+    } else if (dir === "prev") {
+      next = selectedEl.previousElementSibling;
+    } else if (dir === "next") {
+      next = selectedEl.nextElementSibling;
+    }
+    if (next) {
+      next.scrollIntoView({ block: "nearest", behavior: "smooth" });
+      selectElement(next);
+    }
+  }
+
+  function reorderSelected(direction) {
+    if (!selectedEl || !selectedEl.parentElement) return;
+    const parent = selectedEl.parentElement;
+    if (direction === "up" && selectedEl.previousElementSibling) {
+      parent.insertBefore(selectedEl, selectedEl.previousElementSibling);
+    } else if (direction === "down" && selectedEl.nextElementSibling) {
+      parent.insertBefore(selectedEl.nextElementSibling, selectedEl);
+    } else {
+      return;
+    }
+    positionBox(selectedBox, selectedEl);
+    const serialized = serializeElement(selectedEl);
+    window.parent.postMessage({ type: "liveui:selected", element: serialized }, "*");
+    window.parent.postMessage({ type: "liveui:reorder-request", direction, element: serialized }, "*");
+    window.parent.postMessage({ type: "liveui:layers", layers: collectLayers() }, "*");
+  }
+
+  const findDropTarget = (x, y, draggingEl) => {
+    const stack = document.elementsFromPoint(x, y).filter((el) => {
+      if (isOverlayNode(el) || el === document.documentElement || el === document.body) return false;
+      if (el === draggingEl || draggingEl.contains(el)) return false;
+      return true;
+    });
+    const sibling = stack.find((el) => el.parentElement === draggingEl.parentElement);
+    const target = sibling || stack[0];
+    if (!target || !target.parentElement) return null;
+    const r = target.getBoundingClientRect();
+    const horizontal = isHorizontalParent(target);
+    const before = horizontal ? x < r.left + r.width / 2 : y < r.top + r.height / 2;
+    return { target, before, horizontal };
+  };
+
+  document.addEventListener(
+    "mousedown",
+    (e) => {
+      if (!pickActive || e.button !== 0 || isOverlayNode(e.target)) return;
+      const target = document.elementFromPoint(e.clientX, e.clientY);
+      if (!target || isOverlayNode(target) || target === document.documentElement || target === document.body) return;
+      dragState = {
+        el: selectedEl && selectedEl.contains(target) && selectedEl !== document.body ? selectedEl : target,
+        startX: e.clientX,
+        startY: e.clientY,
+        active: false,
+        drop: null,
+      };
+    },
+    true
+  );
 
   document.addEventListener(
     "mousemove",
     (e) => {
       if (!pickActive) {
         hoverBox.style.display = "none";
+        dropLine.style.display = "none";
         return;
       }
       ensureOverlays();
+      if (dragState) {
+        const dist = Math.hypot(e.clientX - dragState.startX, e.clientY - dragState.startY);
+        if (dist > 6) {
+          dragState.active = true;
+          hoverBox.style.display = "none";
+          const drop = findDropTarget(e.clientX, e.clientY, dragState.el);
+          dragState.drop = drop;
+          if (drop) {
+            positionDropLine(drop.target, drop.before, drop.horizontal);
+          } else {
+            dropLine.style.display = "none";
+          }
+          return;
+        }
+      }
       const target = document.elementFromPoint(e.clientX, e.clientY);
       if (!target || isOverlayNode(target) || target === document.documentElement) {
         hoverBox.style.display = "none";
@@ -14140,17 +14369,81 @@ function buildBridgeScript() {
   );
 
   document.addEventListener(
-    "click",
+    "mouseup",
     (e) => {
-      if (!pickActive) return;
-      const target = document.elementFromPoint(e.clientX, e.clientY);
-      if (!target || isOverlayNode(target)) return;
-      e.preventDefault();
-      e.stopPropagation();
-      selectElement(target);
+      if (!dragState) return;
+      const state = dragState;
+      dragState = null;
+      dropLine.style.display = "none";
+      if (!state.active || !state.drop) return;
+      suppressNextClick = true;
+      const { target, before } = state.drop;
+      if (target.parentElement && state.el !== target) {
+        target.parentElement.insertBefore(state.el, before ? target : target.nextElementSibling);
+        selectElement(state.el);
+        window.parent.postMessage({ type: "liveui:layers", layers: collectLayers() }, "*");
+      }
     },
     true
   );
+
+  document.addEventListener(
+    "click",
+    (e) => {
+      if (suppressNextClick) {
+        suppressNextClick = false;
+        e.preventDefault();
+        e.stopPropagation();
+        return;
+      }
+      if (!pickActive || isOverlayNode(e.target)) return;
+      e.preventDefault();
+      e.stopPropagation();
+      const stack = document
+        .elementsFromPoint(e.clientX, e.clientY)
+        .filter((el) => !isOverlayNode(el) && el !== document.documentElement && el !== document.body);
+      if (stack.length === 0) return;
+      const sameSpot =
+        lastClickPoint &&
+        Math.hypot(e.clientX - lastClickPoint.x, e.clientY - lastClickPoint.y) <= 4 &&
+        lastStack.length > 1;
+      if (sameSpot && (e.altKey || stack[0] === selectedEl)) {
+        lastStackIndex = (lastStackIndex + 1) % lastStack.length;
+        selectElement(lastStack[lastStackIndex]);
+        return;
+      }
+      lastClickPoint = { x: e.clientX, y: e.clientY };
+      lastStack = stack;
+      lastStackIndex = e.altKey && stack.length > 1 ? 1 : 0;
+      selectElement(stack[lastStackIndex]);
+    },
+    true
+  );
+
+  window.addEventListener("keydown", (e) => {
+    if (!pickActive || !selectedEl) return;
+    const tag = document.activeElement?.tagName?.toLowerCase();
+    if (tag === "input" || tag === "textarea" || document.activeElement?.isContentEditable) return;
+    if (e.key === "Escape" || ((e.metaKey || e.ctrlKey) && e.key === "ArrowUp")) {
+      e.preventDefault();
+      navigateSelection("parent");
+    } else if ((e.metaKey || e.ctrlKey) && e.key === "ArrowDown") {
+      e.preventDefault();
+      navigateSelection("child");
+    } else if (e.altKey && (e.key === "ArrowLeft" || e.key === "ArrowUp")) {
+      e.preventDefault();
+      reorderSelected("up");
+    } else if (e.altKey && (e.key === "ArrowRight" || e.key === "ArrowDown")) {
+      e.preventDefault();
+      reorderSelected("down");
+    } else if (!e.altKey && !e.metaKey && !e.ctrlKey && e.key === "ArrowLeft") {
+      e.preventDefault();
+      navigateSelection("prev");
+    } else if (!e.altKey && !e.metaKey && !e.ctrlKey && e.key === "ArrowRight") {
+      e.preventDefault();
+      navigateSelection("next");
+    }
+  });
 
   window.addEventListener(
     "scroll",
@@ -14170,7 +14463,16 @@ function buildBridgeScript() {
     if (!msg || typeof msg !== "object") return;
     if (msg.type === "liveui:set-mode") {
       pickActive = Boolean(msg.pickActive);
-      if (!pickActive) hoverBox.style.display = "none";
+      if (!pickActive) {
+        hoverBox.style.display = "none";
+        dropLine.style.display = "none";
+      }
+    } else if (msg.type === "liveui:navigate" && msg.direction) {
+      navigateSelection(msg.direction);
+    } else if (msg.type === "liveui:hover-selector") {
+      const el = msg.selector ? document.querySelector(msg.selector) : null;
+      if (el) positionBox(hoverBox, el);
+      else hoverBox.style.display = "none";
     } else if (msg.type === "liveui:get-layers") {
       window.parent.postMessage({ type: "liveui:layers", layers: collectLayers() }, "*");
     } else if (msg.type === "liveui:select-selector" && msg.selector) {

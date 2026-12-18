@@ -1,7 +1,7 @@
 {
   "id": "sandbox.design",
   "name": "LiveUI",
-  "version": "1.2.3",
+  "version": "1.2.4",
   "description": "Figma-style visual editor for your live running websites and apps — inspect elements, adjust layout and styles, and write clean code changes.",
   "author": "T3 Sandbox",
   "category": "design",
