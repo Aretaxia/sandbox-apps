@@ -1,9 +1,9 @@
 {
   "id": "sandbox.design",
-  "name": "Design Mode",
-  "tagline": "Visual artboards, React fiber inspection, and live visual-to-code editing",
-  "description": "Visual canvas, Fabric artboards, React fiber layer inspection, and live visual-to-code editing.",
-  "version": "1.0.2",
+  "name": "LiveUI",
+  "tagline": "Figma-style visual editor for your live websites and apps",
+  "description": "Figma-style visual editor for your live running websites and apps — inspect elements, adjust layout and styles, and write clean code changes.",
+  "version": "1.1.0",
   "tier": "official",
   "featured": true,
   "author": {
@@ -33,36 +33,36 @@
     {
       "kind": "workspace-mode",
       "id": "design",
-      "label": "Design",
-      "description": "Visual artboard and live DOM/React design studio."
+      "label": "LiveUI",
+      "description": "Figma-style visual editor for live running websites and apps."
     },
     {
       "kind": "sidebar",
       "id": "design-sidebar",
-      "label": "Design Explorer"
+      "label": "LiveUI Inspector"
     },
     {
       "kind": "main-canvas",
       "id": "design",
-      "label": "Design Studio"
+      "label": "LiveUI"
     },
     {
       "kind": "home-card",
       "id": "design-launcher",
-      "label": "Design Mode",
-      "description": "Sketch interactive UI artboards, inspect layers, and test prototypes."
+      "label": "LiveUI",
+      "description": "Inspect and visually edit your live websites and apps like Figma."
     }
   ],
   "highlights": [
-    "Visual canvas with interactive Fabric artboards & Prototype canvas",
+    "Inspect live running websites & dev servers across Desktop, Tablet, and Mobile",
     "Live React fiber tree inspection & visual-to-source edits",
-    "Agent Design MCP tools enabled only while installed"
+    "Agent LiveUI MCP tools enabled only while installed"
   ],
   "homepageUrl": "https://github.com/Aretaxia/sandbox-apps/tree/main/apps/sandbox-design",
   "repositoryUrl": "https://github.com/Aretaxia/sandbox-apps",
   "source": {
     "type": "tarball",
-    "url": "https://github.com/Aretaxia/sandbox-apps/releases/download/sandbox-design@1.0.2/sandbox-design-1.0.2.tgz",
-    "integrity": "sha256-d88e06fa0b13bae9de374053b735df4d0a6c1b0a86e6ddbf1a755c1368ab0c8b"
+    "url": "https://github.com/Aretaxia/sandbox-apps/releases/download/sandbox-design%401.1.0/sandbox-design-1.1.0.tgz",
+    "integrity": "sha256-a828090168b36c7bd2d29b138eea830b069a5a1d4e1db7d0e451e2dacdef3d11"
   }
 }

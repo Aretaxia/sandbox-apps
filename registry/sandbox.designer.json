@@ -1,0 +1,58 @@
+{
+  "id": "sandbox.designer",
+  "name": "Designer",
+  "tagline": "Graphic & artboard studio for posters, social graphics, and layers",
+  "description": "Standalone graphic & artboard designer (Affinity/Photoshop alternative) for posters, social graphics, layers, and PNG export.",
+  "version": "0.1.0",
+  "tier": "official",
+  "featured": true,
+  "author": {
+    "name": "T3 Sandbox",
+    "github": "Aretaxia",
+    "url": "https://github.com/Aretaxia"
+  },
+  "icon": "palette",
+  "category": "design",
+  "badge": "Official",
+  "starterPreset": "personal",
+  "tags": ["design", "graphics", "artboards", "posters", "mcp"],
+  "surfaces": ["web", "desktop"],
+  "minSdkVersion": "0.1.0",
+  "permissions": [
+    "ui.slots",
+    "storage.local",
+    "mcp.tools",
+    "agent.context"
+  ],
+  "slots": [
+    {
+      "kind": "workspace-mode",
+      "id": "designer",
+      "label": "Designer",
+      "description": "Graphic & artboard designer for posters, social graphics, and layers."
+    },
+    {
+      "kind": "main-canvas",
+      "id": "designer",
+      "label": "Designer"
+    },
+    {
+      "kind": "home-card",
+      "id": "designer-launcher",
+      "label": "Designer",
+      "description": "Create posters, graphics, and layered artboards with PNG export."
+    }
+  ],
+  "highlights": [
+    "Multi-layer Fabric.js artboards with Social, Poster, OG & Hero presets",
+    "Shapes, typography, image placement, and 1-click PNG export",
+    "MCP tools so AI & LiveUI can create and pull graphic assets"
+  ],
+  "homepageUrl": "https://github.com/Aretaxia/sandbox-apps/tree/main/apps/designer",
+  "repositoryUrl": "https://github.com/Aretaxia/sandbox-apps",
+  "source": {
+    "type": "tarball",
+    "url": "https://github.com/Aretaxia/sandbox-apps/releases/download/designer%400.1.0/designer-0.1.0.tgz",
+    "integrity": "sha256-6da50579a089a3c0d70cbb8255d364e28bccc8cc7e4f32237cb4b53df3860021"
+  }
+}
