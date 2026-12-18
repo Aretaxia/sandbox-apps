@@ -46,7 +46,7 @@ function HistoryDrawer(props) {
               display: "flex",
               alignItems: "center",
               justifyContent: "space-between",
-              padding: "14px 16px",
+              padding: "56px 16px 14px",
               borderBottom: `1px solid ${props.borderColor}`
             },
             children: [
@@ -467,7 +467,8 @@ ${activeEntry.content}`;
     setReflectNotice("Saved & copied reflection prompt \u2014 paste in chat or ask your agent to reflect.");
     window.setTimeout(() => setReflectNotice(null), 4e3);
   };
-  const paper = FREEWRITE_PAPERS[settings.paper];
+  const paper = FREEWRITE_PAPERS[settings.paper] ?? FREEWRITE_PAPERS.warm;
+  const font = FREEWRITE_FONTS[settings.font] ?? FREEWRITE_FONTS.sans;
   const fontKeys = ["sans", "serif", "mono"];
   const paperKeys = ["warm", "light", "dark"];
   return /* @__PURE__ */ jsxs(
@@ -490,7 +491,7 @@ ${activeEntry.content}`;
             onChange: (e) => handleTextChange(e.target.value),
             placeholder: "Just start writing. No spellcheck, no formatting \u2014 let your thoughts flow...",
             style: {
-              fontFamily: FREEWRITE_FONTS[settings.font].family,
+              fontFamily: font.family,
               fontSize: `${settings.fontSize}px`,
               color: paper.text
             }
@@ -518,7 +519,7 @@ ${activeEntry.content}`;
                       updateSettings({ font: fontKeys[(idx + 1) % fontKeys.length] });
                     },
                     title: "Switch font family",
-                    children: FREEWRITE_FONTS[settings.font].label
+                    children: font.label
                   }
                 ),
                 /* @__PURE__ */ jsxs(

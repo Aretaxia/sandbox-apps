@@ -202,7 +202,8 @@ export function FreewriteCanvas(props: { readonly sdk: FreewriteSdkLike }) {
     window.setTimeout(() => setReflectNotice(null), 4000);
   };
 
-  const paper = FREEWRITE_PAPERS[settings.paper];
+  const paper = FREEWRITE_PAPERS[settings.paper] ?? FREEWRITE_PAPERS.warm;
+  const font = FREEWRITE_FONTS[settings.font] ?? FREEWRITE_FONTS.sans;
   const fontKeys: ReadonlyArray<FreewriteFontKey> = ["sans", "serif", "mono"];
   const paperKeys: ReadonlyArray<FreewritePaperKey> = ["warm", "light", "dark"];
 
@@ -225,7 +226,7 @@ export function FreewriteCanvas(props: { readonly sdk: FreewriteSdkLike }) {
             onChange={(e) => handleTextChange(e.target.value)}
             placeholder="Just start writing. No spellcheck, no formatting — let your thoughts flow..."
             style={{
-              fontFamily: FREEWRITE_FONTS[settings.font].family,
+              fontFamily: font.family,
               fontSize: `${settings.fontSize}px`,
               color: paper.text,
             }}
@@ -252,7 +253,7 @@ export function FreewriteCanvas(props: { readonly sdk: FreewriteSdkLike }) {
             }}
             title="Switch font family"
           >
-            {FREEWRITE_FONTS[settings.font].label}
+            {font.label}
           </button>
           <button
             type="button"

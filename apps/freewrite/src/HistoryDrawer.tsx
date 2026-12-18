@@ -44,7 +44,7 @@ export function HistoryDrawer(props: {
           display: "flex",
           alignItems: "center",
           justifyContent: "space-between",
-          padding: "14px 16px",
+          padding: "56px 16px 14px",
           borderBottom: `1px solid ${props.borderColor}`,
         }}
       >
