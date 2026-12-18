@@ -304,10 +304,16 @@ export function FreewriteCanvas(props: { readonly sdk: FreewriteSdkLike }) {
           <button
             type="button"
             className="fw-btn"
-            style={{ color: paper.muted }}
+            style={{
+              color: paper.text,
+              borderColor: paper.border,
+              backgroundColor: paper.surface,
+              fontWeight: 500,
+            }}
             onClick={handleNewEntry}
+            title="Start a new blank writing page"
           >
-            New Page
+            + New Write
           </button>
           <button
             type="button"
@@ -330,6 +336,7 @@ export function FreewriteCanvas(props: { readonly sdk: FreewriteSdkLike }) {
         textColor={paper.text}
         mutedColor={paper.muted}
         onClose={() => setHistoryOpen(false)}
+        onNew={handleNewEntry}
         onSelect={(entry) => {
           setActiveEntry(entry);
           setHistoryOpen(false);

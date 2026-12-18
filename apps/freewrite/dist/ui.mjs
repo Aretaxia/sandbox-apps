@@ -55,16 +55,33 @@ function HistoryDrawer(props) {
                 props.entries.length,
                 ")"
               ] }),
-              /* @__PURE__ */ jsx(
-                "button",
-                {
-                  type: "button",
-                  className: "fw-btn",
-                  style: { color: props.mutedColor },
-                  onClick: props.onClose,
-                  children: "Close"
-                }
-              )
+              /* @__PURE__ */ jsxs("div", { style: { display: "flex", alignItems: "center", gap: 6 }, children: [
+                /* @__PURE__ */ jsx(
+                  "button",
+                  {
+                    type: "button",
+                    className: "fw-btn",
+                    style: {
+                      color: props.textColor,
+                      borderColor: props.borderColor,
+                      backgroundColor: props.surfaceColor,
+                      fontWeight: 500
+                    },
+                    onClick: props.onNew,
+                    children: "+ New"
+                  }
+                ),
+                /* @__PURE__ */ jsx(
+                  "button",
+                  {
+                    type: "button",
+                    className: "fw-btn",
+                    style: { color: props.mutedColor },
+                    onClick: props.onClose,
+                    children: "Close"
+                  }
+                )
+              ] })
             ]
           }
         ),
@@ -565,9 +582,15 @@ ${activeEntry.content}`;
                   {
                     type: "button",
                     className: "fw-btn",
-                    style: { color: paper.muted },
+                    style: {
+                      color: paper.text,
+                      borderColor: paper.border,
+                      backgroundColor: paper.surface,
+                      fontWeight: 500
+                    },
                     onClick: handleNewEntry,
-                    children: "New Page"
+                    title: "Start a new blank writing page",
+                    children: "+ New Write"
                   }
                 ),
                 /* @__PURE__ */ jsxs(
@@ -600,6 +623,7 @@ ${activeEntry.content}`;
             textColor: paper.text,
             mutedColor: paper.muted,
             onClose: () => setHistoryOpen(false),
+            onNew: handleNewEntry,
             onSelect: (entry) => {
               setActiveEntry(entry);
               setHistoryOpen(false);

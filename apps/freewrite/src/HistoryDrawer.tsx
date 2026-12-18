@@ -23,6 +23,7 @@ export function HistoryDrawer(props: {
   readonly textColor: string;
   readonly mutedColor: string;
   readonly onClose: () => void;
+  readonly onNew: () => void;
   readonly onSelect: (entry: FreewriteEntry) => void;
   readonly onDelete: (id: string) => void;
   readonly onExportMarkdown: (entry: FreewriteEntry) => void;
@@ -48,14 +49,29 @@ export function HistoryDrawer(props: {
         }}
       >
         <span style={{ fontSize: 13, fontWeight: 600 }}>Writing History ({props.entries.length})</span>
-        <button
-          type="button"
-          className="fw-btn"
-          style={{ color: props.mutedColor }}
-          onClick={props.onClose}
-        >
-          Close
-        </button>
+        <div style={{ display: "flex", alignItems: "center", gap: 6 }}>
+          <button
+            type="button"
+            className="fw-btn"
+            style={{
+              color: props.textColor,
+              borderColor: props.borderColor,
+              backgroundColor: props.surfaceColor,
+              fontWeight: 500,
+            }}
+            onClick={props.onNew}
+          >
+            + New
+          </button>
+          <button
+            type="button"
+            className="fw-btn"
+            style={{ color: props.mutedColor }}
+            onClick={props.onClose}
+          >
+            Close
+          </button>
+        </div>
       </div>
       <div style={{ flex: 1, overflowY: "auto", padding: 10, display: "flex", flexDirection: "column", gap: 6 }}>
         {props.entries.length === 0 ? (
