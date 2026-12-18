@@ -10,6 +10,7 @@ import type {
   ServerExtensionSdk,
 } from "../../../../apps/server/src/extensions/ExtensionServerHost.ts";
 import { PlatformLayer } from "./hostShim.ts";
+import { LivePreviewProxy } from "./livePreviewProxy.ts";
 import { applySandboxDesignEdit } from "./sandboxDesignApply.ts";
 import { executeDecomposeArtboard } from "./sandboxDesignDecompose.ts";
 import * as SandboxDesignService from "./SandboxDesignService.ts";
@@ -229,6 +230,8 @@ export function activate(sdk: ServerExtensionSdk) {
   ) => runtime.runPromise(eff as Effect.Effect<A, E, SandboxDesignService.SandboxDesignService>);
 
   const disposers: Array<() => void> = [];
+  const previewProxy = new LivePreviewProxy();
+  disposers.push(() => previewProxy.close());
 
   disposers.push(
     sdk.http.route("GET", "/state", {
@@ -541,12 +544,26 @@ export function activate(sdk: ServerExtensionSdk) {
   );
 
   disposers.push(
+    sdk.http.route("POST", "/preview/proxy", {
+      auth: "operate",
+      handler: async (req: ExtensionHttpRequest) => {
+        const body = parseJsonBody<{ url?: string }>(req.bodyText);
+        if (!body.url) {
+          return jsonResponse({ ok: false, proxyUrl: null }, 400);
+        }
+        const proxyUrl = await previewProxy.ensureProxyFor(body.url);
+        return jsonResponse({ ok: true, proxyUrl });
+      },
+    }),
+  );
+
+  disposers.push(
     sdk.http.route("GET", "/preview/status", {
       auth: "read",
       handler: async (req: ExtensionHttpRequest) => {
         const workspaceRoot = req.query.workspaceRoot ?? "";
         if (!workspaceRoot) {
-          return jsonResponse({ ok: false, status: "idle", url: null });
+          return jsonResponse({ ok: false, status: "idle", url: null, proxyUrl: null });
         }
         const snapshot = await runDesign(
           Effect.gen(function* () {
@@ -554,7 +571,8 @@ export function activate(sdk: ServerExtensionSdk) {
             return yield* svc.getPreviewServer(workspaceRoot);
           }),
         );
-        return jsonResponse({ ok: true, ...snapshot });
+        const proxyUrl = snapshot.url ? await previewProxy.ensureProxyFor(snapshot.url) : null;
+        return jsonResponse({ ok: true, ...snapshot, proxyUrl });
       },
     }),
   );
@@ -576,7 +594,8 @@ export function activate(sdk: ServerExtensionSdk) {
             });
           }),
         );
-        return jsonResponse({ ok: true, ...snapshot });
+        const proxyUrl = snapshot.url ? await previewProxy.ensureProxyFor(snapshot.url) : null;
+        return jsonResponse({ ok: true, ...snapshot, proxyUrl });
       },
     }),
   );
@@ -598,7 +617,8 @@ export function activate(sdk: ServerExtensionSdk) {
             });
           }),
         );
-        return jsonResponse({ ok: true, ...snapshot });
+        const proxyUrl = snapshot.url ? await previewProxy.ensureProxyFor(snapshot.url) : null;
+        return jsonResponse({ ok: true, ...snapshot, proxyUrl });
       },
     }),
   );

@@ -59,7 +59,7 @@ var n = (...e) => t().createContext(...e), r = (...e) => t().useCallback(...e), 
 })), u = (...e) => e.filter((e, t, n) => !!e && e.trim() !== "" && n.indexOf(e) === t).join(" ").trim(), d = (e) => e.replace(/([a-z0-9])([A-Z])/g, "$1-$2").toLowerCase(), f = (e) => e.replace(/^([A-Z])|[\s-_]+(\w)/g, (e, t, n) => n ? n.toUpperCase() : t.toLowerCase()), p = (e) => {
 	let t = f(e);
 	return t.charAt(0).toUpperCase() + t.slice(1);
-}, m = {
+}, ee = {
 	xmlns: "http://www.w3.org/2000/svg",
 	width: 24,
 	height: 24,
@@ -69,18 +69,18 @@ var n = (...e) => t().createContext(...e), r = (...e) => t().useCallback(...e), 
 	strokeWidth: 2,
 	strokeLinecap: "round",
 	strokeLinejoin: "round"
-}, ee = (e) => {
+}, m = (e) => {
 	for (let t in e) if (t.startsWith("aria-") || t === "role" || t === "title") return !0;
 	return !1;
 }, h = l(), g = (0, h.forwardRef)(({ color: e = "currentColor", size: t = 24, strokeWidth: n = 2, absoluteStrokeWidth: r, className: i = "", children: a, iconNode: o, ...s }, c) => (0, h.createElement)("svg", {
 	ref: c,
-	...m,
+	...ee,
 	width: t,
 	height: t,
 	stroke: e,
 	strokeWidth: r ? Number(n) * 24 / Number(t) : n,
 	className: u("lucide", i),
-	...!a && !ee(s) && { "aria-hidden": "true" },
+	...!a && !m(s) && { "aria-hidden": "true" },
 	...s
 }, [...o.map(([e, t]) => (0, h.createElement)(e, t)), ...Array.isArray(a) ? a : [a]])), _ = (e, t) => {
 	let n = (0, h.forwardRef)(({ className: n, ...r }, i) => (0, h.createElement)(g, {
@@ -142,38 +142,38 @@ var n = (...e) => t().createContext(...e), r = (...e) => t().useCallback(...e), 
 	}]
 ]), y = /* @__PURE__ */ function(e) {
 	return e.Normal = "normal", e.Coarse = "coarse", e.Fine = "fine", e;
-}({}), b = /* @__PURE__ */ function(e) {
+}({}), ne = /* @__PURE__ */ function(e) {
 	return e[e.Up = 1] = "Up", e[e.Down = -1] = "Down", e;
-}({}), ne = {
+}({}), re = {
 	[y.Normal]: 1,
 	[y.Coarse]: 10,
 	[y.Fine]: .1
-}, re = (e) => Math.max(0, -Math.floor(Math.log10(e)));
-function x(e, t, n) {
-	let r = 10 ** re(n);
+}, ie = (e) => Math.max(0, -Math.floor(Math.log10(e)));
+function ae(e, t, n) {
+	let r = 10 ** ie(n);
 	return Math.min(t.max, Math.max(t.min, Math.round(e * r) / r));
 }
-function ie(e) {
+function oe(e) {
 	return e.shiftKey ? y.Coarse : e.altKey ? y.Fine : y.Normal;
 }
-function S(e, t, n, r) {
-	let i = n.step * ne[r];
-	return x(e + t * i, n, i);
+function b(e, t, n, r) {
+	let i = n.step * re[r];
+	return ae(e + t * i, n, i);
 }
-function ae(e, t, n, r) {
-	let i = r.step * ne[n];
-	return x(e + t * i, r, i);
+function se(e, t, n, r) {
+	let i = r.step * re[n];
+	return ae(e + t * i, r, i);
 }
-var oe = /* @__PURE__ */ function(e) {
+var ce = /* @__PURE__ */ function(e) {
 	return e.Step = "step", e.Precise = "precise", e;
 }({});
-oe.Step, oe.Precise;
-var C = /* @__PURE__ */ function(e) {
+ce.Step, ce.Precise;
+var x = /* @__PURE__ */ function(e) {
 	return e.Click = "click", e.Scrub = "scrub", e;
-}({}), se = 3, ce = (e) => Math.abs(e) > se ? C.Scrub : C.Click, le = (e) => ({
+}({}), le = 3, ue = (e) => Math.abs(e) > le ? x.Scrub : x.Click, de = (e) => ({
 	make: (t) => `${e}-[${t}]`,
 	owns: (t) => t.replace(/^-/, "").startsWith(`${e}-`)
-}), ue = [
+}), fe = [
 	0,
 	.5,
 	1,
@@ -208,28 +208,28 @@ var C = /* @__PURE__ */ function(e) {
 	72,
 	80,
 	96
-], de = 4, fe = 16, pe = /^(-?[\d.]+)(px|rem|%)?$/, me = {
+], S = 4, pe = 16, me = /^(-?[\d.]+)(px|rem|%)?$/, he = {
 	"50%": "1/2",
 	"100%": "full",
 	"25%": "1/4",
 	"75%": "3/4"
 };
-function he(e, t) {
+function ge(e, t) {
 	let n = t.startsWith("-") ? `-${e}-[${t.slice(1)}]` : `${e}-[${t}]`;
 	if (t === "auto") return `${e}-auto`;
-	let r = pe.exec(t);
+	let r = me.exec(t);
 	if (!r) return n;
 	let i = r[1] ?? "", a = i.startsWith("-"), o = a ? "-" : "", s = Math.abs(Number(i));
 	if (r[2] === "%") {
-		let t = me[`${s}%`];
+		let t = he[`${s}%`];
 		return t && (!a || t !== "full") ? `${o}${e}-${t}` : n;
 	}
-	let c = r[2] === "rem" ? s * fe : s;
+	let c = r[2] === "rem" ? s * pe : s;
 	if (c === 1) return `${o}${e}-px`;
-	let l = c / de;
-	return ue.includes(l) && !(a && l === 0) ? `${o}${e}-${l}` : n;
+	let l = c / S;
+	return fe.includes(l) && !(a && l === 0) ? `${o}${e}-${l}` : n;
 }
-var ge = {
+var _e = {
 	...Object.fromEntries(Object.entries({
 		20: "xs",
 		24: "sm",
@@ -242,83 +242,83 @@ var ge = {
 		64: "5xl",
 		72: "6xl",
 		80: "7xl"
-	}).map(([e, t]) => [`${Number(e) * fe}px`, t])),
+	}).map(([e, t]) => [`${Number(e) * pe}px`, t])),
 	"65ch": "prose",
 	"640px": "screen-sm",
 	"1536px": "screen-2xl"
-}, w = {
+}, C = {
 	"100%": "full",
 	"fit-content": "fit",
 	"min-content": "min",
 	"max-content": "max"
-}, _e = { none: "none" }, T = {
+}, ve = { none: "none" }, w = {
 	"100vh": "screen",
 	"100dvh": "dvh",
 	"100svh": "svh",
 	"100lvh": "lvh"
-}, ve = Object.fromEntries([...ue.filter((e) => e > 0 && e !== .5).map((e) => [`${e * de}px`, String(e)]), ["1px", "px"]]), E = { "0px": "0" }, ye = {
+}, ye = Object.fromEntries([...fe.filter((e) => e > 0 && e !== .5).map((e) => [`${e * S}px`, String(e)]), ["1px", "px"]]), T = { "0px": "0" }, be = {
 	w: {
-		...w,
+		...C,
 		auto: "auto",
 		"100vw": "screen",
-		...E
+		...T
 	},
 	h: {
-		...w,
+		...C,
 		auto: "auto",
-		...T,
-		...E
+		...w,
+		...T
 	},
 	"min-w": {
-		...w,
-		...E
+		...C,
+		...T
 	},
 	"max-w": {
-		...w,
+		...C,
+		...ve,
 		..._e,
-		...ge,
-		...E
+		...T
 	},
 	"min-h": {
+		...C,
 		...w,
-		...T,
-		...E
+		...T
 	},
 	"max-h": {
-		...w,
-		..._e,
-		...T,
+		...C,
 		...ve,
-		...E
+		...w,
+		...ye,
+		...T
 	}
-}, be = /^(-?[\d.]+)(px|rem)?$/;
-function xe(e) {
-	let t = be.exec(e);
-	return t ? `${Number(t[1]) * (t[2] === "rem" ? fe : 1)}px` : e;
+}, xe = /^(-?[\d.]+)(px|rem)?$/;
+function Se(e) {
+	let t = xe.exec(e);
+	return t ? `${Number(t[1]) * (t[2] === "rem" ? pe : 1)}px` : e;
 }
-var D = (e) => ({
+var E = (e) => ({
 	make: (t) => {
-		let n = ye[e]?.[xe(t)];
+		let n = be[e]?.[Se(t)];
 		return n ? `${e}-${n}` : `${e}-[${t}]`;
 	},
-	owns: le(e).owns
-}), Se = (e) => ({
-	make: (t) => he(e, t),
-	owns: le(e).owns
-}), Ce = [
+	owns: de(e).owns
+}), Ce = (e) => ({
+	make: (t) => ge(e, t),
+	owns: de(e).owns
+}), we = [
 	"static",
 	"relative",
 	"absolute",
 	"fixed",
 	"sticky"
-], we = /^repeat\(\s*(\d+)\s*,\s*minmax\(\s*0\s*,\s*1fr\s*\)\s*\)$/;
-function Te(e) {
-	let t = le(e);
+], Te = /^repeat\(\s*(\d+)\s*,\s*minmax\(\s*0\s*,\s*1fr\s*\)\s*\)$/;
+function Ee(e) {
+	let t = de(e);
 	return {
 		make: (n) => {
 			let r = n.replace(/_/g, " ").trim();
 			if (r === "none") return `${e}-none`;
-			let i = we.exec(r);
+			let i = Te.exec(r);
 			if (i) {
 				let t = Number(i[1]);
 				if (Number.isInteger(t) && t >= 1 && t <= 12) return `${e}-${t}`;
@@ -328,25 +328,25 @@ function Te(e) {
 		owns: t.owns
 	};
 }
-[...Ce], D("w"), D("h"), D("min-w"), D("max-w"), D("min-h"), D("max-h"), Se("top"), Se("right"), Se("bottom"), Se("left"), le("z").owns, Te("grid-cols"), Te("grid-rows");
+[...we], E("w"), E("h"), E("min-w"), E("max-w"), E("min-h"), E("max-h"), Ce("top"), Ce("right"), Ce("bottom"), Ce("left"), de("z").owns, Ee("grid-cols"), Ee("grid-rows");
 // src/core/live-edit/live-fields.ts
-var O = /* @__PURE__ */ function(e) {
+var D = /* @__PURE__ */ function(e) {
 	return e.Text = "text", e.Color = "color", e.Fill = "fill", e.FontSize = "fontSize", e.FontWeight = "fontWeight", e.Padding = "padding", e.Margin = "margin", e.Gap = "gap", e.Radius = "radius", e.Class = "class", e;
-}({}), k = /* @__PURE__ */ function(e) {
+}({}), O = /* @__PURE__ */ function(e) {
 	return e.All = "", e.X = "x", e.Y = "y", e.Top = "t", e.Right = "r", e.Bottom = "b", e.Left = "l", e;
 }({});
-k.All, k.X, k.Y, k.Top, k.Right, k.Bottom, k.Left, O.Color, O.Fill, O.FontSize, O.FontWeight, O.Padding, O.Margin, O.Gap, O.Radius;
-var A = /* @__PURE__ */ function(e) {
+O.All, O.X, O.Y, O.Top, O.Right, O.Bottom, O.Left, D.Color, D.Fill, D.FontSize, D.FontWeight, D.Padding, D.Margin, D.Gap, D.Radius;
+var k = /* @__PURE__ */ function(e) {
 	return e.Opacity = "opacity", e.Rotate = "rotate", e.TranslateX = "translate-x", e.TranslateY = "translate-y", e.Width = "width", e.Height = "height", e.Scale = "scale", e.FlipX = "flip-x", e.FlipY = "flip-y", e.Hidden = "hidden", e.Blend = "blend", e.FontFamily = "font-family", e.Tracking = "tracking", e.Leading = "leading", e.TextAlign = "text-align", e.Case = "case", e.Italic = "italic", e.Decoration = "decoration", e.Clamp = "clamp", e.Direction = "direction", e.Items = "items", e.Justify = "justify", e.Wrap = "wrap", e.Shadow = "shadow", e.Filter = "filter", e.Backdrop = "backdrop", e.Border = "border", e.Display = "display", e;
 }({});
-A.Opacity, A.Rotate, A.TranslateX, A.TranslateY, A.Width, A.Height, A.Scale, A.FlipX, A.FlipY, A.Hidden, A.Blend, A.FontFamily, A.Tracking, A.Leading, A.TextAlign, A.Case, A.Italic, A.Decoration, A.Clamp, A.Direction, A.Items, A.Justify, A.Wrap, A.Shadow, A.Filter, A.Backdrop, A.Display, A.Border;
+k.Opacity, k.Rotate, k.TranslateX, k.TranslateY, k.Width, k.Height, k.Scale, k.FlipX, k.FlipY, k.Hidden, k.Blend, k.FontFamily, k.Tracking, k.Leading, k.TextAlign, k.Case, k.Italic, k.Decoration, k.Clamp, k.Direction, k.Items, k.Justify, k.Wrap, k.Shadow, k.Filter, k.Backdrop, k.Display, k.Border;
 // src/core/react/designWorkspaceStore.ts
-var Ee = {
+var De = {
 	status: "idle",
 	promptLabel: null,
 	baselineDiff: ""
 };
-function De() {
+function Oe() {
 	return {
 		interactionMode: "design",
 		dragMode: "blocks",
@@ -361,44 +361,44 @@ function De() {
 		artboards: [],
 		activeArtboard: null,
 		agentWorking: !1,
-		aiReview: Ee,
+		aiReview: De,
 		undoStack: [],
 		redoStack: []
 	};
 }
-var Oe = {
+var ke = {
 	mode: "code",
-	...De()
-}, ke = 30, Ae = "sandbox.design.diagnostics.v1";
-function je() {
+	...Oe()
+}, Ae = 30, je = "sandbox.design.diagnostics.v1";
+function Me() {
 	if (typeof window > "u") return [];
 	try {
-		let e = window.sessionStorage.getItem(Ae);
+		let e = window.sessionStorage.getItem(je);
 		if (!e) return [];
 		let t = JSON.parse(e);
-		return Array.isArray(t) ? t.filter((e) => !!(e && typeof e == "object")).slice(0, ke) : [];
+		return Array.isArray(t) ? t.filter((e) => !!(e && typeof e == "object")).slice(0, Ae) : [];
 	} catch {
 		return [];
 	}
 }
-function Me(e) {
+function Ne(e) {
 	if (typeof window < "u") try {
-		e.length === 0 ? window.sessionStorage.removeItem(Ae) : window.sessionStorage.setItem(Ae, JSON.stringify(e));
+		e.length === 0 ? window.sessionStorage.removeItem(je) : window.sessionStorage.setItem(je, JSON.stringify(e));
 	} catch {}
 }
-var Ne = je(), Pe = /* @__PURE__ */ new Set();
-function Fe() {
-	if (Ne.length !== 0) {
-		Ne = [], Me(Ne);
-		for (let e of Pe) e();
+var Pe = Me(), Fe = /* @__PURE__ */ new Set();
+function Ie() {
+	if (Pe.length !== 0) {
+		Pe = [], Ne(Pe);
+		for (let e of Fe) e();
 	}
 }
-function Ie() {
-	return s((e) => (Pe.add(e), () => {
-		Pe.delete(e);
-	}), () => Ne, () => Ne);
+function Le() {
+	return s((e) => (Fe.add(e), () => {
+		Fe.delete(e);
+	}), () => Pe, () => Pe);
 }
-function Le(e) {
+function Re(e) {
 	let t = (e) => {
 		switch (e) {
 			case "failed": return "Failed";
@@ -426,38 +426,38 @@ function Le(e) {
 		n.push(`${r + 1}. **[${t(e.status)}] ${e.action}**${s}`, `   - **Target:** ${a}`, `   - **File:** ${o}`, `   - **Reason:** ${e.reason}`);
 	}), n.join("\n");
 }
-var Re = /* @__PURE__ */ new Set();
-function ze(e) {
-	for (let t of Re) t(e);
-}
+var ze = /* @__PURE__ */ new Set();
 function Be(e) {
-	return Re.add(e), () => {
-		Re.delete(e);
+	for (let t of ze) t(e);
+}
+function Ve(e) {
+	return ze.add(e), () => {
+		ze.delete(e);
 	};
 }
-function Ve() {
-	return Oe;
+function He() {
+	return ke;
 }
-var j = "__default__", He = /* @__PURE__ */ new Map(), Ue = [], We = /* @__PURE__ */ new Set();
-function Ge() {
-	for (let e of We) e();
+var A = "__default__", Ue = /* @__PURE__ */ new Map(), We = [], Ge = /* @__PURE__ */ new Set();
+function Ke() {
+	for (let e of Ge) e();
 }
-function Ke(e) {
-	return We.add(e), () => {
-		We.delete(e);
+function qe(e) {
+	return Ge.add(e), () => {
+		Ge.delete(e);
 	};
-}
-function qe() {
-	return Ue;
 }
 function Je() {
-	return s(Ke, qe, qe);
+	return We;
 }
 function Ye() {
-	Ue = [], He.set(j, Ue), Ge();
+	return s(qe, Je, Je);
+}
+function Xe() {
+	We = [], Ue.set(A, We), Ke();
 }
 // \0sandbox-host-external:react/jsx-runtime
-var M = () => globalThis.__SANDBOX_EXTENSION_RUNTIME__.jsxRuntime, Xe = M().Fragment, N = (...e) => M().jsx(...e), P = (...e) => M().jsxs(...e), Ze = [
+var j = () => globalThis.__SANDBOX_EXTENSION_RUNTIME__.jsxRuntime, Ze = j().Fragment, M = (...e) => j().jsx(...e), N = (...e) => j().jsxs(...e), Qe = [
 	{
 		value: "",
 		label: "Default"
@@ -494,7 +494,7 @@ var M = () => globalThis.__SANDBOX_EXTENSION_RUNTIME__.jsxRuntime, Xe = M().Frag
 		value: "'JetBrains Mono', monospace",
 		label: "JetBrains Mono"
 	}
-], Qe = [
+], $e = [
 	{
 		value: "300",
 		label: "Light"
@@ -519,13 +519,13 @@ var M = () => globalThis.__SANDBOX_EXTENSION_RUNTIME__.jsxRuntime, Xe = M().Frag
 		value: "800",
 		label: "Extra"
 	}
-], $e = [
+], et = [
 	"1",
 	"1.2",
 	"1.4",
 	"1.5",
 	"1.75"
-], et = [
+], tt = [
 	{
 		value: "-0.02em",
 		label: "Tight"
@@ -542,12 +542,12 @@ var M = () => globalThis.__SANDBOX_EXTENSION_RUNTIME__.jsxRuntime, Xe = M().Frag
 		value: "0.06em",
 		label: "Wider"
 	}
-], tt = {
+], nt = {
 	none: "none",
 	sm: "0 1px 2px rgba(0, 0, 0, 0.08)",
 	md: "0 4px 12px rgba(0, 0, 0, 0.14)",
 	lg: "0 12px 28px rgba(0, 0, 0, 0.22)"
-}, nt = {
+}, P = {
 	min: 0,
 	max: 2e3,
 	step: 1
@@ -640,7 +640,7 @@ function xt(e) {
 	let t = Number.parseFloat(e);
 	if (!Number.isFinite(t)) return "1.5";
 	let n = "1.5", r = 1e400;
-	for (let e of $e) {
+	for (let e of et) {
 		let i = Math.abs(Number(e) - t);
 		i < r && (r = i, n = e);
 	}
@@ -651,7 +651,7 @@ function St(e) {
 	let t = Number.parseFloat(e);
 	if (!Number.isFinite(t)) return "0em";
 	let n = "0em", r = 1e400;
-	for (let e of et) {
+	for (let e of tt) {
 		let i = Math.abs(Number.parseFloat(e.value) - t);
 		i < r && (r = i, n = e.value);
 	}
@@ -715,12 +715,12 @@ function B(e = !1, t = "") {
 	return `cursor-pointer rounded-md transition-colors ${e ? "bg-accent text-foreground" : "text-muted-foreground hover:bg-accent/50 hover:text-foreground"} ${t}`.trim();
 }
 function V({ open: e }) {
-	return /* @__PURE__ */ N("svg", {
+	return /* @__PURE__ */ M("svg", {
 		viewBox: "0 0 12 12",
 		fill: "none",
 		"aria-hidden": "true",
 		className: `size-3 shrink-0 text-muted-foreground/70 transition-transform ${e ? "rotate-90" : ""}`,
-		children: /* @__PURE__ */ N("path", {
+		children: /* @__PURE__ */ M("path", {
 			d: "M4.5 2.75L7.75 6L4.5 9.25",
 			stroke: "currentColor",
 			strokeWidth: "1.25",
@@ -735,10 +735,10 @@ function H({ axis: e, ariaLabel: t, value: n, unit: r = "px", range: i, keywords
 		let t = kt(e, r);
 		t !== n && s(t);
 	};
-	return /* @__PURE__ */ P("div", {
+	return /* @__PURE__ */ N("div", {
 		className: `flex h-7 items-center rounded-md border bg-muted/35 transition-colors ${u ? "border-ring/70 bg-muted/50" : "border-transparent hover:border-border/60 focus-within:border-ring/70"}`,
 		children: [
-			/* @__PURE__ */ N("span", {
+			/* @__PURE__ */ M("span", {
 				onPointerDown: (e) => {
 					if (e.button !== 0) return;
 					e.preventDefault();
@@ -746,7 +746,7 @@ function H({ axis: e, ariaLabel: t, value: n, unit: r = "px", range: i, keywords
 					t.setPointerCapture(e.pointerId);
 					let a = e.clientX, o = I(n) ?? 0, c = o, u = !1, f = (e) => {
 						let t = e.clientX - a;
-						(u || ce(t) === C.Scrub) && (u = !0, d(!0), c = S(o, t, i, ie(e)), l(`${Math.round(c)}${r}`));
+						(u || ue(t) === x.Scrub) && (u = !0, d(!0), c = b(o, t, i, oe(e)), l(`${Math.round(c)}${r}`));
 					}, p = () => {
 						if (t.removeEventListener("pointermove", f), t.removeEventListener("pointerup", p), t.removeEventListener("pointercancel", p), d(!1), u) {
 							let e = `${Math.round(c)}${r}`;
@@ -758,7 +758,7 @@ function H({ axis: e, ariaLabel: t, value: n, unit: r = "px", range: i, keywords
 				className: "flex h-full shrink-0 cursor-ew-resize select-none items-center pl-2 pr-1 font-mono text-3xs text-muted-foreground/80 transition-colors hover:text-foreground",
 				children: e
 			}),
-			/* @__PURE__ */ N("input", {
+			/* @__PURE__ */ M("input", {
 				type: "text",
 				"aria-label": t,
 				value: f,
@@ -769,24 +769,24 @@ function H({ axis: e, ariaLabel: t, value: n, unit: r = "px", range: i, keywords
 					else if (e.key === "Escape") l(null), e.currentTarget.blur();
 					else if (e.key === "ArrowUp" || e.key === "ArrowDown") {
 						e.preventDefault();
-						let t = ae(I(f) ?? 0, e.key === "ArrowUp" ? b.Up : b.Down, ie(e), i), n = `${Math.round(t)}${r}`;
+						let t = se(I(f) ?? 0, e.key === "ArrowUp" ? ne.Up : ne.Down, oe(e), i), n = `${Math.round(t)}${r}`;
 						l(null), s(n);
 					}
 				},
 				className: "h-full min-w-0 flex-1 bg-transparent px-1 font-mono text-2xs text-foreground outline-none"
 			}),
-			a && a.length > 0 ? /* @__PURE__ */ P("select", {
+			a && a.length > 0 ? /* @__PURE__ */ N("select", {
 				"aria-label": `${t} preset`,
 				value: a.includes(n) ? n : "",
 				onChange: (e) => {
 					e.target.value && (l(null), s(e.target.value));
 				},
 				className: "h-full w-4 shrink-0 cursor-pointer bg-transparent pr-1 text-3xs text-muted-foreground/70 outline-none hover:text-foreground",
-				children: [/* @__PURE__ */ N("option", {
+				children: [/* @__PURE__ */ M("option", {
 					value: "",
 					disabled: !0,
 					children: "▾"
-				}), a.map((e) => /* @__PURE__ */ N("option", {
+				}), a.map((e) => /* @__PURE__ */ M("option", {
 					value: e,
 					children: e
 				}, e))]
@@ -794,46 +794,46 @@ function H({ axis: e, ariaLabel: t, value: n, unit: r = "px", range: i, keywords
 		]
 	});
 }
-function Pt({ title: e, defaultOpen: t = !0, autoOpen: n, active: r = !1, rightSlot: i, children: a }) {
+function U({ title: e, defaultOpen: t = !0, autoOpen: n, active: r = !1, rightSlot: i, children: a }) {
 	let [s, c] = o(t), [l, u] = o(n);
-	return n !== l && (u(n), n && c(!0)), /* @__PURE__ */ P("section", {
+	return n !== l && (u(n), n && c(!0)), /* @__PURE__ */ N("section", {
 		className: "flex flex-col border-b border-border/50",
-		children: [/* @__PURE__ */ P("div", {
+		children: [/* @__PURE__ */ N("div", {
 			className: "flex items-center justify-between gap-2 px-3 py-2",
-			children: [/* @__PURE__ */ P("button", {
+			children: [/* @__PURE__ */ N("button", {
 				type: "button",
 				"aria-expanded": s,
 				onClick: () => c((e) => !e),
 				className: "inline-flex min-w-0 flex-1 cursor-pointer items-center gap-1.5 text-left text-2xs font-medium text-muted-foreground transition-colors hover:text-foreground",
 				children: [
-					/* @__PURE__ */ N(V, { open: s }),
-					/* @__PURE__ */ N("span", {
+					/* @__PURE__ */ M(V, { open: s }),
+					/* @__PURE__ */ M("span", {
 						className: "truncate",
 						children: e
 					}),
-					r ? /* @__PURE__ */ N("span", { className: "size-1.5 shrink-0 rounded-full bg-primary" }) : null
+					r ? /* @__PURE__ */ M("span", { className: "size-1.5 shrink-0 rounded-full bg-primary" }) : null
 				]
 			}), i]
-		}), s ? /* @__PURE__ */ N("div", {
+		}), s ? /* @__PURE__ */ M("div", {
 			className: "flex flex-col gap-2 px-3 pb-3",
 			children: a
 		}) : null]
 	});
 }
-function Ft({ selectedKey: e, selectedSource: t, selectedLabel: n, selectedDisplayName: r, selectedComponentName: s, selectedText: c, selectedStyles: l, selectedTagName: u, selectedClassName: d, selectedLocked: f = !1, selectedHidden: p = !1, selectedImageSrc: m, selectedIsMultiSelect: ee = !1, selectedIsGroup: h = !1, isArtboard: g = !1, artboardDimensions: _ = null, pickActive: v, activeWorkspaceRoot: te, saveError: y, onDismissSaveError: b, gitDiffSummary: ne, onRefreshDiff: re, onPickElement: x, onApplyCss: ie, onApplyStyle: S, onApplyText: ae, onRemoveClass: oe, onSelectParent: C, onReorderSibling: se, onAlign: ce, onGroupSelected: le, onUngroupSelected: ue, onLayerAction: de, onReplaceImage: fe, onConvertToEditableLayers: pe }) {
-	let me = a(null), [he, ge] = o(!!l?.flipX), [w, _e] = o(!!l?.flipY), [T, ve] = o(!!m || u?.toLowerCase() === "img"), [E, ye] = o(l?.filterBrightness ?? 0), [be, xe] = o(l?.filterContrast ?? 0), [D, Se] = o(l?.filterSaturation ?? 0), [Ce, we] = o(l?.filterBlur ?? 0), [Te, k] = o(l?.borderStyle === "dashed" ? "dashed" : l?.borderStyle === "dotted" ? "dotted" : "solid"), [A, Ee] = o(l?.mixBlendMode === "multiply" || l?.mixBlendMode === "screen" || l?.mixBlendMode === "overlay" ? l.mixBlendMode : "normal"), [De, Oe] = o(!0), [ke, Ae] = o("properties"), [je, Me] = o(!1), [Ne, Pe] = o(!1), [Re, ze] = o(!1), j = Ie();
-	i(() => Be((e) => {
-		Ae(e);
+function Pt({ selectedKey: e, selectedSource: t, selectedLabel: n, selectedDisplayName: r, selectedComponentName: s, selectedText: c, selectedStyles: l, selectedTagName: u, selectedClassName: d, selectedLocked: f = !1, selectedHidden: p = !1, selectedImageSrc: ee, selectedIsMultiSelect: m = !1, selectedIsGroup: h = !1, isArtboard: g = !1, artboardDimensions: _ = null, pickActive: v, activeWorkspaceRoot: te, saveError: y, onDismissSaveError: ne, gitDiffSummary: re, onRefreshDiff: ie, onPickElement: ae, onApplyCss: oe, onApplyStyle: b, onApplyText: se, onRemoveClass: ce, onSelectParent: x, onReorderSibling: le, onAlign: ue, onGroupSelected: de, onUngroupSelected: fe, onLayerAction: S, onReplaceImage: pe, onConvertToEditableLayers: me }) {
+	let he = a(null), [ge, _e] = o(!!l?.flipX), [C, ve] = o(!!l?.flipY), [w, ye] = o(!!ee || u?.toLowerCase() === "img"), [T, be] = o(l?.filterBrightness ?? 0), [xe, Se] = o(l?.filterContrast ?? 0), [E, Ce] = o(l?.filterSaturation ?? 0), [we, Te] = o(l?.filterBlur ?? 0), [Ee, O] = o(l?.borderStyle === "dashed" ? "dashed" : l?.borderStyle === "dotted" ? "dotted" : "solid"), [k, De] = o(l?.mixBlendMode === "multiply" || l?.mixBlendMode === "screen" || l?.mixBlendMode === "overlay" ? l.mixBlendMode : "normal"), [Oe, ke] = o(!0), [Ae, je] = o("properties"), [Me, Ne] = o(!1), [Pe, Fe] = o(!1), [ze, Be] = o(!1), A = Le();
+	i(() => Ve((e) => {
+		je(e);
 	}), []), i(() => {
-		if (!C) return;
+		if (!x) return;
 		let e = (e) => {
 			if (e.key !== "Escape" || e.defaultPrevented) return;
 			let t = document.activeElement;
-			t instanceof HTMLInputElement || t instanceof HTMLTextAreaElement || t instanceof HTMLSelectElement || t instanceof HTMLElement && t.isContentEditable || (e.preventDefault(), C());
+			t instanceof HTMLInputElement || t instanceof HTMLTextAreaElement || t instanceof HTMLSelectElement || t instanceof HTMLElement && t.isContentEditable || (e.preventDefault(), x());
 		};
 		return window.addEventListener("keydown", e), () => window.removeEventListener("keydown", e);
-	}, [C]);
-	let He = F(l?.paddingY ?? l?.padding, "0px"), Ue = F(l?.paddingX ?? l?.padding, "0px"), We = F(l?.marginY ?? l?.margin, "0px"), Ge = F(l?.marginX ?? l?.margin, "0px"), [Ke, qe] = o(Ue !== He || Ge !== We), [M, kt] = o(c ?? ""), [V, Ft] = o(mt(l?.display)), [It, Lt] = o(ht(l?.flexDirection)), [Rt, zt] = o(gt(l?.flexWrap)), [U, Bt] = o(_t(l?.alignItems)), [Vt, Ht] = o(vt(l?.justifyContent)), [W, Ut] = o(yt(l?.gridColumns)), [Wt, G] = o(lt(l?.width)), [K, Gt] = o(lt(l?.height)), [Kt, q] = o(He), [qt, Jt] = o(Ue), [Yt, Xt] = o(He), [Zt, Qt] = o(We), [J, $t] = o(Ge), [en, tn] = o(We), [Y, nn] = o(F(l?.gap, "0px")), [rn, an] = o(bt(l?.fontFamily)), [on, sn] = o(F(l?.fontSize, "16px")), [cn, ln] = o(ut(l?.fontWeight)), [un, dn] = o(xt(l?.lineHeight)), [fn, pn] = o(St(l?.letterSpacing)), [mn, hn] = o(Ct(l?.textAlign)), [gn, _n] = o(pt(l?.color, "#ffffff")), [X, vn] = o(l?.backgroundColor && l.backgroundColor !== "transparent" ? pt(l.backgroundColor, "#000000") : "transparent"), [yn, bn] = o(wt(l?.borderWidth)), [xn, Sn] = o(pt(l?.borderColor, "#27272a")), [Cn, wn] = o(ft(l?.borderRadius)), [Tn, En] = o(Tt(l?.boxShadow)), [Dn, On] = o(dt(l?.opacity)), [kn, An] = o(Ot(l?.objectFit)), [jn, Mn] = o(Et(l?.position)), [Nn, Pn] = o(Dt(l?.overflow)), [Fn, In] = o(String(l?.translateX ?? 0)), [Ln, Rn] = o(String(l?.translateY ?? 0)), [zn, Bn] = o(String(l?.scale ?? 100)), [Vn, Hn] = o(String(l?.rotate ?? 0)), Un = [
+	}, [x]);
+	let Ue = F(l?.paddingY ?? l?.padding, "0px"), We = F(l?.paddingX ?? l?.padding, "0px"), Ge = F(l?.marginY ?? l?.margin, "0px"), Ke = F(l?.marginX ?? l?.margin, "0px"), [qe, Je] = o(We !== Ue || Ke !== Ge), [j, kt] = o(c ?? ""), [V, Pt] = o(mt(l?.display)), [Ft, It] = o(ht(l?.flexDirection)), [Lt, Rt] = o(gt(l?.flexWrap)), [W, zt] = o(_t(l?.alignItems)), [Bt, Vt] = o(vt(l?.justifyContent)), [G, Ht] = o(yt(l?.gridColumns)), [Ut, K] = o(lt(l?.width)), [q, Wt] = o(lt(l?.height)), [Gt, Kt] = o(Ue), [J, qt] = o(We), [Jt, Y] = o(Ue), [Yt, Xt] = o(Ge), [Zt, Qt] = o(Ke), [$t, en] = o(Ge), [tn, nn] = o(F(l?.gap, "0px")), [rn, an] = o(bt(l?.fontFamily)), [on, sn] = o(F(l?.fontSize, "16px")), [cn, ln] = o(ut(l?.fontWeight)), [un, dn] = o(xt(l?.lineHeight)), [fn, pn] = o(St(l?.letterSpacing)), [mn, hn] = o(Ct(l?.textAlign)), [gn, _n] = o(pt(l?.color, "#ffffff")), [X, vn] = o(l?.backgroundColor && l.backgroundColor !== "transparent" ? pt(l.backgroundColor, "#000000") : "transparent"), [yn, bn] = o(wt(l?.borderWidth)), [xn, Sn] = o(pt(l?.borderColor, "#27272a")), [Cn, wn] = o(ft(l?.borderRadius)), [Tn, En] = o(Tt(l?.boxShadow)), [Dn, On] = o(dt(l?.opacity)), [kn, An] = o(Ot(l?.objectFit)), [jn, Mn] = o(Et(l?.position)), [Nn, Pn] = o(Dt(l?.overflow)), [Fn, In] = o(String(l?.translateX ?? 0)), [Ln, Rn] = o(String(l?.translateY ?? 0)), [zn, Bn] = o(String(l?.scale ?? 100)), [Vn, Hn] = o(String(l?.rotate ?? 0)), Un = [
 		e ?? "",
 		c ?? "",
 		l?.display ?? "",
@@ -882,95 +882,95 @@ function Ft({ selectedKey: e, selectedSource: t, selectedLabel: n, selectedDispl
 	].join("|"), [Wn, Gn] = o(Un), [Kn, qn] = o(e);
 	if (Un !== Wn) {
 		let t = e !== Kn;
-		Gn(Un), qn(e), kt(c ?? ""), Ft(mt(l?.display)), Lt(ht(l?.flexDirection)), zt(gt(l?.flexWrap)), Bt(_t(l?.alignItems)), Ht(vt(l?.justifyContent)), Ut(yt(l?.gridColumns)), G(lt(l?.width)), Gt(lt(l?.height));
+		Gn(Un), qn(e), kt(c ?? ""), Pt(mt(l?.display)), It(ht(l?.flexDirection)), Rt(gt(l?.flexWrap)), zt(_t(l?.alignItems)), Vt(vt(l?.justifyContent)), Ht(yt(l?.gridColumns)), K(lt(l?.width)), Wt(lt(l?.height));
 		let n = F(l?.paddingY ?? l?.padding, "0px"), r = F(l?.paddingX ?? l?.padding, "0px"), i = F(l?.marginY ?? l?.margin, "0px"), a = F(l?.marginX ?? l?.margin, "0px");
-		q(n), Jt(r), Xt(n), Qt(i), $t(a), tn(i), ge(!!l?.flipX), _e(!!l?.flipY), ye(l?.filterBrightness ?? 0), xe(l?.filterContrast ?? 0), Se(l?.filterSaturation ?? 0), we(l?.filterBlur ?? 0), k(l?.borderStyle === "dashed" ? "dashed" : l?.borderStyle === "dotted" ? "dotted" : "solid"), Ee(l?.mixBlendMode === "multiply" || l?.mixBlendMode === "screen" || l?.mixBlendMode === "overlay" ? l.mixBlendMode : "normal"), t && (qe(r !== n || a !== i), ve(!!m || u?.toLowerCase() === "img"), Pe(!1)), nn(F(l?.gap, "0px")), an(bt(l?.fontFamily)), sn(F(l?.fontSize, "16px")), ln(ut(l?.fontWeight)), dn(xt(l?.lineHeight)), pn(St(l?.letterSpacing)), hn(Ct(l?.textAlign)), _n(pt(l?.color, "#ffffff")), vn(l?.backgroundColor && l.backgroundColor !== "transparent" ? pt(l.backgroundColor, "#000000") : "transparent"), bn(wt(l?.borderWidth)), Sn(pt(l?.borderColor, "#27272a")), wn(ft(l?.borderRadius)), En(Tt(l?.boxShadow)), On(dt(l?.opacity)), An(Ot(l?.objectFit)), Mn(Et(l?.position)), Pn(Dt(l?.overflow)), In(String(l?.translateX ?? 0)), Rn(String(l?.translateY ?? 0)), Bn(String(l?.scale ?? 100)), Hn(String(l?.rotate ?? 0));
+		Kt(n), qt(r), Y(n), Xt(i), Qt(a), en(i), _e(!!l?.flipX), ve(!!l?.flipY), be(l?.filterBrightness ?? 0), Se(l?.filterContrast ?? 0), Ce(l?.filterSaturation ?? 0), Te(l?.filterBlur ?? 0), O(l?.borderStyle === "dashed" ? "dashed" : l?.borderStyle === "dotted" ? "dotted" : "solid"), De(l?.mixBlendMode === "multiply" || l?.mixBlendMode === "screen" || l?.mixBlendMode === "overlay" ? l.mixBlendMode : "normal"), t && (Je(r !== n || a !== i), ye(!!ee || u?.toLowerCase() === "img"), Fe(!1)), nn(F(l?.gap, "0px")), an(bt(l?.fontFamily)), sn(F(l?.fontSize, "16px")), ln(ut(l?.fontWeight)), dn(xt(l?.lineHeight)), pn(St(l?.letterSpacing)), hn(Ct(l?.textAlign)), _n(pt(l?.color, "#ffffff")), vn(l?.backgroundColor && l.backgroundColor !== "transparent" ? pt(l.backgroundColor, "#000000") : "transparent"), bn(wt(l?.borderWidth)), Sn(pt(l?.borderColor, "#27272a")), wn(ft(l?.borderRadius)), En(Tt(l?.boxShadow)), On(dt(l?.opacity)), An(Ot(l?.objectFit)), Mn(Et(l?.position)), Pn(Dt(l?.overflow)), In(String(l?.translateX ?? 0)), Rn(String(l?.translateY ?? 0)), Bn(String(l?.scale ?? 100)), Hn(String(l?.rotate ?? 0));
 	}
-	let Jn = Je(), Z = (e, t, n) => {
-		ie ? ie(e, t) : n?.();
+	let Jn = Ye(), Z = (e, t, n) => {
+		oe ? oe(e, t) : n?.();
 	}, Yn = (e, t, n, r) => {
 		let i = Math.round(I(e) ?? 0), a = Math.round(I(t) ?? 0), o = Math.round(I(n) ?? 100), s = Math.round(I(r) ?? 0);
 		In(String(i)), Rn(String(a)), Bn(String(o)), Hn(String(s));
 		let c = At(i, a, o, s);
 		Z({ transform: c ?? "" }, c ? `transform -> ${c}` : "reset transform");
-	}, Xn = !!(e || r || n), Q = !!(g && e === "[data-sandbox-artboard=\"true\"]"), $ = !Q && jt(n, c, u), Zn = !Q && (u?.toLowerCase() === "img" || !!m || Mt(n, u)), Qn = !g || !$ && n !== "Circle" && n !== "Line", $n = X !== "transparent" || yn !== "0px" || Te !== "solid" || A !== "normal" || Cn !== "0px" || Tn !== "none" || Dn !== "100", er = E !== 0 || be !== 0 || D !== 0 || Ce !== 0, tr = Number(Fn) !== 0 || Number(Ln) !== 0 || Number(zn) !== 100 || Number(Vn) !== 0 || jn !== "relative" || Nn !== "visible", nr = Kt !== "0px" || qt !== "0px" || Yt !== "0px" || Zt !== "0px" || J !== "0px" || en !== "0px", rr = V === "flex" ? `Flex · ${It === "column" ? "Col" : "Row"}` : V === "grid" ? `Grid · ${W}c` : "Block";
-	return /* @__PURE__ */ P("aside", {
+	}, Xn = !!(e || r || n), Q = !!(g && e === "[data-sandbox-artboard=\"true\"]"), $ = !Q && jt(n, c, u), Zn = !Q && (u?.toLowerCase() === "img" || !!ee || Mt(n, u)), Qn = !g || !$ && n !== "Circle" && n !== "Line", $n = X !== "transparent" || yn !== "0px" || Ee !== "solid" || k !== "normal" || Cn !== "0px" || Tn !== "none" || Dn !== "100", er = T !== 0 || xe !== 0 || E !== 0 || we !== 0, tr = Number(Fn) !== 0 || Number(Ln) !== 0 || Number(zn) !== 100 || Number(Vn) !== 0 || jn !== "relative" || Nn !== "visible", nr = Gt !== "0px" || J !== "0px" || Jt !== "0px" || Yt !== "0px" || Zt !== "0px" || $t !== "0px", rr = V === "flex" ? `Flex · ${Ft === "column" ? "Col" : "Row"}` : V === "grid" ? `Grid · ${G}c` : "Block";
+	return /* @__PURE__ */ N("aside", {
 		"data-sandbox-design-bar": !0,
 		"aria-label": "Design inspector",
 		className: "flex w-full shrink-0 flex-col overflow-hidden bg-transparent text-xs",
 		children: [
-			/* @__PURE__ */ P("div", {
+			/* @__PURE__ */ N("div", {
 				className: "flex h-9 shrink-0 items-center justify-between gap-2 border-b border-border/50 px-3",
-				children: [/* @__PURE__ */ P("div", {
+				children: [/* @__PURE__ */ N("div", {
 					role: "tablist",
 					"aria-label": "Inspector tabs",
 					className: "inline-flex items-center gap-1",
-					children: [/* @__PURE__ */ N("button", {
+					children: [/* @__PURE__ */ M("button", {
 						type: "button",
 						role: "tab",
-						"aria-selected": ke === "properties",
-						onClick: () => Ae("properties"),
-						className: B(ke === "properties", "inline-flex h-6 items-center px-2 text-2xs font-medium"),
+						"aria-selected": Ae === "properties",
+						onClick: () => je("properties"),
+						className: B(Ae === "properties", "inline-flex h-6 items-center px-2 text-2xs font-medium"),
 						children: "Style"
-					}), /* @__PURE__ */ P("button", {
+					}), /* @__PURE__ */ N("button", {
 						type: "button",
 						role: "tab",
-						"aria-selected": ke === "changes",
-						onClick: () => Ae("changes"),
-						className: B(ke === "changes", "inline-flex h-6 items-center gap-1.5 px-2 text-2xs font-medium"),
+						"aria-selected": Ae === "changes",
+						onClick: () => je("changes"),
+						className: B(Ae === "changes", "inline-flex h-6 items-center gap-1.5 px-2 text-2xs font-medium"),
 						children: [
-							/* @__PURE__ */ N("span", { children: "Changes" }),
-							Jn.length > 0 ? /* @__PURE__ */ N("span", {
+							/* @__PURE__ */ M("span", { children: "Changes" }),
+							Jn.length > 0 ? /* @__PURE__ */ M("span", {
 								className: "rounded-full bg-primary/15 px-1.5 text-3xs font-medium tabular-nums text-primary",
 								children: Jn.length
 							}) : null,
-							j.length > 0 ? /* @__PURE__ */ N("span", {
+							A.length > 0 ? /* @__PURE__ */ M("span", {
 								"data-sandbox-design-tab-issues": !0,
 								className: "rounded-full bg-destructive/15 px-1.5 text-3xs font-medium tabular-nums text-destructive",
-								children: j.length
+								children: A.length
 							}) : null
 						]
 					})]
-				}), /* @__PURE__ */ N("button", {
+				}), /* @__PURE__ */ M("button", {
 					type: "button",
-					onClick: x,
+					onClick: ae,
 					"aria-pressed": v,
 					"aria-label": v ? "Picking element on canvas" : "Select element on canvas",
 					className: `inline-flex h-6 cursor-pointer items-center gap-1 rounded-md px-2 text-2xs font-medium transition-colors ${v ? "bg-primary/15 text-primary" : "text-muted-foreground hover:bg-accent/50 hover:text-foreground"}`,
-					children: /* @__PURE__ */ N("span", { children: v ? "Picking…" : "Select" })
+					children: /* @__PURE__ */ M("span", { children: v ? "Picking…" : "Select" })
 				})]
 			}),
-			y ? /* @__PURE__ */ P("div", {
+			y ? /* @__PURE__ */ N("div", {
 				role: "alert",
 				"data-sandbox-design-save-error": !0,
 				className: "flex items-start justify-between gap-2 border-b border-warning/30 bg-warning-surface px-3 py-2 text-2xs leading-snug text-warning-foreground",
-				children: [/* @__PURE__ */ N("span", {
+				children: [/* @__PURE__ */ M("span", {
 					className: "min-w-0 break-words",
 					children: y
-				}), b ? /* @__PURE__ */ N("button", {
+				}), ne ? /* @__PURE__ */ M("button", {
 					type: "button",
-					onClick: b,
+					onClick: ne,
 					"aria-label": "Dismiss save warning",
 					className: "shrink-0 cursor-pointer rounded px-1 text-2xs font-medium opacity-75 transition-opacity hover:opacity-100",
 					children: "×"
 				}) : null]
 			}) : null,
-			/* @__PURE__ */ N("div", {
+			/* @__PURE__ */ M("div", {
 				className: "flex flex-1 flex-col overflow-y-auto",
-				children: ke === "properties" ? Xn ? /* @__PURE__ */ P(Xe, { children: [
-					/* @__PURE__ */ P("div", {
+				children: Ae === "properties" ? Xn ? /* @__PURE__ */ N(Ze, { children: [
+					/* @__PURE__ */ N("div", {
 						className: "flex flex-col gap-2 border-b border-border/50 px-3 py-2.5",
 						children: [
-							/* @__PURE__ */ P("div", {
+							/* @__PURE__ */ N("div", {
 								className: "flex items-center justify-between gap-1.5",
-								children: [/* @__PURE__ */ P("div", {
+								children: [/* @__PURE__ */ N("div", {
 									className: "flex min-w-0 items-center gap-1.5",
 									children: [
-										/* @__PURE__ */ N("span", {
+										/* @__PURE__ */ M("span", {
 											className: "truncate text-2xs font-medium text-foreground",
 											children: r || n
 										}),
-										s ? /* @__PURE__ */ P("span", {
+										s ? /* @__PURE__ */ N("span", {
 											className: "shrink-0 rounded bg-muted/50 px-1.5 py-0.5 font-mono text-3xs text-primary",
 											children: [
 												"<",
@@ -978,35 +978,35 @@ function Ft({ selectedKey: e, selectedSource: t, selectedLabel: n, selectedDispl
 												">"
 											]
 										}) : null,
-										p ? /* @__PURE__ */ N("span", {
+										p ? /* @__PURE__ */ M("span", {
 											className: "shrink-0 rounded bg-warning-surface px-1 py-0.5 text-3xs font-medium text-warning-foreground",
 											children: "Hidden"
 										}) : null,
-										f ? /* @__PURE__ */ N("span", {
+										f ? /* @__PURE__ */ M("span", {
 											className: "shrink-0 rounded bg-muted/60 px-1 py-0.5 text-3xs font-medium text-muted-foreground",
 											children: "Locked"
 										}) : null
 									]
-								}), Q ? null : /* @__PURE__ */ P("div", {
+								}), Q ? null : /* @__PURE__ */ N("div", {
 									className: "flex shrink-0 items-center gap-0.5",
 									children: [
-										C ? /* @__PURE__ */ N("button", {
+										x ? /* @__PURE__ */ M("button", {
 											type: "button",
-											onClick: C,
+											onClick: x,
 											"aria-label": "Select parent element",
 											className: B(!1, "inline-flex h-6 items-center px-1.5 text-3xs font-medium"),
 											children: "Parent"
 										}) : null,
-										/* @__PURE__ */ N("button", {
+										/* @__PURE__ */ M("button", {
 											type: "button",
-											onClick: () => se?.("up"),
+											onClick: () => le?.("up"),
 											"aria-label": "Move block up",
 											className: B(!1, "flex size-6 items-center justify-center text-2xs"),
 											children: "↑"
 										}),
-										/* @__PURE__ */ N("button", {
+										/* @__PURE__ */ M("button", {
 											type: "button",
-											onClick: () => se?.("down"),
+											onClick: () => le?.("down"),
 											"aria-label": "Move block down",
 											className: B(!1, "flex size-6 items-center justify-center text-2xs"),
 											children: "↓"
@@ -1014,7 +1014,7 @@ function Ft({ selectedKey: e, selectedSource: t, selectedLabel: n, selectedDispl
 									]
 								})]
 							}),
-							!g && t ? /* @__PURE__ */ P("div", {
+							!g && t ? /* @__PURE__ */ N("div", {
 								className: "truncate font-mono text-3xs text-muted-foreground/80",
 								children: [
 									t.file.split(/[\\/]/).pop(),
@@ -1025,61 +1025,61 @@ function Ft({ selectedKey: e, selectedSource: t, selectedLabel: n, selectedDispl
 							!g && d ? (() => {
 								let e = d.trim().split(/\s+/).filter(Boolean);
 								if (e.length === 0) return null;
-								let t = Ne ? e : e.slice(0, 8), n = e.length - t.length;
-								return /* @__PURE__ */ P("div", {
+								let t = Pe ? e : e.slice(0, 8), n = e.length - t.length;
+								return /* @__PURE__ */ N("div", {
 									"data-sandbox-class-pills": !0,
 									className: "flex flex-wrap items-center gap-1",
-									children: [t.map((e) => /* @__PURE__ */ P("span", {
+									children: [t.map((e) => /* @__PURE__ */ N("span", {
 										className: "inline-flex max-w-full items-center gap-0.5 rounded bg-muted/45 px-1.5 py-0.5 font-mono text-3xs text-foreground/85",
-										children: [/* @__PURE__ */ N("span", {
+										children: [/* @__PURE__ */ M("span", {
 											className: "truncate",
 											children: e
-										}), oe ? /* @__PURE__ */ N("button", {
+										}), ce ? /* @__PURE__ */ M("button", {
 											type: "button",
 											"aria-label": `Remove class ${e}`,
-											onClick: () => oe(e),
+											onClick: () => ce(e),
 											className: "ml-0.5 cursor-pointer text-muted-foreground transition-colors hover:text-destructive",
 											children: "×"
 										}) : null]
-									}, e)), n > 0 ? /* @__PURE__ */ P("button", {
+									}, e)), n > 0 ? /* @__PURE__ */ N("button", {
 										type: "button",
-										onClick: () => Pe(!0),
+										onClick: () => Fe(!0),
 										className: "cursor-pointer rounded bg-muted/30 px-1.5 py-0.5 font-mono text-3xs text-muted-foreground transition-colors hover:bg-accent/50 hover:text-foreground",
 										children: ["+", n]
-									}) : e.length > 8 ? /* @__PURE__ */ N("button", {
+									}) : e.length > 8 ? /* @__PURE__ */ M("button", {
 										type: "button",
-										onClick: () => Pe(!1),
+										onClick: () => Fe(!1),
 										className: "cursor-pointer rounded bg-muted/30 px-1.5 py-0.5 font-mono text-3xs text-muted-foreground transition-colors hover:bg-accent/50 hover:text-foreground",
 										children: "Less"
 									}) : null]
 								});
 							})() : null,
-							de && !Q ? /* @__PURE__ */ P("div", {
+							S && !Q ? /* @__PURE__ */ N("div", {
 								className: `grid grid-cols-4 gap-0.5 ${R}`,
 								children: [
-									/* @__PURE__ */ N("button", {
+									/* @__PURE__ */ M("button", {
 										type: "button",
 										"aria-pressed": f,
-										onClick: () => de("lock"),
+										onClick: () => S("lock"),
 										className: z(f, "h-6 text-3xs"),
 										children: f ? "Unlock" : "Lock"
 									}),
-									/* @__PURE__ */ N("button", {
+									/* @__PURE__ */ M("button", {
 										type: "button",
 										"aria-pressed": p,
-										onClick: () => de("hide"),
+										onClick: () => S("hide"),
 										className: z(p, "h-6 text-3xs"),
 										children: p ? "Show" : "Hide"
 									}),
-									/* @__PURE__ */ N("button", {
+									/* @__PURE__ */ M("button", {
 										type: "button",
-										onClick: () => de("duplicate"),
+										onClick: () => S("duplicate"),
 										className: z(!1, "h-6 text-3xs"),
 										children: "Duplicate"
 									}),
-									/* @__PURE__ */ N("button", {
+									/* @__PURE__ */ M("button", {
 										type: "button",
-										onClick: () => de("delete"),
+										onClick: () => S("delete"),
 										className: "h-6 cursor-pointer rounded-sm text-3xs font-medium text-muted-foreground transition-colors hover:bg-destructive/15 hover:text-destructive",
 										children: "Delete"
 									})
@@ -1087,16 +1087,16 @@ function Ft({ selectedKey: e, selectedSource: t, selectedLabel: n, selectedDispl
 							}) : null
 						]
 					}),
-					Q ? /* @__PURE__ */ P(Pt, {
+					Q ? /* @__PURE__ */ N(U, {
 						title: "Canvas Background",
 						defaultOpen: !0,
 						active: X !== "#ffffff",
 						children: [
-							/* @__PURE__ */ N("div", {
+							/* @__PURE__ */ M("div", {
 								className: `flex items-center justify-between gap-1 ${Nt}`,
-								children: /* @__PURE__ */ P("label", {
+								children: /* @__PURE__ */ N("label", {
 									className: "flex min-w-0 flex-1 cursor-pointer items-center gap-1.5",
-									children: [/* @__PURE__ */ N("input", {
+									children: [/* @__PURE__ */ M("input", {
 										type: "color",
 										"aria-label": "Background fill",
 										value: X === "transparent" ? "#ffffff" : X,
@@ -1105,13 +1105,13 @@ function Ft({ selectedKey: e, selectedSource: t, selectedLabel: n, selectedDispl
 											vn(t), Z({ "background-color": t }, `background -> ${t}`);
 										},
 										className: "size-3.5 shrink-0 cursor-pointer border-0 bg-transparent p-0"
-									}), /* @__PURE__ */ N("span", {
+									}), /* @__PURE__ */ M("span", {
 										className: "truncate font-mono text-2xs text-foreground",
 										children: X === "transparent" ? "#ffffff" : X
 									})]
 								})
 							}),
-							/* @__PURE__ */ N("div", {
+							/* @__PURE__ */ M("div", {
 								className: "grid grid-cols-6 gap-1.5",
 								children: [
 									"#ffffff",
@@ -1120,7 +1120,7 @@ function Ft({ selectedKey: e, selectedSource: t, selectedLabel: n, selectedDispl
 									"#e0f2fe",
 									"#18181b",
 									"#0f172a"
-								].map((e) => /* @__PURE__ */ N("button", {
+								].map((e) => /* @__PURE__ */ M("button", {
 									type: "button",
 									"aria-label": `Set background ${e}`,
 									onClick: () => {
@@ -1130,7 +1130,7 @@ function Ft({ selectedKey: e, selectedSource: t, selectedLabel: n, selectedDispl
 									style: { backgroundColor: e }
 								}, e))
 							}),
-							_ ? /* @__PURE__ */ P("div", {
+							_ ? /* @__PURE__ */ N("div", {
 								className: "font-mono text-3xs text-muted-foreground",
 								children: [
 									_.width,
@@ -1141,93 +1141,93 @@ function Ft({ selectedKey: e, selectedSource: t, selectedLabel: n, selectedDispl
 							}) : null
 						]
 					}) : null,
-					!Q && ($ || Zn) ? /* @__PURE__ */ P(Pt, {
+					!Q && ($ || Zn) ? /* @__PURE__ */ N(U, {
 						title: Zn ? "Content & Media" : "Content",
 						defaultOpen: !0,
 						autoOpen: $ || Zn,
-						active: he || w || er,
-						children: [$ ? /* @__PURE__ */ N("input", {
+						active: ge || C || er,
+						children: [$ ? /* @__PURE__ */ M("input", {
 							type: "text",
-							value: M,
+							value: j,
 							onChange: (e) => kt(e.target.value),
 							onBlur: () => {
-								let e = M.trim();
-								e && e !== (c ?? "").trim() && ae?.(M);
+								let e = j.trim();
+								e && e !== (c ?? "").trim() && se?.(j);
 							},
 							onKeyDown: (e) => {
-								e.key === "Enter" && M.trim() && (ae?.(M), e.currentTarget.blur());
+								e.key === "Enter" && j.trim() && (se?.(j), e.currentTarget.blur());
 							},
 							placeholder: "Edit text…",
 							"aria-label": "Inline text edit",
 							className: `${Nt} w-full placeholder:text-muted-foreground/60`
-						}) : null, Zn ? /* @__PURE__ */ P(Xe, { children: [
-							/* @__PURE__ */ N("input", {
-								ref: me,
+						}) : null, Zn ? /* @__PURE__ */ N(Ze, { children: [
+							/* @__PURE__ */ M("input", {
+								ref: he,
 								type: "file",
 								accept: "image/*",
 								className: "hidden",
 								onChange: (e) => {
 									let t = e.currentTarget.files?.[0];
-									if (e.currentTarget.value = "", !t || !fe) return;
+									if (e.currentTarget.value = "", !t || !pe) return;
 									let n = new FileReader();
 									n.onload = () => {
-										typeof n.result == "string" && fe(n.result);
+										typeof n.result == "string" && pe(n.result);
 									}, n.readAsDataURL(t);
 								}
 							}),
-							/* @__PURE__ */ P("div", {
+							/* @__PURE__ */ N("div", {
 								className: "flex items-center gap-1",
 								children: [
-									fe ? /* @__PURE__ */ N("button", {
+									pe ? /* @__PURE__ */ M("button", {
 										type: "button",
-										onClick: () => me.current?.click(),
+										onClick: () => he.current?.click(),
 										className: "h-7 flex-1 cursor-pointer rounded-md bg-muted/35 px-2 text-2xs font-medium text-foreground transition-colors hover:bg-accent/60",
 										children: "Replace image"
 									}) : null,
-									/* @__PURE__ */ N("button", {
+									/* @__PURE__ */ M("button", {
 										type: "button",
-										"aria-pressed": he,
+										"aria-pressed": ge,
 										onClick: () => {
-											let e = !he;
-											if (ge(e), g) {
+											let e = !ge;
+											if (_e(e), g) {
 												Z({ flipX: String(e) }, e ? "flip horizontal" : "reset flip horizontal");
 												return;
 											}
-											let t = [e ? "scaleX(-1)" : "", w ? "scaleY(-1)" : ""].filter(Boolean);
+											let t = [e ? "scaleX(-1)" : "", C ? "scaleY(-1)" : ""].filter(Boolean);
 											Z({ transform: t.join(" ") }, e ? "flip horizontal" : "reset flip horizontal");
 										},
-										className: B(he, "h-7 px-2 text-2xs font-medium"),
+										className: B(ge, "h-7 px-2 text-2xs font-medium"),
 										children: "Flip H"
 									}),
-									/* @__PURE__ */ N("button", {
+									/* @__PURE__ */ M("button", {
 										type: "button",
-										"aria-pressed": w,
+										"aria-pressed": C,
 										onClick: () => {
-											let e = !w;
-											if (_e(e), g) {
+											let e = !C;
+											if (ve(e), g) {
 												Z({ flipY: String(e) }, e ? "flip vertical" : "reset flip vertical");
 												return;
 											}
-											let t = [he ? "scaleX(-1)" : "", e ? "scaleY(-1)" : ""].filter(Boolean);
+											let t = [ge ? "scaleX(-1)" : "", e ? "scaleY(-1)" : ""].filter(Boolean);
 											Z({ transform: t.join(" ") }, e ? "flip vertical" : "reset flip vertical");
 										},
-										className: B(w, "h-7 px-2 text-2xs font-medium"),
+										className: B(C, "h-7 px-2 text-2xs font-medium"),
 										children: "Flip V"
 									})
 								]
 							}),
-							g ? /* @__PURE__ */ P("div", {
+							g ? /* @__PURE__ */ N("div", {
 								"data-sandbox-photo-adjustments": !0,
 								className: "flex flex-col gap-1.5 rounded-md bg-muted/20 p-2",
-								children: [/* @__PURE__ */ P("div", {
+								children: [/* @__PURE__ */ N("div", {
 									className: "flex items-center justify-between",
-									children: [/* @__PURE__ */ N("span", {
+									children: [/* @__PURE__ */ M("span", {
 										className: "text-3xs font-medium text-muted-foreground",
 										children: "Adjustments"
-									}), er ? /* @__PURE__ */ N("button", {
+									}), er ? /* @__PURE__ */ M("button", {
 										type: "button",
 										onClick: () => {
-											ye(0), xe(0), Se(0), we(0), Z({
+											be(0), Se(0), Ce(0), Te(0), Z({
 												filterBrightness: "0",
 												filterContrast: "0",
 												filterSaturation: "0",
@@ -1241,55 +1241,55 @@ function Ft({ selectedKey: e, selectedSource: t, selectedLabel: n, selectedDispl
 									{
 										id: "filterBrightness",
 										label: "Brightness",
-										value: E,
+										value: T,
 										min: -100,
 										max: 100,
 										onChange: (e) => {
-											ye(e), Z({ filterBrightness: String(e) }, `brightness -> ${e}`);
+											be(e), Z({ filterBrightness: String(e) }, `brightness -> ${e}`);
 										}
 									},
 									{
 										id: "filterContrast",
 										label: "Contrast",
-										value: be,
+										value: xe,
 										min: -100,
 										max: 100,
 										onChange: (e) => {
-											xe(e), Z({ filterContrast: String(e) }, `contrast -> ${e}`);
+											Se(e), Z({ filterContrast: String(e) }, `contrast -> ${e}`);
 										}
 									},
 									{
 										id: "filterSaturation",
 										label: "Saturation",
-										value: D,
+										value: E,
 										min: -100,
 										max: 100,
 										onChange: (e) => {
-											Se(e), Z({ filterSaturation: String(e) }, `saturation -> ${e}`);
+											Ce(e), Z({ filterSaturation: String(e) }, `saturation -> ${e}`);
 										}
 									},
 									{
 										id: "filterBlur",
 										label: "Blur",
-										value: Ce,
+										value: we,
 										min: 0,
 										max: 100,
 										onChange: (e) => {
-											we(e), Z({ filterBlur: String(e) }, `blur -> ${e}`);
+											Te(e), Z({ filterBlur: String(e) }, `blur -> ${e}`);
 										}
 									}
-								].map((e) => /* @__PURE__ */ P("label", {
+								].map((e) => /* @__PURE__ */ N("label", {
 									className: "flex flex-col gap-0.5",
-									children: [/* @__PURE__ */ P("div", {
+									children: [/* @__PURE__ */ N("div", {
 										className: "flex items-center justify-between text-3xs",
-										children: [/* @__PURE__ */ N("span", {
+										children: [/* @__PURE__ */ M("span", {
 											className: "text-muted-foreground",
 											children: e.label
-										}), /* @__PURE__ */ N("span", {
+										}), /* @__PURE__ */ M("span", {
 											className: "font-mono tabular-nums text-foreground/85",
 											children: e.value > 0 && e.min < 0 ? `+${e.value}` : e.value
 										})]
-									}), /* @__PURE__ */ N("input", {
+									}), /* @__PURE__ */ M("input", {
 										type: "range",
 										"aria-label": e.label,
 										min: e.min,
@@ -1300,7 +1300,7 @@ function Ft({ selectedKey: e, selectedSource: t, selectedLabel: n, selectedDispl
 										className: "h-1.5 w-full cursor-pointer accent-primary"
 									})]
 								}, e.id))]
-							}) : /* @__PURE__ */ N("div", {
+							}) : /* @__PURE__ */ M("div", {
 								role: "group",
 								"aria-label": "Image object fit",
 								className: `grid grid-cols-3 ${R}`,
@@ -1308,7 +1308,7 @@ function Ft({ selectedKey: e, selectedSource: t, selectedLabel: n, selectedDispl
 									"cover",
 									"contain",
 									"fill"
-								].map((e) => /* @__PURE__ */ N("button", {
+								].map((e) => /* @__PURE__ */ M("button", {
 									type: "button",
 									"aria-pressed": kn === e,
 									onClick: () => {
@@ -1318,36 +1318,36 @@ function Ft({ selectedKey: e, selectedSource: t, selectedLabel: n, selectedDispl
 									children: e
 								}, e))
 							}),
-							g && pe ? /* @__PURE__ */ P("div", {
+							g && me ? /* @__PURE__ */ N("div", {
 								className: "flex flex-col gap-2 pt-1",
-								children: [/* @__PURE__ */ N("button", {
+								children: [/* @__PURE__ */ M("button", {
 									type: "button",
 									"data-sandbox-convert-editable-layers": !0,
-									onClick: () => pe({ cleanPlate: De }),
+									onClick: () => me({ cleanPlate: Oe }),
 									className: "h-7 w-full cursor-pointer rounded-md bg-primary px-2.5 text-2xs font-medium text-primary-foreground transition-colors hover:bg-primary/90",
 									children: "Convert to Editable Layers"
-								}), /* @__PURE__ */ P("label", {
+								}), /* @__PURE__ */ N("label", {
 									className: "flex cursor-pointer items-center gap-1.5 text-3xs text-muted-foreground/80 hover:text-foreground",
-									children: [/* @__PURE__ */ N("input", {
+									children: [/* @__PURE__ */ M("input", {
 										type: "checkbox",
-										checked: De,
-										onChange: (e) => Oe(e.currentTarget.checked),
+										checked: Oe,
+										onChange: (e) => ke(e.currentTarget.checked),
 										className: "size-3 rounded border-border accent-primary"
-									}), /* @__PURE__ */ N("span", { children: "Separate clean-plate background" })]
+									}), /* @__PURE__ */ M("span", { children: "Separate clean-plate background" })]
 								})]
 							}) : null
 						] }) : null]
 					}) : null,
-					g ? null : /* @__PURE__ */ P(Pt, {
+					g ? null : /* @__PURE__ */ N(U, {
 						title: "Layout",
 						defaultOpen: !$ || V !== "block",
 						autoOpen: V !== "block",
 						active: V !== "block",
-						rightSlot: /* @__PURE__ */ N("span", {
+						rightSlot: /* @__PURE__ */ M("span", {
 							className: "text-3xs text-muted-foreground/80",
 							children: rr
 						}),
-						children: [/* @__PURE__ */ N("div", {
+						children: [/* @__PURE__ */ M("div", {
 							role: "group",
 							"aria-label": "Display layout",
 							className: `grid grid-cols-3 ${R}`,
@@ -1355,23 +1355,23 @@ function Ft({ selectedKey: e, selectedSource: t, selectedLabel: n, selectedDispl
 								"block",
 								"flex",
 								"grid"
-							].map((e) => /* @__PURE__ */ N("button", {
+							].map((e) => /* @__PURE__ */ M("button", {
 								type: "button",
 								"aria-pressed": V === e,
 								onClick: () => {
-									Ft(e), e === "grid" ? Z({
+									Pt(e), e === "grid" ? Z({
 										display: "grid",
-										"grid-template-columns": `repeat(${W}, minmax(0, 1fr))`
-									}, `grid-cols -> ${W} cols`) : Z({ display: e }, `display -> ${e}`);
+										"grid-template-columns": `repeat(${G}, minmax(0, 1fr))`
+									}, `grid-cols -> ${G} cols`) : Z({ display: e }, `display -> ${e}`);
 								},
 								className: z(V === e, "h-6 capitalize"),
 								children: e
 							}, e))
-						}), V === "flex" ? /* @__PURE__ */ P("div", {
+						}), V === "flex" ? /* @__PURE__ */ N("div", {
 							className: "flex flex-col gap-1.5",
-							children: [/* @__PURE__ */ P("div", {
+							children: [/* @__PURE__ */ N("div", {
 								className: "grid grid-cols-2 gap-1.5",
-								children: [/* @__PURE__ */ N("div", {
+								children: [/* @__PURE__ */ M("div", {
 									className: `inline-flex h-7 items-center ${R}`,
 									children: [{
 										value: "row",
@@ -1379,99 +1379,99 @@ function Ft({ selectedKey: e, selectedSource: t, selectedLabel: n, selectedDispl
 									}, {
 										value: "column",
 										label: "Col ↓"
-									}].map((e) => /* @__PURE__ */ N("button", {
+									}].map((e) => /* @__PURE__ */ M("button", {
 										type: "button",
-										"aria-pressed": It === e.value,
+										"aria-pressed": Ft === e.value,
 										onClick: () => {
-											Lt(e.value), Z({
+											It(e.value), Z({
 												display: "flex",
 												"flex-direction": e.value
 											}, `flex-direction -> ${e.value}`);
 										},
-										className: z(It === e.value, "h-6 flex-1 text-3xs"),
+										className: z(Ft === e.value, "h-6 flex-1 text-3xs"),
 										children: e.label
 									}, e.value))
-								}), /* @__PURE__ */ N(H, {
+								}), /* @__PURE__ */ M(H, {
 									axis: "Gap",
 									ariaLabel: "Gap",
-									value: Y,
-									range: nt,
+									value: tn,
+									range: P,
 									onCommit: (e) => {
-										nn(e), Z({ gap: e }, `gap -> ${e}`, () => S?.(O.Gap, `[${e}]`));
+										nn(e), Z({ gap: e }, `gap -> ${e}`, () => b?.(D.Gap, `[${e}]`));
 									}
 								})]
-							}), /* @__PURE__ */ P("div", {
+							}), /* @__PURE__ */ N("div", {
 								className: "grid grid-cols-3 gap-1",
 								children: [
-									/* @__PURE__ */ P("select", {
+									/* @__PURE__ */ N("select", {
 										"aria-label": "Align items",
-										value: U,
+										value: W,
 										onChange: (e) => {
 											let t = e.target.value;
-											Bt(t), Z({ "align-items": t }, `align -> ${t}`);
+											zt(t), Z({ "align-items": t }, `align -> ${t}`);
 										},
 										className: `${L} px-1.5 text-3xs`,
 										children: [
-											/* @__PURE__ */ N("option", {
+											/* @__PURE__ */ M("option", {
 												value: "flex-start",
 												children: "Align: Start"
 											}),
-											/* @__PURE__ */ N("option", {
+											/* @__PURE__ */ M("option", {
 												value: "center",
 												children: "Align: Center"
 											}),
-											/* @__PURE__ */ N("option", {
+											/* @__PURE__ */ M("option", {
 												value: "flex-end",
 												children: "Align: End"
 											}),
-											/* @__PURE__ */ N("option", {
+											/* @__PURE__ */ M("option", {
 												value: "stretch",
 												children: "Align: Stretch"
 											})
 										]
 									}),
-									/* @__PURE__ */ P("select", {
+									/* @__PURE__ */ N("select", {
 										"aria-label": "Justify content",
-										value: Vt,
+										value: Bt,
 										onChange: (e) => {
 											let t = e.target.value;
-											Ht(t), Z({ "justify-content": t }, `justify -> ${t}`);
+											Vt(t), Z({ "justify-content": t }, `justify -> ${t}`);
 										},
 										className: `${L} px-1.5 text-3xs`,
 										children: [
-											/* @__PURE__ */ N("option", {
+											/* @__PURE__ */ M("option", {
 												value: "flex-start",
 												children: "Pack: Start"
 											}),
-											/* @__PURE__ */ N("option", {
+											/* @__PURE__ */ M("option", {
 												value: "center",
 												children: "Pack: Center"
 											}),
-											/* @__PURE__ */ N("option", {
+											/* @__PURE__ */ M("option", {
 												value: "space-between",
 												children: "Pack: Spread"
 											}),
-											/* @__PURE__ */ N("option", {
+											/* @__PURE__ */ M("option", {
 												value: "flex-end",
 												children: "Pack: End"
 											})
 										]
 									}),
-									/* @__PURE__ */ N("button", {
+									/* @__PURE__ */ M("button", {
 										type: "button",
-										"aria-pressed": Rt === "wrap",
+										"aria-pressed": Lt === "wrap",
 										onClick: () => {
-											let e = Rt === "wrap" ? "nowrap" : "wrap";
-											zt(e), Z({ "flex-wrap": e }, `flex-wrap -> ${e}`);
+											let e = Lt === "wrap" ? "nowrap" : "wrap";
+											Rt(e), Z({ "flex-wrap": e }, `flex-wrap -> ${e}`);
 										},
-										className: B(Rt === "wrap", "h-7 px-1.5 text-3xs font-medium"),
-										children: Rt === "wrap" ? "Wrap: On" : "Wrap: Off"
+										className: B(Lt === "wrap", "h-7 px-1.5 text-3xs font-medium"),
+										children: Lt === "wrap" ? "Wrap: On" : "Wrap: Off"
 									})
 								]
 							})]
-						}) : V === "grid" ? /* @__PURE__ */ P("div", {
+						}) : V === "grid" ? /* @__PURE__ */ N("div", {
 							className: "grid grid-cols-2 gap-1.5",
-							children: [/* @__PURE__ */ N("div", {
+							children: [/* @__PURE__ */ M("div", {
 								role: "group",
 								"aria-label": "Grid columns",
 								className: `inline-flex h-7 items-center ${R}`,
@@ -1480,54 +1480,54 @@ function Ft({ selectedKey: e, selectedSource: t, selectedLabel: n, selectedDispl
 									"2",
 									"3",
 									"4"
-								].map((e) => /* @__PURE__ */ P("button", {
+								].map((e) => /* @__PURE__ */ N("button", {
 									type: "button",
-									"aria-pressed": W === e,
+									"aria-pressed": G === e,
 									onClick: () => {
-										Ut(e), Z({
+										Ht(e), Z({
 											display: "grid",
 											"grid-template-columns": `repeat(${e}, minmax(0, 1fr))`
 										}, `grid-cols -> ${e} cols`);
 									},
-									className: z(W === e, "h-6 flex-1 text-3xs"),
+									className: z(G === e, "h-6 flex-1 text-3xs"),
 									children: [e, "c"]
 								}, e))
-							}), /* @__PURE__ */ N(H, {
+							}), /* @__PURE__ */ M(H, {
 								axis: "Gap",
 								ariaLabel: "Gap",
-								value: Y,
-								range: nt,
+								value: tn,
+								range: P,
 								onCommit: (e) => {
-									nn(e), Z({ gap: e }, `gap -> ${e}`, () => S?.(O.Gap, `[${e}]`));
+									nn(e), Z({ gap: e }, `gap -> ${e}`, () => b?.(D.Gap, `[${e}]`));
 								}
 							})]
 						}) : null]
 					}),
-					Q ? null : /* @__PURE__ */ N(Pt, {
+					Q ? null : /* @__PURE__ */ M(U, {
 						title: g ? "Dimensions" : "Size & Space",
 						defaultOpen: !0,
 						active: !g && nr,
-						rightSlot: g ? /* @__PURE__ */ N("button", {
+						rightSlot: g ? /* @__PURE__ */ M("button", {
 							type: "button",
-							"aria-pressed": T,
-							"aria-label": T ? "Unlock aspect ratio" : "Lock aspect ratio",
-							onClick: () => ve((e) => !e),
-							className: B(T, "px-1.5 py-0.5 text-3xs font-medium"),
-							children: T ? "Ratio: Locked" : "Ratio: Free"
-						}) : /* @__PURE__ */ N("button", {
+							"aria-pressed": w,
+							"aria-label": w ? "Unlock aspect ratio" : "Lock aspect ratio",
+							onClick: () => ye((e) => !e),
+							className: B(w, "px-1.5 py-0.5 text-3xs font-medium"),
+							children: w ? "Ratio: Locked" : "Ratio: Free"
+						}) : /* @__PURE__ */ M("button", {
 							type: "button",
-							onClick: () => qe((e) => !e),
-							className: B(Ke, "px-1.5 py-0.5 text-3xs"),
-							children: Ke ? "All sides" : "Split X/Y"
+							onClick: () => Je((e) => !e),
+							className: B(qe, "px-1.5 py-0.5 text-3xs"),
+							children: qe ? "All sides" : "Split X/Y"
 						}),
-						children: /* @__PURE__ */ P("div", {
+						children: /* @__PURE__ */ N("div", {
 							className: "grid grid-cols-2 gap-1.5",
 							children: [
-								/* @__PURE__ */ N(H, {
+								/* @__PURE__ */ M(H, {
 									axis: "W",
 									ariaLabel: "Width",
-									value: Wt,
-									range: nt,
+									value: Ut,
+									range: P,
 									...g ? {} : { keywords: [
 										"auto",
 										"100%",
@@ -1535,141 +1535,141 @@ function Ft({ selectedKey: e, selectedSource: t, selectedLabel: n, selectedDispl
 										"fit-content"
 									] },
 									onCommit: (e) => {
-										let t = I(e), n = I(Wt), r = I(K);
-										if (G(e), g && T && t && t > 0 && n && n > 0 && r && r > 0) {
+										let t = I(e), n = I(Ut), r = I(q);
+										if (K(e), g && w && t && t > 0 && n && n > 0 && r && r > 0) {
 											let i = `${Math.max(1, Math.round(t / n * r))}px`;
-											Gt(i), Z({
+											Wt(i), Z({
 												width: e,
 												height: i
 											}, `size -> ${e} × ${i}`);
-										} else Z({ width: e }, `width -> ${e}`, () => S?.(O.Class, `w-[${e}]`));
+										} else Z({ width: e }, `width -> ${e}`, () => b?.(D.Class, `w-[${e}]`));
 									}
 								}),
-								/* @__PURE__ */ N(H, {
+								/* @__PURE__ */ M(H, {
 									axis: "H",
 									ariaLabel: "Height",
-									value: K,
-									range: nt,
+									value: q,
+									range: P,
 									...g ? {} : { keywords: [
 										"auto",
 										"100%",
 										"fit-content"
 									] },
 									onCommit: (e) => {
-										let t = I(e), n = I(Wt), r = I(K);
-										if (Gt(e), g && T && t && t > 0 && n && n > 0 && r && r > 0) {
+										let t = I(e), n = I(Ut), r = I(q);
+										if (Wt(e), g && w && t && t > 0 && n && n > 0 && r && r > 0) {
 											let i = `${Math.max(1, Math.round(t / r * n))}px`;
-											G(i), Z({
+											K(i), Z({
 												width: i,
 												height: e
 											}, `size -> ${i} × ${e}`);
-										} else Z({ height: e }, `height -> ${e}`, () => S?.(O.Class, `h-[${e}]`));
+										} else Z({ height: e }, `height -> ${e}`, () => b?.(D.Class, `h-[${e}]`));
 									}
 								}),
-								g ? null : Ke ? /* @__PURE__ */ P(Xe, { children: [
-									/* @__PURE__ */ N(H, {
+								g ? null : qe ? /* @__PURE__ */ N(Ze, { children: [
+									/* @__PURE__ */ M(H, {
 										axis: "PX",
 										ariaLabel: "Horizontal padding",
-										value: qt,
-										range: nt,
+										value: J,
+										range: P,
 										onCommit: (e) => {
-											Jt(e), Z({ "padding-inline": e }, `padding-x -> ${e}`);
+											qt(e), Z({ "padding-inline": e }, `padding-x -> ${e}`);
 										}
 									}),
-									/* @__PURE__ */ N(H, {
+									/* @__PURE__ */ M(H, {
 										axis: "PY",
 										ariaLabel: "Vertical padding",
-										value: Yt,
-										range: nt,
+										value: Jt,
+										range: P,
 										onCommit: (e) => {
-											Xt(e), Z({ "padding-block": e }, `padding-y -> ${e}`);
+											Y(e), Z({ "padding-block": e }, `padding-y -> ${e}`);
 										}
 									}),
-									/* @__PURE__ */ N(H, {
+									/* @__PURE__ */ M(H, {
 										axis: "MX",
 										ariaLabel: "Horizontal margin",
-										value: J,
+										value: Zt,
 										range: rt,
 										onCommit: (e) => {
-											$t(e), Z({ "margin-inline": e }, `margin-x -> ${e}`);
+											Qt(e), Z({ "margin-inline": e }, `margin-x -> ${e}`);
 										}
 									}),
-									/* @__PURE__ */ N(H, {
+									/* @__PURE__ */ M(H, {
 										axis: "MY",
 										ariaLabel: "Vertical margin",
-										value: en,
+										value: $t,
 										range: rt,
 										onCommit: (e) => {
-											tn(e), Z({ "margin-block": e }, `margin-y -> ${e}`);
+											en(e), Z({ "margin-block": e }, `margin-y -> ${e}`);
 										}
 									})
-								] }) : /* @__PURE__ */ P(Xe, { children: [/* @__PURE__ */ N(H, {
+								] }) : /* @__PURE__ */ N(Ze, { children: [/* @__PURE__ */ M(H, {
 									axis: "Pad",
 									ariaLabel: "Padding",
-									value: Kt,
-									range: nt,
+									value: Gt,
+									range: P,
 									onCommit: (e) => {
-										q(e), Jt(e), Xt(e), Z({ padding: e }, `padding -> ${e}`, () => S?.(O.Padding, `[${e}]`));
+										Kt(e), qt(e), Y(e), Z({ padding: e }, `padding -> ${e}`, () => b?.(D.Padding, `[${e}]`));
 									}
-								}), /* @__PURE__ */ N(H, {
+								}), /* @__PURE__ */ M(H, {
 									axis: "Mar",
 									ariaLabel: "Margin",
-									value: Zt,
+									value: Yt,
 									range: rt,
 									onCommit: (e) => {
-										Qt(e), $t(e), tn(e), Z({ margin: e }, `margin -> ${e}`, () => S?.(O.Margin, `[${e}]`));
+										Xt(e), Qt(e), en(e), Z({ margin: e }, `margin -> ${e}`, () => b?.(D.Margin, `[${e}]`));
 									}
 								})] })
 							]
 						})
 					}),
-					!Q && (!g || !Zn && $) ? /* @__PURE__ */ P(Pt, {
+					!Q && (!g || !Zn && $) ? /* @__PURE__ */ N(U, {
 						title: "Typography",
 						defaultOpen: $,
 						autoOpen: $,
 						active: !!rn || mn !== "left",
 						children: [
-							/* @__PURE__ */ N("select", {
+							/* @__PURE__ */ M("select", {
 								"aria-label": "Font family",
 								value: rn,
 								onChange: (e) => {
 									let t = e.target.value;
 									an(t);
-									let n = Ze.find((e) => e.value === t)?.label ?? "Default";
+									let n = Qe.find((e) => e.value === t)?.label ?? "Default";
 									Z({ "font-family": t }, `font-family -> ${n}`);
 								},
 								className: L,
-								children: Ze.map((e) => /* @__PURE__ */ P("option", {
+								children: Qe.map((e) => /* @__PURE__ */ N("option", {
 									value: e.value,
 									children: ["Font: ", e.label]
 								}, e.label))
 							}),
-							/* @__PURE__ */ P("div", {
+							/* @__PURE__ */ N("div", {
 								className: "grid grid-cols-2 gap-1.5",
 								children: [
-									/* @__PURE__ */ N(H, {
+									/* @__PURE__ */ M(H, {
 										axis: "Size",
 										ariaLabel: "Font size",
 										value: on,
 										range: it,
 										onCommit: (e) => {
-											sn(e), Z({ "font-size": e }, `font-size -> ${e}`, () => S?.(O.FontSize, `[${e}]`));
+											sn(e), Z({ "font-size": e }, `font-size -> ${e}`, () => b?.(D.FontSize, `[${e}]`));
 										}
 									}),
-									/* @__PURE__ */ N("select", {
+									/* @__PURE__ */ M("select", {
 										"aria-label": "Font weight",
 										value: cn,
 										onChange: (e) => {
 											let t = e.target.value;
-											ln(t), Z({ "font-weight": t }, `font-weight -> ${t}`, () => S?.(O.FontWeight, `[${t}]`));
+											ln(t), Z({ "font-weight": t }, `font-weight -> ${t}`, () => b?.(D.FontWeight, `[${t}]`));
 										},
 										className: L,
-										children: Qe.map((e) => /* @__PURE__ */ N("option", {
+										children: $e.map((e) => /* @__PURE__ */ M("option", {
 											value: e.value,
 											children: e.label
 										}, e.value))
 									}),
-									/* @__PURE__ */ N("select", {
+									/* @__PURE__ */ M("select", {
 										"aria-label": "Line height",
 										value: un,
 										onChange: (e) => {
@@ -1677,12 +1677,12 @@ function Ft({ selectedKey: e, selectedSource: t, selectedLabel: n, selectedDispl
 											dn(t), Z({ "line-height": t }, `line-height -> ${t}`);
 										},
 										className: L,
-										children: $e.map((e) => /* @__PURE__ */ P("option", {
+										children: et.map((e) => /* @__PURE__ */ N("option", {
 											value: e,
 											children: ["Line: ", e]
 										}, e))
 									}),
-									/* @__PURE__ */ N("select", {
+									/* @__PURE__ */ M("select", {
 										"aria-label": "Letter spacing",
 										value: fn,
 										onChange: (e) => {
@@ -1690,18 +1690,18 @@ function Ft({ selectedKey: e, selectedSource: t, selectedLabel: n, selectedDispl
 											pn(t), Z({ "letter-spacing": t }, `letter-spacing -> ${t}`);
 										},
 										className: L,
-										children: et.map((e) => /* @__PURE__ */ P("option", {
+										children: tt.map((e) => /* @__PURE__ */ N("option", {
 											value: e.value,
 											children: ["Track: ", e.label]
 										}, e.value))
 									})
 								]
 							}),
-							/* @__PURE__ */ P("div", {
+							/* @__PURE__ */ N("div", {
 								className: "grid grid-cols-2 gap-1.5",
-								children: [/* @__PURE__ */ P("label", {
+								children: [/* @__PURE__ */ N("label", {
 									className: `flex cursor-pointer items-center gap-1.5 ${Nt}`,
-									children: [/* @__PURE__ */ N("input", {
+									children: [/* @__PURE__ */ M("input", {
 										type: "color",
 										"aria-label": "Text color",
 										value: gn,
@@ -1710,11 +1710,11 @@ function Ft({ selectedKey: e, selectedSource: t, selectedLabel: n, selectedDispl
 											_n(t), Z({ color: t }, `color -> ${t}`);
 										},
 										className: "size-3.5 shrink-0 cursor-pointer border-0 bg-transparent p-0"
-									}), /* @__PURE__ */ N("span", {
+									}), /* @__PURE__ */ M("span", {
 										className: "truncate font-mono text-2xs text-foreground",
 										children: gn
 									})]
-								}), /* @__PURE__ */ N("div", {
+								}), /* @__PURE__ */ M("div", {
 									role: "group",
 									"aria-label": "Text alignment",
 									className: `grid h-7 grid-cols-3 ${R}`,
@@ -1722,7 +1722,7 @@ function Ft({ selectedKey: e, selectedSource: t, selectedLabel: n, selectedDispl
 										"left",
 										"center",
 										"right"
-									].map((e) => /* @__PURE__ */ N("button", {
+									].map((e) => /* @__PURE__ */ M("button", {
 										type: "button",
 										"aria-pressed": mn === e,
 										onClick: () => {
@@ -1735,19 +1735,19 @@ function Ft({ selectedKey: e, selectedSource: t, selectedLabel: n, selectedDispl
 							})
 						]
 					}) : null,
-					Q ? null : /* @__PURE__ */ P(Pt, {
+					Q ? null : /* @__PURE__ */ N(U, {
 						title: "Appearance",
 						defaultOpen: !0,
 						active: $n,
 						children: [
-							/* @__PURE__ */ P("div", {
+							/* @__PURE__ */ N("div", {
 								className: "grid grid-cols-2 gap-1.5",
 								children: [
-									/* @__PURE__ */ P("div", {
+									/* @__PURE__ */ N("div", {
 										className: `flex items-center justify-between gap-1 ${Nt}`,
-										children: [/* @__PURE__ */ P("label", {
+										children: [/* @__PURE__ */ N("label", {
 											className: "flex min-w-0 flex-1 cursor-pointer items-center gap-1.5",
-											children: [/* @__PURE__ */ N("input", {
+											children: [/* @__PURE__ */ M("input", {
 												type: "color",
 												"aria-label": "Background fill",
 												value: X === "transparent" ? "#000000" : X,
@@ -1756,11 +1756,11 @@ function Ft({ selectedKey: e, selectedSource: t, selectedLabel: n, selectedDispl
 													vn(t), Z({ "background-color": t }, `fill -> ${t}`);
 												},
 												className: `size-3.5 shrink-0 cursor-pointer border-0 bg-transparent p-0 transition-opacity ${X === "transparent" ? "opacity-35" : ""}`
-											}), /* @__PURE__ */ N("span", {
+											}), /* @__PURE__ */ M("span", {
 												className: "truncate font-mono text-2xs text-foreground",
 												children: X === "transparent" ? "No fill" : X
 											})]
-										}), X === "transparent" ? null : /* @__PURE__ */ N("button", {
+										}), X === "transparent" ? null : /* @__PURE__ */ M("button", {
 											type: "button",
 											"aria-label": "Clear fill",
 											onClick: () => {
@@ -1770,7 +1770,7 @@ function Ft({ selectedKey: e, selectedSource: t, selectedLabel: n, selectedDispl
 											children: "×"
 										})]
 									}),
-									/* @__PURE__ */ N(H, {
+									/* @__PURE__ */ M(H, {
 										axis: "Op%",
 										ariaLabel: "Opacity",
 										value: `${Dn}%`,
@@ -1781,9 +1781,9 @@ function Ft({ selectedKey: e, selectedSource: t, selectedLabel: n, selectedDispl
 											On(String(t)), Z({ opacity: String(Number((t / 100).toFixed(2))) }, `opacity -> ${t}%`);
 										}
 									}),
-									/* @__PURE__ */ P("div", {
+									/* @__PURE__ */ N("div", {
 										className: `flex items-center gap-1.5 ${Nt}`,
-										children: [/* @__PURE__ */ N("input", {
+										children: [/* @__PURE__ */ M("input", {
 											type: "color",
 											"aria-label": "Border color",
 											value: xn,
@@ -1793,65 +1793,65 @@ function Ft({ selectedKey: e, selectedSource: t, selectedLabel: n, selectedDispl
 												let n = yn === "0px" ? "1px" : yn;
 												yn === "0px" && bn("1px"), Z({
 													"border-width": n,
-													"border-style": Te,
+													"border-style": Ee,
 													"border-color": t
 												}, `border-color -> ${t}`);
 											},
 											className: `size-3.5 shrink-0 cursor-pointer border-0 bg-transparent p-0 transition-opacity ${yn === "0px" ? "opacity-35" : ""}`
-										}), /* @__PURE__ */ P("select", {
+										}), /* @__PURE__ */ N("select", {
 											"aria-label": "Border width",
 											value: yn,
 											onChange: (e) => {
 												let t = e.target.value;
 												bn(t), Z(t === "0px" ? { "border-width": "0px" } : {
 													"border-width": t,
-													"border-style": Te,
+													"border-style": Ee,
 													"border-color": xn
 												}, `border-width -> ${t}`);
 											},
 											className: "min-w-0 flex-1 cursor-pointer bg-transparent text-2xs text-foreground outline-none",
 											children: [
-												/* @__PURE__ */ N("option", {
+												/* @__PURE__ */ M("option", {
 													value: "0px",
 													children: "No border"
 												}),
-												/* @__PURE__ */ N("option", {
+												/* @__PURE__ */ M("option", {
 													value: "1px",
 													children: "1px"
 												}),
-												/* @__PURE__ */ N("option", {
+												/* @__PURE__ */ M("option", {
 													value: "2px",
 													children: "2px"
 												}),
-												/* @__PURE__ */ N("option", {
+												/* @__PURE__ */ M("option", {
 													value: "4px",
 													children: "4px"
 												}),
-												/* @__PURE__ */ N("option", {
+												/* @__PURE__ */ M("option", {
 													value: "6px",
 													children: "6px"
 												}),
-												/* @__PURE__ */ N("option", {
+												/* @__PURE__ */ M("option", {
 													value: "8px",
 													children: "8px"
 												})
 											]
 										})]
 									}),
-									Qn ? /* @__PURE__ */ N(H, {
+									Qn ? /* @__PURE__ */ M(H, {
 										axis: "Rad",
 										ariaLabel: "Border radius",
 										value: Cn,
 										range: at,
 										onCommit: (e) => {
-											wn(e), Z({ "border-radius": e }, `radius -> ${e}`, () => S?.(O.Radius, `[${e}]`));
+											wn(e), Z({ "border-radius": e }, `radius -> ${e}`, () => b?.(D.Radius, `[${e}]`));
 										}
 									}) : null
 								]
 							}),
-							/* @__PURE__ */ P("div", {
+							/* @__PURE__ */ N("div", {
 								className: "grid grid-cols-2 gap-1.5",
-								children: [/* @__PURE__ */ N("div", {
+								children: [/* @__PURE__ */ M("div", {
 									role: "group",
 									"aria-label": "Stroke style",
 									className: `grid h-7 grid-cols-3 ${R}`,
@@ -1868,44 +1868,44 @@ function Ft({ selectedKey: e, selectedSource: t, selectedLabel: n, selectedDispl
 											id: "dotted",
 											label: "Dot"
 										}
-									].map((e) => /* @__PURE__ */ N("button", {
+									].map((e) => /* @__PURE__ */ M("button", {
 										type: "button",
-										"aria-pressed": Te === e.id,
+										"aria-pressed": Ee === e.id,
 										onClick: () => {
-											k(e.id), Z({ "border-style": e.id }, `stroke-style -> ${e.id}`);
+											O(e.id), Z({ "border-style": e.id }, `stroke-style -> ${e.id}`);
 										},
-										className: z(Te === e.id, "text-3xs"),
+										className: z(Ee === e.id, "text-3xs"),
 										children: e.label
 									}, e.id))
-								}), /* @__PURE__ */ P("select", {
+								}), /* @__PURE__ */ N("select", {
 									"aria-label": "Blend mode",
-									value: A,
+									value: k,
 									onChange: (e) => {
 										let t = e.target.value;
-										Ee(t), Z({ "mix-blend-mode": t }, `blend-mode -> ${t}`);
+										De(t), Z({ "mix-blend-mode": t }, `blend-mode -> ${t}`);
 									},
 									className: L,
 									children: [
-										/* @__PURE__ */ N("option", {
+										/* @__PURE__ */ M("option", {
 											value: "normal",
 											children: "Blend: Normal"
 										}),
-										/* @__PURE__ */ N("option", {
+										/* @__PURE__ */ M("option", {
 											value: "multiply",
 											children: "Blend: Multiply"
 										}),
-										/* @__PURE__ */ N("option", {
+										/* @__PURE__ */ M("option", {
 											value: "screen",
 											children: "Blend: Screen"
 										}),
-										/* @__PURE__ */ N("option", {
+										/* @__PURE__ */ M("option", {
 											value: "overlay",
 											children: "Blend: Overlay"
 										})
 									]
 								})]
 							}),
-							/* @__PURE__ */ N("div", {
+							/* @__PURE__ */ M("div", {
 								role: "group",
 								"aria-label": "Shadow preset",
 								className: `grid grid-cols-4 ${R}`,
@@ -1926,11 +1926,11 @@ function Ft({ selectedKey: e, selectedSource: t, selectedLabel: n, selectedDispl
 										id: "lg",
 										label: "Deep"
 									}
-								].map((e) => /* @__PURE__ */ N("button", {
+								].map((e) => /* @__PURE__ */ M("button", {
 									type: "button",
 									"aria-pressed": Tn === e.id,
 									onClick: () => {
-										En(e.id), Z({ "box-shadow": tt[e.id] }, `shadow -> ${e.id}`);
+										En(e.id), Z({ "box-shadow": nt[e.id] }, `shadow -> ${e.id}`);
 									},
 									className: z(Tn === e.id, "h-6 text-3xs"),
 									children: e.label
@@ -1938,12 +1938,12 @@ function Ft({ selectedKey: e, selectedSource: t, selectedLabel: n, selectedDispl
 							})
 						]
 					}),
-					Q ? null : /* @__PURE__ */ P(Pt, {
+					Q ? null : /* @__PURE__ */ N(U, {
 						title: g ? "Transform" : "Position & Transform",
 						defaultOpen: g || tr,
 						autoOpen: tr,
 						active: tr,
-						rightSlot: tr ? /* @__PURE__ */ N("button", {
+						rightSlot: tr ? /* @__PURE__ */ M("button", {
 							type: "button",
 							"data-sandbox-reset-xy": !0,
 							onClick: () => {
@@ -1957,10 +1957,10 @@ function Ft({ selectedKey: e, selectedSource: t, selectedLabel: n, selectedDispl
 							children: "Reset"
 						}) : null,
 						children: [
-							g && ce ? /* @__PURE__ */ P("div", {
+							g && ue ? /* @__PURE__ */ N("div", {
 								className: "flex flex-col gap-1.5",
 								children: [
-									/* @__PURE__ */ N("div", {
+									/* @__PURE__ */ M("div", {
 										role: "group",
 										"aria-label": "Align layers",
 										"data-sandbox-align-bar": !0,
@@ -1996,29 +1996,29 @@ function Ft({ selectedKey: e, selectedSource: t, selectedLabel: n, selectedDispl
 												label: "⤓",
 												title: "Align Bottom"
 											}
-										].map((e) => /* @__PURE__ */ N("button", {
+										].map((e) => /* @__PURE__ */ M("button", {
 											type: "button",
 											"aria-label": e.title,
-											onClick: () => ce(e.id),
+											onClick: () => ue(e.id),
 											className: z(!1, "h-6 text-2xs"),
 											children: e.label
 										}, e.id))
 									}),
-									ee && le ? /* @__PURE__ */ N("button", {
+									m && de ? /* @__PURE__ */ M("button", {
 										type: "button",
-										onClick: le,
+										onClick: de,
 										className: "h-6 w-full cursor-pointer rounded-md bg-muted/35 px-2 text-3xs font-medium text-foreground transition-colors hover:bg-accent/60",
 										children: "Group Layers (⌘G)"
 									}) : null,
-									h && ue ? /* @__PURE__ */ N("button", {
+									h && fe ? /* @__PURE__ */ M("button", {
 										type: "button",
-										onClick: ue,
+										onClick: fe,
 										className: "h-6 w-full cursor-pointer rounded-md bg-muted/35 px-2 text-3xs font-medium text-foreground transition-colors hover:bg-accent/60",
 										children: "Ungroup Layers (⇧⌘G)"
 									}) : null
 								]
 							}) : null,
-							g ? null : /* @__PURE__ */ N("div", {
+							g ? null : /* @__PURE__ */ M("div", {
 								role: "group",
 								"aria-label": "Position mode",
 								className: `grid grid-cols-3 ${R}`,
@@ -2035,7 +2035,7 @@ function Ft({ selectedKey: e, selectedSource: t, selectedLabel: n, selectedDispl
 										value: "absolute",
 										label: "Free"
 									}
-								].map((e) => /* @__PURE__ */ N("button", {
+								].map((e) => /* @__PURE__ */ M("button", {
 									type: "button",
 									"aria-pressed": jn === e.value,
 									onClick: () => {
@@ -2045,24 +2045,24 @@ function Ft({ selectedKey: e, selectedSource: t, selectedLabel: n, selectedDispl
 									children: e.label
 								}, e.value))
 							}),
-							/* @__PURE__ */ P("div", {
+							/* @__PURE__ */ N("div", {
 								className: "grid grid-cols-2 gap-1.5",
 								children: [
-									/* @__PURE__ */ N(H, {
+									/* @__PURE__ */ M(H, {
 										axis: "X",
 										ariaLabel: "Offset X (px)",
 										value: `${Fn}px`,
 										range: rt,
 										onCommit: (e) => Yn(String(I(e) ?? 0), Ln, zn, Vn)
 									}),
-									/* @__PURE__ */ N(H, {
+									/* @__PURE__ */ M(H, {
 										axis: "Y",
 										ariaLabel: "Offset Y (px)",
 										value: `${Ln}px`,
 										range: rt,
 										onCommit: (e) => Yn(Fn, String(I(e) ?? 0), zn, Vn)
 									}),
-									/* @__PURE__ */ N(H, {
+									/* @__PURE__ */ M(H, {
 										axis: "Sc%",
 										ariaLabel: "Scale (%)",
 										value: `${zn}%`,
@@ -2070,7 +2070,7 @@ function Ft({ selectedKey: e, selectedSource: t, selectedLabel: n, selectedDispl
 										range: st,
 										onCommit: (e) => Yn(Fn, Ln, String(I(e) ?? 100), Vn)
 									}),
-									/* @__PURE__ */ N(H, {
+									/* @__PURE__ */ M(H, {
 										axis: "Rot",
 										ariaLabel: "Rotate (deg)",
 										value: `${Vn}deg`,
@@ -2080,12 +2080,12 @@ function Ft({ selectedKey: e, selectedSource: t, selectedLabel: n, selectedDispl
 									})
 								]
 							}),
-							g ? null : /* @__PURE__ */ P("div", {
+							g ? null : /* @__PURE__ */ N("div", {
 								className: "flex h-7 items-center justify-between px-0.5 text-2xs",
-								children: [/* @__PURE__ */ N("span", {
+								children: [/* @__PURE__ */ M("span", {
 									className: "text-3xs text-muted-foreground/80",
 									children: "Clip overflow"
-								}), /* @__PURE__ */ N("button", {
+								}), /* @__PURE__ */ M("button", {
 									type: "button",
 									"aria-pressed": Nn === "hidden",
 									onClick: () => {
@@ -2098,14 +2098,14 @@ function Ft({ selectedKey: e, selectedSource: t, selectedLabel: n, selectedDispl
 							})
 						]
 					})
-				] }) : g ? /* @__PURE__ */ P("div", {
+				] }) : g ? /* @__PURE__ */ N("div", {
 					className: "flex flex-col gap-1.5 px-3 py-4 text-left",
 					children: [
-						/* @__PURE__ */ N("div", {
+						/* @__PURE__ */ M("div", {
 							className: "text-2xs font-medium text-foreground",
 							children: "Canvas Properties"
 						}),
-						_ ? /* @__PURE__ */ P("div", {
+						_ ? /* @__PURE__ */ N("div", {
 							className: "font-mono text-2xs text-muted-foreground",
 							children: [
 								_.width,
@@ -2114,43 +2114,43 @@ function Ft({ selectedKey: e, selectedSource: t, selectedLabel: n, selectedDispl
 								" px"
 							]
 						}) : null,
-						/* @__PURE__ */ N("p", {
+						/* @__PURE__ */ M("p", {
 							className: "text-2xs leading-relaxed text-muted-foreground/80",
 							children: "Select a layer on the artboard, or press T, R, or I to add text, shapes, or images."
 						})
 					]
-				}) : /* @__PURE__ */ N("div", {
+				}) : /* @__PURE__ */ M("div", {
 					className: "px-3 py-6 text-center text-2xs leading-relaxed text-muted-foreground/80",
 					children: "Click any block on the artboard or in Layers to customize layout, size, text, and style."
-				}) : /* @__PURE__ */ P("div", {
+				}) : /* @__PURE__ */ N("div", {
 					className: "flex flex-col",
 					children: [
-						/* @__PURE__ */ P("div", {
+						/* @__PURE__ */ N("div", {
 							"data-sandbox-design-diagnostics": !0,
 							className: "flex flex-col border-b border-border/60 bg-background/60",
-							children: [/* @__PURE__ */ P("div", {
+							children: [/* @__PURE__ */ N("div", {
 								className: "flex items-center justify-between gap-1.5 border-b border-border/50 px-3 py-2",
-								children: [/* @__PURE__ */ P("span", {
+								children: [/* @__PURE__ */ N("span", {
 									className: "truncate whitespace-nowrap text-2xs font-medium text-foreground",
 									children: [
 										"Diagnostics (",
-										j.length,
+										A.length,
 										")"
 									]
-								}), /* @__PURE__ */ P("div", {
+								}), /* @__PURE__ */ N("div", {
 									className: "flex shrink-0 items-center gap-1",
-									children: [/* @__PURE__ */ N("button", {
+									children: [/* @__PURE__ */ M("button", {
 										type: "button",
 										"data-sandbox-copy-diagnostics-report": !0,
 										onClick: () => {
-											let e = Ve(), t = Le({
-												diagnostics: j,
+											let e = He(), t = Re({
+												diagnostics: A,
 												recentEdits: Jn,
 												surface: g ? "Artboard" : "Live Site",
 												activeUrl: e.activeUrl,
 												workspaceRoot: te ?? null
 											}), n = () => {
-												ze(!0), window.setTimeout(() => ze(!1), 1800);
+												Be(!0), window.setTimeout(() => Be(!1), 1800);
 											}, r = () => {
 												let e = document.createElement("textarea");
 												e.value = t, e.setAttribute("readonly", ""), e.style.position = "fixed", e.style.opacity = "0", document.body.appendChild(e), e.select();
@@ -2159,19 +2159,19 @@ function Ft({ selectedKey: e, selectedSource: t, selectedLabel: n, selectedDispl
 											};
 											navigator.clipboard?.writeText ? navigator.clipboard.writeText(t).then(n).catch(r) : r();
 										},
-										className: B(Re, "whitespace-nowrap px-1.5 py-0.5 text-3xs font-medium"),
-										children: Re ? "Copied" : "Copy Report"
-									}), j.length > 0 ? /* @__PURE__ */ N("button", {
+										className: B(ze, "whitespace-nowrap px-1.5 py-0.5 text-3xs font-medium"),
+										children: ze ? "Copied" : "Copy Report"
+									}), A.length > 0 ? /* @__PURE__ */ M("button", {
 										type: "button",
 										"data-sandbox-clear-diagnostics": !0,
-										onClick: () => Fe(),
+										onClick: () => Ie(),
 										className: B(!1, "whitespace-nowrap px-1.5 py-0.5 text-3xs"),
 										children: "Clear"
 									}) : null]
 								})]
-							}), j.length > 0 ? /* @__PURE__ */ N("ul", {
+							}), A.length > 0 ? /* @__PURE__ */ M("ul", {
 								className: "max-h-60 divide-y divide-border/40 overflow-y-auto text-2xs",
-								children: j.map((e) => {
+								children: A.map((e) => {
 									let t = {
 										failed: "bg-destructive/15 text-destructive",
 										"preview-only": "bg-warning/20 text-warning-foreground",
@@ -2183,122 +2183,122 @@ function Ft({ selectedKey: e, selectedSource: t, selectedLabel: n, selectedDispl
 										blocked: "Blocked",
 										"css-fallback": "CSS fallback"
 									}, r = e.file ? `${e.file.split(/[\\/]/).pop() || e.file}${e.line === void 0 ? "" : `:${e.line}`}` : null;
-									return /* @__PURE__ */ P("li", {
+									return /* @__PURE__ */ N("li", {
 										className: "space-y-1 px-3 py-2",
 										children: [
-											/* @__PURE__ */ P("div", {
+											/* @__PURE__ */ N("div", {
 												className: "flex items-center justify-between gap-2",
-												children: [/* @__PURE__ */ N("span", {
+												children: [/* @__PURE__ */ M("span", {
 													className: "truncate font-medium text-foreground",
 													children: e.action
-												}), /* @__PURE__ */ N("span", {
+												}), /* @__PURE__ */ M("span", {
 													className: `shrink-0 rounded px-1.5 py-0.5 text-3xs font-medium ${t[e.status]}`,
 													children: n[e.status]
 												})]
 											}),
-											e.targetLabel || e.selector ? /* @__PURE__ */ P("div", {
+											e.targetLabel || e.selector ? /* @__PURE__ */ N("div", {
 												className: "truncate font-mono text-3xs text-muted-foreground",
 												children: [
-													/* @__PURE__ */ N("span", { children: "Target: " }),
-													e.targetLabel ? /* @__PURE__ */ N("span", {
+													/* @__PURE__ */ M("span", { children: "Target: " }),
+													e.targetLabel ? /* @__PURE__ */ M("span", {
 														className: "text-foreground/85",
 														children: e.targetLabel
 													}) : null,
-													e.selector ? /* @__PURE__ */ N("span", {
+													e.selector ? /* @__PURE__ */ M("span", {
 														className: "opacity-75",
 														children: e.targetLabel ? ` (${e.selector})` : e.selector
 													}) : null
 												]
 											}) : null,
-											r ? /* @__PURE__ */ P("div", {
+											r ? /* @__PURE__ */ N("div", {
 												className: "truncate font-mono text-3xs text-muted-foreground",
-												children: ["File: ", /* @__PURE__ */ N("span", {
+												children: ["File: ", /* @__PURE__ */ M("span", {
 													className: "text-foreground/85",
 													children: r
 												})]
 											}) : null,
-											/* @__PURE__ */ N("div", {
+											/* @__PURE__ */ M("div", {
 												className: "break-words text-3xs leading-snug text-muted-foreground",
 												children: e.reason
 											})
 										]
 									}, e.id);
 								})
-							}) : /* @__PURE__ */ N("div", {
+							}) : /* @__PURE__ */ M("div", {
 								className: "px-3 py-2.5 text-3xs text-muted-foreground/80",
 								children: "No issues recorded. Failed, preview-only, or blocked edits appear here with their exact cause."
 							})]
 						}),
-						/* @__PURE__ */ P("div", {
+						/* @__PURE__ */ N("div", {
 							className: "flex items-center justify-between gap-2 border-b border-border/50 px-3 py-2.5",
-							children: [/* @__PURE__ */ P("span", {
+							children: [/* @__PURE__ */ N("span", {
 								className: "text-2xs font-medium text-muted-foreground",
 								children: [
 									"Recent Changes (",
 									Jn.length,
 									")"
 								]
-							}), /* @__PURE__ */ P("div", {
+							}), /* @__PURE__ */ N("div", {
 								className: "flex items-center gap-1",
-								children: [re ? /* @__PURE__ */ N("button", {
+								children: [ie ? /* @__PURE__ */ M("button", {
 									type: "button",
-									onClick: re,
+									onClick: ie,
 									className: B(!1, "px-1.5 py-0.5 text-3xs"),
 									children: "Refresh"
-								}) : null, Jn.length > 0 ? /* @__PURE__ */ N("button", {
+								}) : null, Jn.length > 0 ? /* @__PURE__ */ M("button", {
 									type: "button",
-									onClick: () => Ye(),
+									onClick: () => Xe(),
 									className: B(!1, "px-1.5 py-0.5 text-3xs"),
 									children: "Clear"
 								}) : null]
 							})]
 						}),
-						Jn.length > 0 ? /* @__PURE__ */ N("ul", {
+						Jn.length > 0 ? /* @__PURE__ */ M("ul", {
 							className: "divide-y divide-border/40 text-2xs",
-							children: Jn.map((e) => /* @__PURE__ */ P("li", {
+							children: Jn.map((e) => /* @__PURE__ */ N("li", {
 								className: "px-3 py-2",
-								children: [/* @__PURE__ */ N("div", {
+								children: [/* @__PURE__ */ M("div", {
 									className: "font-medium text-foreground",
 									children: e.summary
-								}), /* @__PURE__ */ P("div", {
+								}), /* @__PURE__ */ N("div", {
 									className: "mt-0.5 flex items-center justify-between gap-2 font-mono text-3xs text-muted-foreground/80",
-									children: [/* @__PURE__ */ P("span", {
+									children: [/* @__PURE__ */ N("span", {
 										className: "truncate",
 										children: [
 											e.file.split("/").pop(),
 											":",
 											e.line
 										]
-									}), e.technicalSummary ? /* @__PURE__ */ N("span", {
+									}), e.technicalSummary ? /* @__PURE__ */ M("span", {
 										className: "shrink-0 opacity-75",
 										children: e.technicalSummary
 									}) : null]
 								})]
 							}, e.id))
-						}) : /* @__PURE__ */ N("div", {
+						}) : /* @__PURE__ */ M("div", {
 							className: "px-3 py-6 text-center text-2xs leading-relaxed text-muted-foreground/80",
 							children: "No changes recorded yet. Your edits save automatically and appear here in plain English."
 						}),
-						!g && ne ? /* @__PURE__ */ P("div", {
+						!g && re ? /* @__PURE__ */ N("div", {
 							className: "flex flex-col gap-2 border-t border-border/50 px-3 py-2.5",
-							children: [/* @__PURE__ */ P("div", {
+							children: [/* @__PURE__ */ N("div", {
 								className: "flex items-center justify-between",
-								children: [/* @__PURE__ */ N("span", {
+								children: [/* @__PURE__ */ M("span", {
 									className: "text-2xs font-medium text-muted-foreground",
 									children: "Code Diff"
-								}), /* @__PURE__ */ N("button", {
+								}), /* @__PURE__ */ M("button", {
 									type: "button",
-									onClick: () => Me((e) => !e),
-									className: B(je, "px-1.5 py-0.5 text-3xs font-medium"),
-									children: je ? "Hide code diff" : "Show code diff"
+									onClick: () => Ne((e) => !e),
+									className: B(Me, "px-1.5 py-0.5 text-3xs font-medium"),
+									children: Me ? "Hide code diff" : "Show code diff"
 								})]
-							}), je ? /* @__PURE__ */ N("pre", {
+							}), Me ? /* @__PURE__ */ M("pre", {
 								className: "max-h-64 overflow-auto rounded-md bg-muted/35 p-2 font-mono text-3xs leading-relaxed",
 								children: (() => {
 									let e = 0;
-									return ne.split("\n").map((t) => {
+									return re.split("\n").map((t) => {
 										let n = e;
-										return e += t.length + 1, /* @__PURE__ */ N("span", {
+										return e += t.length + 1, /* @__PURE__ */ M("span", {
 											className: `block whitespace-pre ${t.startsWith("+") && !t.startsWith("+++") ? "text-success" : t.startsWith("-") && !t.startsWith("---") ? "text-destructive" : t.startsWith("@@") || t.startsWith("diff --git") ? "text-info" : "text-muted-foreground"}`,
 											children: t || " "
 										}, n);
@@ -2313,63 +2313,63 @@ function Ft({ selectedKey: e, selectedSource: t, selectedLabel: n, selectedDispl
 	});
 }
 // src/ui/gtShim.tsx
+function Ft({ children: e }) {
+	return /* @__PURE__ */ M(Ze, { children: e });
+}
 function It({ children: e }) {
-	return /* @__PURE__ */ N(Xe, { children: e });
+	return /* @__PURE__ */ M(Ze, { children: e });
 }
-function Lt({ children: e }) {
-	return /* @__PURE__ */ N(Xe, { children: e });
-}
-function Rt() {
+function Lt() {
 	return (e, ...t) => e.reduce((e, n, r) => e + n + (r < t.length ? String(t[r]) : ""), "");
 }
 // src/ui/DesignRightPanel.tsx
-function zt({ inspectorProps: e }) {
-	let t = Rt(), n = Ie();
-	return /* @__PURE__ */ P("aside", {
+function Rt({ inspectorProps: e }) {
+	let t = Lt(), n = Le();
+	return /* @__PURE__ */ N("aside", {
 		"data-sandbox-design-right-panel": !0,
 		className: "flex h-full w-64 shrink-0 flex-col border-l border-border/50 bg-sidebar/95",
-		children: [n.length > 0 ? /* @__PURE__ */ P("div", {
+		children: [n.length > 0 ? /* @__PURE__ */ N("div", {
 			className: "flex h-8 shrink-0 items-center justify-between gap-2 border-b border-border/50 px-3",
-			children: [/* @__PURE__ */ P("div", {
+			children: [/* @__PURE__ */ N("div", {
 				className: "flex items-center gap-1.5 text-2xs font-medium text-muted-foreground",
-				children: [/* @__PURE__ */ N(v, { className: "size-3" }), /* @__PURE__ */ N("span", { children: /* @__PURE__ */ N(It, { children: "Design" }) })]
-			}), /* @__PURE__ */ P("button", {
+				children: [/* @__PURE__ */ M(v, { className: "size-3" }), /* @__PURE__ */ M("span", { children: /* @__PURE__ */ M(Ft, { children: "Design" }) })]
+			}), /* @__PURE__ */ N("button", {
 				type: "button",
-				onClick: () => ze("changes"),
+				onClick: () => Be("changes"),
 				"aria-label": t`Open Design diagnostics in Changes tab`,
 				className: "inline-flex h-6 shrink-0 cursor-pointer items-center gap-1 rounded-md bg-destructive/10 px-1.5 text-3xs font-medium text-destructive transition-colors hover:bg-destructive/20",
-				children: [/* @__PURE__ */ N(te, { className: "size-3" }), /* @__PURE__ */ N("span", { children: /* @__PURE__ */ P(It, { children: [
+				children: [/* @__PURE__ */ M(te, { className: "size-3" }), /* @__PURE__ */ M("span", { children: /* @__PURE__ */ N(Ft, { children: [
 					"Issues (",
-					/* @__PURE__ */ N(Lt, { children: n.length }),
+					/* @__PURE__ */ M(It, { children: n.length }),
 					")"
 				] }) })]
 			})]
-		}) : null, /* @__PURE__ */ N("div", {
+		}) : null, /* @__PURE__ */ M("div", {
 			className: "flex min-h-0 flex-1 flex-col overflow-hidden",
-			children: /* @__PURE__ */ N("div", {
+			children: /* @__PURE__ */ M("div", {
 				className: "min-h-0 flex-1 overflow-y-auto [&>aside]:w-full [&>aside]:border-l-0",
-				children: /* @__PURE__ */ N(Ft, { ...e })
+				children: /* @__PURE__ */ M(Pt, { ...e })
 			})
 		})]
 	});
 }
 // src/ui/hostKit.tsx
-var U = null;
-function Bt(e) {
-	U = e;
+var W = null;
+function zt(e) {
+	W = e;
 }
-function Vt() {
-	if (!U) throw Error("Design extension SDK is not initialized.");
-	return U;
+function Bt() {
+	if (!W) throw Error("Design extension SDK is not initialized.");
+	return W;
 }
-function Ht(...e) {
-	return U?.ui?.cn ? U.ui.cn(...e) : e.filter(Boolean).join(" ");
+function Vt(...e) {
+	return W?.ui?.cn ? W.ui.cn(...e) : e.filter(Boolean).join(" ");
 }
 typeof navigator < "u" && navigator.userAgent.toLowerCase().includes("electron");
-function W({ className: e, variant: t = "outline", size: n = "default", children: r, ...i }) {
-	return /* @__PURE__ */ N("button", {
+function G({ className: e, variant: t = "outline", size: n = "default", children: r, ...i }) {
+	return /* @__PURE__ */ M("button", {
 		type: "button",
-		className: Ht("inline-flex cursor-pointer items-center justify-center gap-1.5 rounded-md font-medium transition-colors disabled:pointer-events-none disabled:opacity-50", n === "xs" ? "h-6 px-2 text-xs" : n === "sm" ? "h-7 px-2.5 text-xs" : n === "icon" ? "size-8" : n === "icon-xs" ? "size-6" : "h-8 px-3 text-xs", t === "default" ? "bg-primary text-primary-foreground hover:bg-primary/90" : t === "ghost" ? "hover:bg-accent hover:text-accent-foreground" : t === "secondary" ? "bg-secondary text-secondary-foreground hover:bg-secondary/80" : "border border-border bg-background text-foreground hover:bg-accent", e),
+		className: Vt("inline-flex cursor-pointer items-center justify-center gap-1.5 rounded-md font-medium transition-colors disabled:pointer-events-none disabled:opacity-50", n === "xs" ? "h-6 px-2 text-xs" : n === "sm" ? "h-7 px-2.5 text-xs" : n === "icon" ? "size-8" : n === "icon-xs" ? "size-6" : "h-8 px-3 text-xs", t === "default" ? "bg-primary text-primary-foreground hover:bg-primary/90" : t === "ghost" ? "hover:bg-accent hover:text-accent-foreground" : t === "secondary" ? "bg-secondary text-secondary-foreground hover:bg-secondary/80" : "border border-border bg-background text-foreground hover:bg-accent", e),
 		...i,
 		children: r
 	});
@@ -2378,24 +2378,24 @@ n({
 	open: !1,
 	setOpen: () => {}
 });
-function Ut({ title: e = "Design Mode", onBackToBuild: t }) {
-	return /* @__PURE__ */ P("div", {
+function Ht({ title: e = "Design Mode", onBackToBuild: t }) {
+	return /* @__PURE__ */ N("div", {
 		className: "flex h-11 shrink-0 items-center justify-between border-b border-border/60 px-3",
-		children: [/* @__PURE__ */ N("span", {
+		children: [/* @__PURE__ */ M("span", {
 			className: "text-xs font-semibold text-foreground",
 			children: e
-		}), /* @__PURE__ */ N("button", {
+		}), /* @__PURE__ */ M("button", {
 			type: "button",
 			onClick: () => {
-				t ? t() : U?.setWorkspaceMode("code");
+				t ? t() : W?.setWorkspaceMode("code");
 			},
 			className: "cursor-pointer rounded-md border border-border/70 px-2 py-0.5 text-[11px] text-muted-foreground hover:bg-accent hover:text-foreground",
 			children: "Build"
 		})]
 	});
 }
-function Wt() {
-	return s((e) => U?.workspace.subscribeScope(e) ?? (() => {}), () => U?.workspace.getActiveScope() ?? {
+function Ut() {
+	return s((e) => W?.workspace.subscribeScope(e) ?? (() => {}), () => W?.workspace.getActiveScope() ?? {
 		environmentId: null,
 		projectId: null,
 		threadId: null,
@@ -2407,271 +2407,135 @@ function Wt() {
 		workspaceRoot: null
 	}));
 }
-async function G(e, t) {
-	if (!U) throw Error("Design extension SDK is not initialized.");
-	return await U.http.fetch(e, t);
-}
-// src/ui/DesignSurfaceOverlay.tsx
-var K = {
-	hoverBox: null,
-	selectedBox: null,
-	tabId: null
-}, Gt = null, Kt = /* @__PURE__ */ new Set();
-function q() {
-	for (let e of Kt) e();
-}
-function qt(e) {
-	Gt = e;
-}
-function Jt(e) {
-	K.tabId !== e && (K = {
-		...K,
-		tabId: e
-	}, q());
-}
-function Yt(e) {
-	K = {
-		...K,
-		selectedBox: e
-	}, q();
-}
-function Xt() {
-	K = {
-		...K,
-		hoverBox: null,
-		selectedBox: null
-	}, q();
-}
-function Zt() {
-	return s((e) => (Kt.add(e), () => Kt.delete(e)), () => K, () => K);
-}
-function Qt({ clientToPage: e, pageToDisplay: t, sendWheel: n }) {
-	let r = Wt(), i = Zt(), o = a(!1), s = a(0), c = r.threadId ?? "liveui-default", l = async (e, t) => {
-		if (!i.tabId) return null;
-		let n = await G("/pick", {
-			method: "POST",
-			headers: { "content-type": "application/json" },
-			body: JSON.stringify({
-				threadId: c,
-				tabId: i.tabId,
-				x: e,
-				y: t
-			})
-		}).catch(() => null);
-		return n?.ok ? (await n.json().catch(() => null))?.element ?? null : null;
-	}, u = (t) => {
-		let n = e(t.clientX, t.clientY);
-		n && i.tabId && l(n.x, n.y).then((e) => {
-			e && (e.rect && (K = {
-				...K,
-				selectedBox: {
-					...e.rect,
-					label: e.label ?? e.tagName ?? null
-				}
-			}, q()), Gt?.(e));
-		});
-	}, d = (t) => {
-		let n = performance.now();
-		if (o.current || n - s.current < 120) return;
-		let r = e(t.clientX, t.clientY);
-		r && i.tabId && (o.current = !0, s.current = n, l(r.x, r.y).then((e) => {
-			K = {
-				...K,
-				hoverBox: e?.rect ? {
-					...e.rect,
-					label: e.label ?? e.tagName ?? null
-				} : null
-			}, q();
-		}).finally(() => {
-			o.current = !1;
-		}));
-	}, f = () => {
-		K.hoverBox && (K = {
-			...K,
-			hoverBox: null
-		}, q());
-	}, p = i.selectedBox ? t(i.selectedBox) : null, m = i.hoverBox ? t(i.hoverBox) : null;
-	return /* @__PURE__ */ P("div", {
-		onClick: u,
-		onMouseMove: d,
-		onMouseLeave: f,
-		onWheel: (t) => {
-			let r = e(t.clientX, t.clientY);
-			r && n(t.deltaX, t.deltaY, r.x, r.y);
-		},
-		className: "absolute inset-0 cursor-crosshair",
-		children: [m ? /* @__PURE__ */ N("div", {
-			className: "pointer-events-none absolute border border-primary/60 bg-primary/5",
-			style: {
-				left: m.left,
-				top: m.top,
-				width: m.width,
-				height: m.height
-			}
-		}) : null, p ? /* @__PURE__ */ N("div", {
-			className: "pointer-events-none absolute border-2 border-primary bg-primary/10",
-			style: {
-				left: p.left,
-				top: p.top,
-				width: p.width,
-				height: p.height
-			},
-			children: i.selectedBox?.label ? /* @__PURE__ */ N("span", {
-				className: "absolute -top-5 left-0 rounded bg-primary px-1.5 py-0.5 text-[10px] font-medium text-primary-foreground shadow-sm",
-				children: i.selectedBox.label
-			}) : null
-		}) : null]
-	});
+async function K(e, t) {
+	if (!W) throw Error("Design extension SDK is not initialized.");
+	return await W.http.fetch(e, t);
 }
 // src/ui/DesignWorkspaceCanvas.tsx
-var J = "liveui-preview", $t = {
+var q = {
 	activeTool: "select",
 	layers: [],
 	selected: null,
-	previewTabId: J,
 	previewUrl: null,
+	proxyUrl: null,
 	viewport: "desktop",
 	pickActive: !0,
 	serverStatus: "idle",
 	serverError: null,
 	saveError: null
-}, en = /* @__PURE__ */ new Set();
-function tn() {
-	for (let e of en) e();
+}, Wt = /* @__PURE__ */ new Set(), Gt = null;
+function Kt() {
+	for (let e of Wt) e();
 }
-function Y(e) {
-	$t = {
-		...$t,
+function J(e) {
+	q = {
+		...q,
 		...e
-	}, tn();
+	}, Kt();
 }
-function nn(e) {
-	tn();
+function qt(e) {
+	Kt();
 }
-function rn() {
+function Jt() {
 	let [, e] = o(0);
 	return i(() => {
 		let t = () => e((e) => e + 1);
-		return en.add(t), () => {
-			en.delete(t);
+		return Wt.add(t), () => {
+			Wt.delete(t);
 		};
-	}, []), $t;
+	}, []), q;
 }
-function an(e) {
+function Y(e) {
+	Gt?.postMessage(e, "*");
+}
+function Yt(e) {
 	return e ? e.split(/[/\\]/).filter(Boolean).at(-1) ?? e : "No project";
 }
-function on(e) {
-	return {
-		source: e.source ?? null,
-		label: e.label ?? e.tagName ?? null,
-		componentName: e.componentName ?? null,
-		tagName: e.tagName ?? null,
-		className: e.className ?? null,
-		textContent: e.textContent ?? null,
-		computedStyles: e.computedStyles ?? null,
-		selector: e.selector ?? null
-	};
-}
-async function sn(e, t) {
-	let n = await G("/layers", {
-		method: "POST",
-		headers: { "content-type": "application/json" },
-		body: JSON.stringify({
-			threadId: e,
-			tabId: t
-		})
-	}).catch(() => null);
-	if (!n?.ok) return;
-	let r = await n.json().catch(() => null);
-	Array.isArray(r?.layers) && Y({ layers: r.layers });
-}
-function cn() {
-	let e = Vt(), t = Wt(), n = rn(), [s, c] = o(n.previewUrl ?? ""), [l, u] = o(""), d = a(null), f = a(null), p = a(null), m = a(null), ee = t.threadId ?? "liveui-default", h = n.previewTabId ?? J, g = e.preview.Surface, _ = r(() => {
-		sn(ee, h);
-	}, [ee, h]);
-	i(() => (Jt(h), qt((e) => {
+function Xt() {
+	let e = Bt(), t = Ut(), n = Jt(), [s, c] = o(n.previewUrl ?? ""), [l, u] = o(""), d = a(null), f = a(null);
+	i(() => {
+		let e = (e) => {
+			let t = e.data;
+			t && typeof t == "object" && (t.type === "liveui:ready" ? (Array.isArray(t.layers) && J({ layers: t.layers }), Y({
+				type: "liveui:set-mode",
+				pickActive: q.pickActive
+			})) : t.type === "liveui:layers" && Array.isArray(t.layers) ? J({ layers: t.layers }) : t.type === "liveui:selected" && t.element && J({
+				selected: t.element,
+				saveError: null
+			}));
+		};
+		return window.addEventListener("message", e), () => window.removeEventListener("message", e);
+	}, []), i(() => {
 		Y({
-			selected: on(e),
-			saveError: null
+			type: "liveui:set-mode",
+			pickActive: n.pickActive
 		});
-	}), () => {
-		qt(null);
-	}), [h]);
-	let v = r((e) => {
-		p.current = e, Xt(), f.current?.navigate(e);
-	}, []), te = r(async (e) => {
-		Y({
+	}, [n.pickActive]);
+	let p = r(async (e) => {
+		J({
 			serverStatus: "starting",
 			serverError: null
 		});
-		let t = await G("/preview/start", {
+		let t = await K("/preview/start", {
 			method: "POST",
 			headers: { "content-type": "application/json" },
 			body: JSON.stringify({ workspaceRoot: e })
 		}).catch(() => null);
 		if (!t?.ok) {
-			Y({
+			J({
 				serverStatus: "error",
 				serverError: "Could not start the project dev server automatically."
 			});
 			return;
 		}
 		let n = await t.json().catch(() => null);
-		n && (Y({
+		n && (J({
 			serverStatus: n.status,
 			serverError: n.error,
-			...n.url ? {
-				previewUrl: n.url,
-				previewTabId: J
-			} : {}
-		}), n.url && (c(n.url), Jt(J), v(n.url)));
-	}, [v]);
+			...n.url ? { previewUrl: n.url } : {},
+			...n.proxyUrl ? { proxyUrl: n.proxyUrl } : {}
+		}), n.url && c(n.url));
+	}, []);
 	i(() => {
 		let e = t.workspaceRoot;
-		e && d.current !== e && (d.current = e, te(e));
-	}, [t.workspaceRoot, te]), i(() => {
+		e && d.current !== e && (d.current = e, p(e));
+	}, [t.workspaceRoot, p]), i(() => {
 		if (n.serverStatus !== "starting" || !t.workspaceRoot) return;
 		let e = window.setInterval(() => {
-			G(`/preview/status?workspaceRoot=${encodeURIComponent(t.workspaceRoot)}`).then((e) => e.ok ? e.json() : null).then((e) => {
-				e && (Y({
+			K(`/preview/status?workspaceRoot=${encodeURIComponent(t.workspaceRoot)}`).then((e) => e.ok ? e.json() : null).then((e) => {
+				e && (J({
 					serverStatus: e.status,
 					serverError: e.error,
-					...e.url ? {
-						previewUrl: e.url,
-						previewTabId: J
-					} : {}
-				}), e.url && (c(e.url), Jt(J), v(e.url)));
+					...e.url ? { previewUrl: e.url } : {},
+					...e.proxyUrl ? { proxyUrl: e.proxyUrl } : {}
+				}), e.url && c(e.url));
 			}).catch(() => void 0);
 		}, 900);
 		return () => window.clearInterval(e);
-	}, [
-		t.workspaceRoot,
-		n.serverStatus,
-		v
-	]), i(() => {
-		n.previewUrl && n.previewUrl !== p.current && v(n.previewUrl);
-	}, [n.previewUrl, v]);
-	let y = () => {
+	}, [t.workspaceRoot, n.serverStatus]);
+	let ee = async () => {
 		let e = s.trim();
 		if (!e) return;
 		let t = /^https?:\/\//i.test(e) ? e : `http://${e}`;
-		Jt(J), Y({
+		J({
 			previewUrl: t,
-			previewTabId: J
-		}), v(t);
-	}, b = async (e) => {
+			proxyUrl: (await (await K("/preview/proxy", {
+				method: "POST",
+				headers: { "content-type": "application/json" },
+				body: JSON.stringify({ url: t })
+			}).catch(() => null))?.json().catch(() => null))?.proxyUrl ?? t,
+			layers: [],
+			selected: null
+		});
+	}, m = async (e) => {
 		let r = n.selected;
-		r ? (Y({ saveError: null }), r.selector && (e.css || typeof e.text == "string") && G("/preview/apply-dom", {
-			method: "POST",
-			headers: { "content-type": "application/json" },
-			body: JSON.stringify({
-				threadId: ee,
-				tabId: h,
-				selector: r.selector,
-				...e.css ? { css: e.css } : {},
-				...typeof e.text == "string" ? { text: e.text } : {}
-			})
-		}).catch(() => void 0), !t.workspaceRoot || !r.source ? Y({ saveError: "Live preview updated. This element has no source-map tag — use 'Apply with AI' below to write it to code." }) : (await G("/apply", {
+		r ? (J({ saveError: null }), r.selector && Y({
+			type: "liveui:apply-dom",
+			selector: r.selector,
+			...e.css ? { css: e.css } : {},
+			...typeof e.text == "string" ? { text: e.text } : {},
+			...e.reorder ? { reorder: e.reorder } : {}
+		}), !t.workspaceRoot || !r.source ? J({ saveError: "Live preview updated. This element has no source-map tag — use 'Apply with AI' below to save it to code." }) : (await K("/apply", {
 			method: "POST",
 			headers: { "content-type": "application/json" },
 			body: JSON.stringify({
@@ -2679,8 +2543,8 @@ function cn() {
 				source: r.source,
 				...e
 			})
-		}).catch(() => null))?.ok || Y({ saveError: "Failed to write visual edit to source file." })) : Y({ saveError: "Click any element on the page first to edit its styles or text." });
-	}, ne = async () => {
+		}).catch(() => null))?.ok || J({ saveError: "Failed to write visual edit to source file." })) : J({ saveError: "Click any element on the page first to edit its styles or text." });
+	}, h = async () => {
 		let r = l.trim();
 		r && (u(""), await e.agent.openWithContext({
 			prompt: r,
@@ -2690,44 +2554,44 @@ function cn() {
 				selected: n.selected
 			}
 		}));
-	}, re = n.viewport === "mobile" ? "390px" : n.viewport === "tablet" ? "820px" : "100%", x = an(t.workspaceRoot);
-	return /* @__PURE__ */ P("div", {
+	}, g = n.viewport === "mobile" ? "390px" : n.viewport === "tablet" ? "820px" : "100%", _ = Yt(t.workspaceRoot), v = n.proxyUrl ?? n.previewUrl;
+	return /* @__PURE__ */ N("div", {
 		className: "flex h-full min-h-0 flex-col bg-background",
-		children: [/* @__PURE__ */ P("div", {
+		children: [/* @__PURE__ */ N("div", {
 			className: "flex h-11 shrink-0 items-center justify-between gap-2 border-b border-border/60 px-3",
-			children: [/* @__PURE__ */ P("div", {
+			children: [/* @__PURE__ */ N("div", {
 				className: "flex min-w-0 flex-1 items-center gap-2",
-				children: [/* @__PURE__ */ P("span", {
+				children: [/* @__PURE__ */ N("span", {
 					className: "inline-flex items-center gap-1.5 rounded-md bg-muted/60 px-2 py-1 text-xs font-medium text-foreground",
-					children: [/* @__PURE__ */ N("span", { className: `size-1.5 rounded-full ${n.serverStatus === "running" || n.previewUrl ? "bg-emerald-500" : n.serverStatus === "starting" ? "bg-amber-400" : "bg-muted-foreground/50"}` }), /* @__PURE__ */ N("span", {
+					children: [/* @__PURE__ */ M("span", { className: `size-1.5 rounded-full ${n.serverStatus === "running" || n.previewUrl ? "bg-emerald-500" : n.serverStatus === "starting" ? "bg-amber-400" : "bg-muted-foreground/50"}` }), /* @__PURE__ */ M("span", {
 						className: "max-w-36 truncate",
-						children: x
+						children: _
 					})]
-				}), /* @__PURE__ */ P("form", {
+				}), /* @__PURE__ */ N("form", {
 					className: "flex min-w-0 max-w-sm flex-1 items-center gap-1.5",
 					onSubmit: (e) => {
-						e.preventDefault(), y();
+						e.preventDefault(), ee();
 					},
-					children: [/* @__PURE__ */ N("input", {
+					children: [/* @__PURE__ */ M("input", {
 						type: "text",
 						value: s,
 						onChange: (e) => c(e.target.value),
 						placeholder: n.serverStatus === "starting" ? "Starting project dev server…" : "http://localhost:3000",
 						className: "h-7 min-w-0 flex-1 rounded-md border border-border bg-muted/40 px-2.5 text-xs text-foreground outline-none focus:border-primary"
-					}), /* @__PURE__ */ N(W, {
+					}), /* @__PURE__ */ M(G, {
 						size: "xs",
 						variant: "outline",
 						type: "submit",
 						children: "Go"
 					})]
 				})]
-			}), /* @__PURE__ */ P("div", {
+			}), /* @__PURE__ */ N("div", {
 				className: "flex items-center gap-1.5",
 				children: [
-					/* @__PURE__ */ N(W, {
+					/* @__PURE__ */ M(G, {
 						size: "xs",
 						variant: n.pickActive ? "default" : "outline",
-						onClick: () => Y({ pickActive: !n.pickActive }),
+						onClick: () => J({ pickActive: !n.pickActive }),
 						title: n.pickActive ? "Click elements on the page to select & edit" : "Interact with the live website normally",
 						children: n.pickActive ? "Select" : "Interact"
 					}),
@@ -2735,19 +2599,19 @@ function cn() {
 						"desktop",
 						"tablet",
 						"mobile"
-					].map((e) => /* @__PURE__ */ N(W, {
+					].map((e) => /* @__PURE__ */ M(G, {
 						size: "xs",
 						variant: n.viewport === e ? "secondary" : "ghost",
-						onClick: () => Y({ viewport: e }),
+						onClick: () => J({ viewport: e }),
 						children: e[0].toUpperCase() + e.slice(1)
 					}, e)),
-					t.workspaceRoot ? /* @__PURE__ */ N(W, {
+					t.workspaceRoot ? /* @__PURE__ */ M(G, {
 						size: "xs",
 						variant: "ghost",
-						onClick: () => void te(t.workspaceRoot),
+						onClick: () => void p(t.workspaceRoot),
 						children: "Restart"
 					}) : null,
-					/* @__PURE__ */ N(W, {
+					/* @__PURE__ */ M(G, {
 						size: "xs",
 						variant: "outline",
 						onClick: () => e.setWorkspaceMode("code"),
@@ -2755,74 +2619,69 @@ function cn() {
 					})
 				]
 			})]
-		}), /* @__PURE__ */ P("div", {
+		}), /* @__PURE__ */ N("div", {
 			className: "flex min-h-0 flex-1 overflow-hidden",
-			children: [/* @__PURE__ */ P("div", {
+			children: [/* @__PURE__ */ N("div", {
 				className: "relative flex min-w-0 flex-1 flex-col overflow-hidden bg-muted/20",
-				children: [n.previewUrl ? /* @__PURE__ */ N("div", {
+				children: [v ? /* @__PURE__ */ M("div", {
 					className: "relative flex min-h-0 flex-1 items-stretch justify-center overflow-auto p-3",
-					children: /* @__PURE__ */ N("div", {
+					children: /* @__PURE__ */ M("div", {
 						className: "relative h-full overflow-hidden rounded-lg border border-border/70 bg-background shadow-sm transition-[width]",
-						style: { width: re },
-						children: t.environmentId ? /* @__PURE__ */ N(g, {
-							ref: f,
-							environmentId: t.environmentId,
-							threadId: ee,
-							tabId: h,
-							visible: !0,
-							hideControlBar: !0,
-							interceptPointer: n.pickActive,
-							overlay: n.pickActive ? Qt : void 0,
-							onFirstFrame: _,
-							onControl: (e) => {
-								e?.controller === "you" && n.previewUrl && m.current !== n.previewUrl && (m.current = n.previewUrl, f.current?.navigate(n.previewUrl));
+						style: { width: g },
+						children: /* @__PURE__ */ M("iframe", {
+							ref: (e) => {
+								f.current = e, Gt = e?.contentWindow ?? null;
 							},
-							className: "h-full w-full"
-						}, `${t.environmentId}:${ee}:${h}`) : /* @__PURE__ */ N("iframe", {
+							onLoad: () => {
+								Gt = f.current?.contentWindow ?? null, Y({
+									type: "liveui:set-mode",
+									pickActive: n.pickActive
+								}), Y({ type: "liveui:get-layers" });
+							},
 							title: "LiveUI Target",
-							src: n.previewUrl,
+							src: v,
 							className: "h-full w-full border-0 bg-white"
 						})
 					})
-				}) : /* @__PURE__ */ P("div", {
+				}) : /* @__PURE__ */ N("div", {
 					className: "mx-auto flex w-full max-w-lg flex-1 flex-col items-center justify-center gap-3 p-6 text-center",
 					children: [
-						/* @__PURE__ */ N("h1", {
+						/* @__PURE__ */ M("h1", {
 							className: "text-base font-semibold text-foreground",
-							children: n.serverStatus === "starting" ? `Starting ${x}…` : t.workspaceRoot ? `Ready to inspect ${x}` : "Open a project or URL in LiveUI"
+							children: n.serverStatus === "starting" ? `Starting ${_}…` : t.workspaceRoot ? `Ready to inspect ${_}` : "Open a project or URL in LiveUI"
 						}),
-						/* @__PURE__ */ N("p", {
+						/* @__PURE__ */ M("p", {
 							className: "text-xs leading-relaxed text-muted-foreground",
 							children: n.serverError ? n.serverError : n.serverStatus === "no-script" ? "No dev script found in package.json. Enter a running URL above or ask your Sandbox AI to set up and run this project." : "LiveUI automatically starts your active project's dev server so you can inspect elements and edit styles straight into code."
 						}),
-						/* @__PURE__ */ P("div", {
+						/* @__PURE__ */ N("div", {
 							className: "flex flex-wrap items-center justify-center gap-2",
-							children: [t.workspaceRoot ? /* @__PURE__ */ N(W, {
+							children: [t.workspaceRoot ? /* @__PURE__ */ M(G, {
 								size: "sm",
 								variant: "default",
 								disabled: n.serverStatus === "starting",
-								onClick: () => void te(t.workspaceRoot),
-								children: n.serverStatus === "starting" ? "Starting…" : `Start ${x}`
-							}) : null, /* @__PURE__ */ N(W, {
+								onClick: () => void p(t.workspaceRoot),
+								children: n.serverStatus === "starting" ? "Starting…" : `Start ${_}`
+							}) : null, /* @__PURE__ */ M(G, {
 								size: "sm",
 								variant: "outline",
-								onClick: () => void e.agent.openWithContext({ prompt: `Set up and start ${x} so I can inspect and visually edit it in LiveUI.` }),
+								onClick: () => void e.agent.openWithContext({ prompt: `Set up and start ${_} so I can inspect and visually edit it in LiveUI.` }),
 								children: "Set up with AI"
 							})]
 						})
 					]
-				}), /* @__PURE__ */ P("form", {
+				}), /* @__PURE__ */ N("form", {
 					onSubmit: (e) => {
-						e.preventDefault(), ne();
+						e.preventDefault(), h();
 					},
 					className: "flex shrink-0 items-center gap-2 border-t border-border/60 bg-background/95 px-3 py-2",
-					children: [/* @__PURE__ */ N("input", {
+					children: [/* @__PURE__ */ M("input", {
 						type: "text",
 						value: l,
 						onChange: (e) => u(e.target.value),
 						placeholder: "Ask AI to edit this page (e.g. 'Make the hero heading bolder and add more breathing room')…",
 						className: "h-8 min-w-0 flex-1 rounded-lg border border-border bg-muted/40 px-3 text-xs text-foreground outline-none focus:border-primary"
-					}), /* @__PURE__ */ N(W, {
+					}), /* @__PURE__ */ M(G, {
 						size: "sm",
 						variant: "default",
 						type: "submit",
@@ -2830,7 +2689,7 @@ function cn() {
 						children: "Apply with AI"
 					})]
 				})]
-			}), /* @__PURE__ */ N(zt, { inspectorProps: {
+			}), /* @__PURE__ */ M(Rt, { inspectorProps: {
 				selectedSource: n.selected?.source ?? null,
 				selectedLabel: n.selected?.label ?? null,
 				selectedTagName: n.selected?.tagName ?? null,
@@ -2840,28 +2699,28 @@ function cn() {
 				pickActive: n.pickActive,
 				activeWorkspaceRoot: t.workspaceRoot ?? null,
 				saveError: n.saveError,
-				onDismissSaveError: () => Y({ saveError: null }),
-				onPickElement: () => Y({ pickActive: !n.pickActive }),
-				onApplyCss: (e, t) => void b({
+				onDismissSaveError: () => J({ saveError: null }),
+				onPickElement: () => J({ pickActive: !n.pickActive }),
+				onApplyCss: (e, t) => void m({
 					css: e,
 					summary: t
 				}),
-				onApplyStyle: (e, t) => void b({
+				onApplyStyle: (e, t) => void m({
 					style: {
 						prop: e,
 						value: t
 					},
 					summary: `Update ${e}`
 				}),
-				onApplyText: (e) => void b({
+				onApplyText: (e) => void m({
 					text: e,
 					summary: "Update text"
 				}),
-				onRemoveClass: (e) => void b({
+				onRemoveClass: (e) => void m({
 					removeClass: e,
 					summary: `Remove ${e}`
 				}),
-				onReorderSibling: (e) => void b({
+				onReorderSibling: (e) => void m({
 					reorder: e,
 					summary: `Move block ${e}`
 				})
@@ -2869,86 +2728,73 @@ function cn() {
 		})]
 	});
 }
-function ln() {
-	let e = Wt(), t = rn(), n = e.threadId ?? "liveui-default", r = t.previewTabId ?? J, i = (e) => {
-		e.selector && G("/pick", {
-			method: "POST",
-			headers: { "content-type": "application/json" },
-			body: JSON.stringify({
-				threadId: n,
-				tabId: r,
-				selector: e.selector
-			})
-		}).then((e) => e.ok ? e.json() : null).then((e) => {
-			e?.element && (e.element.rect && Yt({
-				...e.element.rect,
-				label: e.element.label ?? e.element.tagName ?? null
-			}), Y({
-				selected: on(e.element),
-				saveError: null
-			}));
-		}).catch(() => void 0);
-	};
-	return /* @__PURE__ */ P("aside", {
+function Zt() {
+	let e = Jt();
+	return /* @__PURE__ */ N("aside", {
 		className: "flex h-full w-full flex-col bg-sidebar/95",
-		children: [/* @__PURE__ */ N(Ut, { title: "Layers" }), /* @__PURE__ */ P("div", {
+		children: [/* @__PURE__ */ M(Ht, { title: "Layers" }), /* @__PURE__ */ N("div", {
 			className: "flex flex-1 flex-col gap-2 overflow-y-auto p-2.5 text-xs",
 			children: [
-				/* @__PURE__ */ P("div", {
+				/* @__PURE__ */ N("div", {
 					className: "rounded-lg border border-border/60 bg-muted/30 px-2.5 py-2",
-					children: [/* @__PURE__ */ N("div", {
+					children: [/* @__PURE__ */ M("div", {
 						className: "text-[10px] font-medium uppercase tracking-wider text-muted-foreground",
 						children: "Target"
-					}), /* @__PURE__ */ N("div", {
+					}), /* @__PURE__ */ M("div", {
 						className: "mt-0.5 truncate text-xs text-foreground",
-						children: t.previewUrl ?? "Not started"
+						children: e.previewUrl ?? "Not started"
 					})]
 				}),
-				/* @__PURE__ */ P("div", {
+				/* @__PURE__ */ N("div", {
 					className: "mt-1 flex items-center justify-between",
-					children: [/* @__PURE__ */ P("span", {
+					children: [/* @__PURE__ */ N("span", {
 						className: "text-[11px] font-medium text-muted-foreground",
 						children: [
 							"Elements (",
-							t.layers.length,
+							e.layers.length,
 							")"
 						]
-					}), /* @__PURE__ */ N(W, {
+					}), /* @__PURE__ */ M(G, {
 						size: "xs",
 						variant: "ghost",
-						onClick: () => void sn(n, r),
+						onClick: () => Y({ type: "liveui:get-layers" }),
 						children: "Refresh"
 					})]
 				}),
-				t.layers.length === 0 ? /* @__PURE__ */ N("p", {
+				e.layers.length === 0 ? /* @__PURE__ */ M("p", {
 					className: "text-[11px] leading-relaxed text-muted-foreground",
 					children: "Click elements on the live site or hit Refresh once the page loads."
-				}) : /* @__PURE__ */ N("div", {
+				}) : /* @__PURE__ */ M("div", {
 					className: "flex flex-col gap-0.5",
-					children: t.layers.map((e) => /* @__PURE__ */ P("button", {
+					children: e.layers.map((t) => /* @__PURE__ */ N("button", {
 						type: "button",
-						onClick: () => i(e),
-						className: `flex w-full cursor-pointer items-center justify-between gap-1.5 rounded-md px-2 py-1 text-left text-[11px] transition-colors ${e.selector && t.selected?.selector === e.selector ? "bg-primary/15 text-foreground font-medium" : "text-foreground/85 hover:bg-accent/60"}`,
-						children: [/* @__PURE__ */ N("span", {
+						onClick: () => {
+							t.selector && Y({
+								type: "liveui:select-selector",
+								selector: t.selector
+							});
+						},
+						className: `flex w-full cursor-pointer items-center justify-between gap-1.5 rounded-md px-2 py-1 text-left text-[11px] transition-colors ${t.selector && e.selected?.selector === t.selector ? "bg-primary/15 font-medium text-foreground" : "text-foreground/85 hover:bg-accent/60"}`,
+						children: [/* @__PURE__ */ M("span", {
 							className: "truncate",
-							children: e.label || e.tag
-						}), e.kind ? /* @__PURE__ */ N("span", {
+							children: t.label || t.tag
+						}), t.kind ? /* @__PURE__ */ M("span", {
 							className: "shrink-0 text-[10px] text-muted-foreground",
-							children: e.kind
+							children: t.kind
 						}) : null]
-					}, e.id))
+					}, t.id))
 				})
 			]
 		})]
 	});
 }
 // src/ui.tsx
-function un({ sdk: e }) {
-	return /* @__PURE__ */ P("div", {
+function Qt({ sdk: e }) {
+	return /* @__PURE__ */ N("div", {
 		className: "flex flex-col justify-between rounded-2xl border border-border/75 bg-card/60 p-4",
-		children: [/* @__PURE__ */ P("div", { children: [/* @__PURE__ */ P("div", {
+		children: [/* @__PURE__ */ N("div", { children: [/* @__PURE__ */ N("div", {
 			className: "flex items-center gap-2 text-sm font-medium text-foreground",
-			children: [/* @__PURE__ */ P("svg", {
+			children: [/* @__PURE__ */ N("svg", {
 				"aria-hidden": "true",
 				className: "size-4 text-primary",
 				viewBox: "0 0 24 24",
@@ -2958,39 +2804,39 @@ function un({ sdk: e }) {
 				strokeLinecap: "round",
 				strokeLinejoin: "round",
 				children: [
-					/* @__PURE__ */ N("circle", {
+					/* @__PURE__ */ M("circle", {
 						cx: "13.5",
 						cy: "6.5",
 						r: ".5",
 						fill: "currentColor"
 					}),
-					/* @__PURE__ */ N("circle", {
+					/* @__PURE__ */ M("circle", {
 						cx: "17.5",
 						cy: "10.5",
 						r: ".5",
 						fill: "currentColor"
 					}),
-					/* @__PURE__ */ N("circle", {
+					/* @__PURE__ */ M("circle", {
 						cx: "8.5",
 						cy: "7.5",
 						r: ".5",
 						fill: "currentColor"
 					}),
-					/* @__PURE__ */ N("circle", {
+					/* @__PURE__ */ M("circle", {
 						cx: "6.5",
 						cy: "12.5",
 						r: ".5",
 						fill: "currentColor"
 					}),
-					/* @__PURE__ */ N("path", { d: "M12 2C6.5 2 2 6.5 2 12s4.5 10 10 10c.926 0 1.648-.746 1.648-1.688 0-.437-.18-.835-.437-1.125-.29-.289-.438-.652-.438-1.125a1.64 1.64 0 0 1 1.668-1.668h1.996c3.051 0 5.555-2.503 5.555-5.554C21.965 6.012 17.461 2 12 2z" })
+					/* @__PURE__ */ M("path", { d: "M12 2C6.5 2 2 6.5 2 12s4.5 10 10 10c.926 0 1.648-.746 1.648-1.688 0-.437-.18-.835-.437-1.125-.29-.289-.438-.652-.438-1.125a1.64 1.64 0 0 1 1.668-1.668h1.996c3.051 0 5.555-2.503 5.555-5.554C21.965 6.012 17.461 2 12 2z" })
 				]
-			}), /* @__PURE__ */ N("span", { children: "Design Mode" })]
-		}), /* @__PURE__ */ N("p", {
+			}), /* @__PURE__ */ M("span", { children: "Design Mode" })]
+		}), /* @__PURE__ */ M("p", {
 			className: "mt-1.5 text-xs text-muted-foreground",
 			children: "Sketch interactive UI artboards, inspect layers, and edit live apps visually."
-		})] }), /* @__PURE__ */ N("div", {
+		})] }), /* @__PURE__ */ M("div", {
 			className: "mt-4 flex gap-2",
-			children: /* @__PURE__ */ N("button", {
+			children: /* @__PURE__ */ M("button", {
 				type: "button",
 				onClick: () => e.setWorkspaceMode("design"),
 				className: "inline-flex h-6.5 cursor-pointer items-center justify-center rounded-md border border-border bg-background px-2.5 text-xs font-medium text-foreground shadow-xs transition-colors hover:bg-accent",
@@ -2999,10 +2845,10 @@ function un({ sdk: e }) {
 		})]
 	});
 }
-var dn = {
+var $t = {
 	id: "sandbox.design",
 	activate(e) {
-		Bt(e);
+		zt(e);
 		let t = [];
 		t.push(e.registerSlot({
 			kind: "workspace-mode",
@@ -3016,24 +2862,24 @@ var dn = {
 			id: "design",
 			label: "LiveUI Inspector",
 			order: 20,
-			render: () => /* @__PURE__ */ N(ln, {})
+			render: () => /* @__PURE__ */ M(Zt, {})
 		})), t.push(e.registerSlot({
 			kind: "main-canvas",
 			id: "design",
 			label: "LiveUI",
 			order: 20,
-			render: () => /* @__PURE__ */ N(cn, {})
+			render: () => /* @__PURE__ */ M(Xt, {})
 		})), t.push(e.registerSlot({
 			kind: "home-card",
 			id: "design-launcher",
 			label: "LiveUI",
 			description: "Inspect and visually edit your live websites and apps like Figma.",
 			order: 20,
-			render: () => /* @__PURE__ */ N(un, { sdk: e })
+			render: () => /* @__PURE__ */ M(Qt, { sdk: e })
 		})), t.push(e.registerMentionSource({
 			id: "design-artboards",
 			fetchItems: async ({ workspaceRoot: e }) => {
-				let t = await G(`/assets?${new URLSearchParams({
+				let t = await K(`/assets?${new URLSearchParams({
 					scope: e ? "project" : "studio",
 					...e ? { workspaceRoot: e } : {}
 				}).toString()}`).catch(() => null);
@@ -3050,7 +2896,7 @@ var dn = {
 			run: async (t) => {
 				let n = t.workspaceRoot ? "project" : "studio";
 				if (t.target === "image" && (t.filePath || t.htmlSourcePath)) {
-					let r = await G("/artboards/resolve-source", {
+					let r = await K("/artboards/resolve-source", {
 						method: "POST",
 						headers: { "content-type": "application/json" },
 						body: JSON.stringify({
@@ -3062,11 +2908,11 @@ var dn = {
 						})
 					}).then((e) => e.ok ? e.json() : null).catch(() => null);
 					if (r?.matched && r.artboard) {
-						nn(r.artboard), e.workspace.requestMode("design", { artboard: r.artboard });
+						qt(r.artboard), e.workspace.requestMode("design", { artboard: r.artboard });
 						return;
 					}
 				}
-				let r = t.readHtml ? await t.readHtml() : void 0, i = await G("/artboards", {
+				let r = t.readHtml ? await t.readHtml() : void 0, i = await K("/artboards", {
 					method: "POST",
 					headers: { "content-type": "application/json" },
 					body: JSON.stringify({
@@ -3079,7 +2925,7 @@ var dn = {
 						...r ? { initialHtml: r } : {}
 					})
 				}), a = i.ok ? await i.json().catch(() => null) : null;
-				a?.artboard && (nn(a.artboard), e.workspace.requestMode("design", { artboard: a.artboard }));
+				a?.artboard && (qt(a.artboard), e.workspace.requestMode("design", { artboard: a.artboard }));
 			}
 		})), t.push(e.registerPreviewToolbarAction({
 			id: "open-preview-in-design",
@@ -3100,9 +2946,9 @@ var dn = {
 			}));
 		};
 		return r(e.workspace.getActiveScope().threadId), t.push(e.workspace.subscribeScope((e) => r(e.threadId))), () => {
-			n?.(), Bt(null);
+			n?.(), zt(null);
 			for (let e of t) e();
 		};
 	}
 };
-export { dn as default };
+export { $t as default };

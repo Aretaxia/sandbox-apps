@@ -1,5 +1,4 @@
 import { useCallback, useEffect, useRef, useState } from "react";
-import type { ServerBrowserHandle } from "../../../../apps/web/src/browser/ServerBrowserSurface";
 import type {
   DesignArtboardSummary,
   DesignCanvasToolId,
@@ -8,14 +7,6 @@ import type {
 } from "../core/react/designWorkspaceStore";
 import type { LiveProp } from "../core/live-edit/live-fields";
 import { DesignRightPanel } from "./DesignRightPanel";
-import {
-  clearDesignOverlaySelection,
-  DesignSurfaceOverlay,
-  registerOverlaySelectHandler,
-  setDesignOverlaySelectedBox,
-  setDesignOverlayTabId,
-  type PickedOverlayElement,
-} from "./DesignSurfaceOverlay";
 import {
   Button,
   extensionServerFetch,
@@ -27,6 +18,7 @@ import {
 interface PreviewServerStatus {
   readonly status: "idle" | "starting" | "running" | "error" | "no-script";
   readonly url: string | null;
+  readonly proxyUrl?: string | null;
   readonly command: string | null;
   readonly error: string | null;
 }
@@ -35,8 +27,8 @@ interface DesignStoreSnapshot {
   readonly activeTool: DesignCanvasToolId;
   readonly layers: ReadonlyArray<DesignLayerNode>;
   readonly selected: DesignSelectedElement | null;
-  readonly previewTabId: string | null;
   readonly previewUrl: string | null;
+  readonly proxyUrl: string | null;
   readonly viewport: "desktop" | "tablet" | "mobile";
   readonly pickActive: boolean;
   readonly serverStatus: PreviewServerStatus["status"];
@@ -44,14 +36,12 @@ interface DesignStoreSnapshot {
   readonly saveError: string | null;
 }
 
-const LIVEUI_TAB_ID = "liveui-preview";
-
 let store: DesignStoreSnapshot = {
   activeTool: "select",
   layers: [],
   selected: null,
-  previewTabId: LIVEUI_TAB_ID,
   previewUrl: null,
+  proxyUrl: null,
   viewport: "desktop",
   pickActive: true,
   serverStatus: "idle",
@@ -60,6 +50,7 @@ let store: DesignStoreSnapshot = {
 };
 
 const storeListeners = new Set<() => void>();
+let activeIframeWindow: Window | null = null;
 
 function notifyStore() {
   for (const listener of storeListeners) listener();
@@ -86,38 +77,14 @@ export function useDesignWorkspaceStore(): DesignStoreSnapshot {
   return store;
 }
 
+function postToPreviewIframe(message: Record<string, unknown>) {
+  activeIframeWindow?.postMessage(message, "*");
+}
+
 function projectNameFromRoot(workspaceRoot: string | null | undefined): string {
   if (!workspaceRoot) return "No project";
   const parts = workspaceRoot.split(/[/\\]/).filter(Boolean);
   return parts.at(-1) ?? workspaceRoot;
-}
-
-function toSelectedElement(el: PickedOverlayElement): DesignSelectedElement {
-  return {
-    source: el.source ?? null,
-    label: el.label ?? el.tagName ?? null,
-    componentName: el.componentName ?? null,
-    tagName: el.tagName ?? null,
-    className: el.className ?? null,
-    textContent: el.textContent ?? null,
-    computedStyles: el.computedStyles ?? null,
-    selector: el.selector ?? null,
-  };
-}
-
-async function fetchLayersIntoStore(threadId: string, tabId: string): Promise<void> {
-  const res = await extensionServerFetch("/layers", {
-    method: "POST",
-    headers: { "content-type": "application/json" },
-    body: JSON.stringify({ threadId, tabId }),
-  }).catch(() => null);
-  if (!res?.ok) return;
-  const data = (await res.json().catch(() => null)) as {
-    layers?: ReadonlyArray<DesignLayerNode>;
-  } | null;
-  if (Array.isArray(data?.layers)) {
-    setDesignStorePatch({ layers: data.layers });
-  }
 }
 
 export function DesignWorkspaceCanvas() {
@@ -127,67 +94,58 @@ export function DesignWorkspaceCanvas() {
   const [urlInput, setUrlInput] = useState(state.previewUrl ?? "");
   const [aiPrompt, setAiPrompt] = useState("");
   const startedRootRef = useRef<string | null>(null);
-  const surfaceRef = useRef<ServerBrowserHandle | null>(null);
-  const lastNavigatedUrlRef = useRef<string | null>(null);
-  const controlNavigatedRef = useRef<string | null>(null);
-
-  const threadId = scope.threadId ?? "liveui-default";
-  const tabId = state.previewTabId ?? LIVEUI_TAB_ID;
-  const Surface = sdk.preview.Surface;
-
-  const refreshLayers = useCallback(() => {
-    void fetchLayersIntoStore(threadId, tabId);
-  }, [threadId, tabId]);
+  const iframeRef = useRef<HTMLIFrameElement | null>(null);
 
   useEffect(() => {
-    setDesignOverlayTabId(tabId);
-    registerOverlaySelectHandler((element) => {
-      setDesignStorePatch({
-        selected: toSelectedElement(element),
-        saveError: null,
-      });
-    });
-    return () => {
-      registerOverlaySelectHandler(null);
+    const onMessage = (event: MessageEvent) => {
+      const data = event.data as Record<string, unknown> | null;
+      if (!data || typeof data !== "object") return;
+      if (data.type === "liveui:ready") {
+        if (Array.isArray(data.layers)) {
+          setDesignStorePatch({ layers: data.layers as ReadonlyArray<DesignLayerNode> });
+        }
+        postToPreviewIframe({ type: "liveui:set-mode", pickActive: store.pickActive });
+      } else if (data.type === "liveui:layers" && Array.isArray(data.layers)) {
+        setDesignStorePatch({ layers: data.layers as ReadonlyArray<DesignLayerNode> });
+      } else if (data.type === "liveui:selected" && data.element) {
+        setDesignStorePatch({
+          selected: data.element as DesignSelectedElement,
+          saveError: null,
+        });
+      }
     };
-  }, [tabId]);
-
-  const navigateSurface = useCallback((url: string) => {
-    lastNavigatedUrlRef.current = url;
-    clearDesignOverlaySelection();
-    surfaceRef.current?.navigate(url);
+    window.addEventListener("message", onMessage);
+    return () => window.removeEventListener("message", onMessage);
   }, []);
 
-  const startActiveProject = useCallback(
-    async (workspaceRoot: string) => {
-      setDesignStorePatch({ serverStatus: "starting", serverError: null });
-      const res = await extensionServerFetch("/preview/start", {
-        method: "POST",
-        headers: { "content-type": "application/json" },
-        body: JSON.stringify({ workspaceRoot }),
-      }).catch(() => null);
-      if (!res?.ok) {
-        setDesignStorePatch({
-          serverStatus: "error",
-          serverError: "Could not start the project dev server automatically.",
-        });
-        return;
-      }
-      const snap = (await res.json().catch(() => null)) as PreviewServerStatus | null;
-      if (!snap) return;
+  useEffect(() => {
+    postToPreviewIframe({ type: "liveui:set-mode", pickActive: state.pickActive });
+  }, [state.pickActive]);
+
+  const startActiveProject = useCallback(async (workspaceRoot: string) => {
+    setDesignStorePatch({ serverStatus: "starting", serverError: null });
+    const res = await extensionServerFetch("/preview/start", {
+      method: "POST",
+      headers: { "content-type": "application/json" },
+      body: JSON.stringify({ workspaceRoot }),
+    }).catch(() => null);
+    if (!res?.ok) {
       setDesignStorePatch({
-        serverStatus: snap.status,
-        serverError: snap.error,
-        ...(snap.url ? { previewUrl: snap.url, previewTabId: LIVEUI_TAB_ID } : {}),
+        serverStatus: "error",
+        serverError: "Could not start the project dev server automatically.",
       });
-      if (snap.url) {
-        setUrlInput(snap.url);
-        setDesignOverlayTabId(LIVEUI_TAB_ID);
-        navigateSurface(snap.url);
-      }
-    },
-    [navigateSurface],
-  );
+      return;
+    }
+    const snap = (await res.json().catch(() => null)) as PreviewServerStatus | null;
+    if (!snap) return;
+    setDesignStorePatch({
+      serverStatus: snap.status,
+      serverError: snap.error,
+      ...(snap.url ? { previewUrl: snap.url } : {}),
+      ...(snap.proxyUrl ? { proxyUrl: snap.proxyUrl } : {}),
+    });
+    if (snap.url) setUrlInput(snap.url);
+  }, []);
 
   useEffect(() => {
     const root = scope.workspaceRoot;
@@ -208,32 +166,32 @@ export function DesignWorkspaceCanvas() {
           setDesignStorePatch({
             serverStatus: snap.status,
             serverError: snap.error,
-            ...(snap.url ? { previewUrl: snap.url, previewTabId: LIVEUI_TAB_ID } : {}),
+            ...(snap.url ? { previewUrl: snap.url } : {}),
+            ...(snap.proxyUrl ? { proxyUrl: snap.proxyUrl } : {}),
           });
-          if (snap.url) {
-            setUrlInput(snap.url);
-            setDesignOverlayTabId(LIVEUI_TAB_ID);
-            navigateSurface(snap.url);
-          }
+          if (snap.url) setUrlInput(snap.url);
         })
         .catch(() => undefined);
     }, 900);
     return () => window.clearInterval(timer);
-  }, [scope.workspaceRoot, state.serverStatus, navigateSurface]);
+  }, [scope.workspaceRoot, state.serverStatus]);
 
-  useEffect(() => {
-    if (state.previewUrl && state.previewUrl !== lastNavigatedUrlRef.current) {
-      navigateSurface(state.previewUrl);
-    }
-  }, [state.previewUrl, navigateSurface]);
-
-  const handleOpenUrl = () => {
+  const handleOpenUrl = async () => {
     const trimmed = urlInput.trim();
     if (!trimmed) return;
     const normalized = /^https?:\/\//i.test(trimmed) ? trimmed : `http://${trimmed}`;
-    setDesignOverlayTabId(LIVEUI_TAB_ID);
-    setDesignStorePatch({ previewUrl: normalized, previewTabId: LIVEUI_TAB_ID });
-    navigateSurface(normalized);
+    const res = await extensionServerFetch("/preview/proxy", {
+      method: "POST",
+      headers: { "content-type": "application/json" },
+      body: JSON.stringify({ url: normalized }),
+    }).catch(() => null);
+    const data = (await res?.json().catch(() => null)) as { proxyUrl?: string | null } | null;
+    setDesignStorePatch({
+      previewUrl: normalized,
+      proxyUrl: data?.proxyUrl ?? normalized,
+      layers: [],
+      selected: null,
+    });
   };
 
   const applyEdit = async (payload: {
@@ -254,24 +212,20 @@ export function DesignWorkspaceCanvas() {
 
     setDesignStorePatch({ saveError: null });
 
-    if (selected.selector && (payload.css || typeof payload.text === "string")) {
-      void extensionServerFetch("/preview/apply-dom", {
-        method: "POST",
-        headers: { "content-type": "application/json" },
-        body: JSON.stringify({
-          threadId,
-          tabId,
-          selector: selected.selector,
-          ...(payload.css ? { css: payload.css } : {}),
-          ...(typeof payload.text === "string" ? { text: payload.text } : {}),
-        }),
-      }).catch(() => undefined);
+    if (selected.selector) {
+      postToPreviewIframe({
+        type: "liveui:apply-dom",
+        selector: selected.selector,
+        ...(payload.css ? { css: payload.css } : {}),
+        ...(typeof payload.text === "string" ? { text: payload.text } : {}),
+        ...(payload.reorder ? { reorder: payload.reorder } : {}),
+      });
     }
 
     if (!scope.workspaceRoot || !selected.source) {
       setDesignStorePatch({
         saveError:
-          "Live preview updated. This element has no source-map tag — use 'Apply with AI' below to write it to code.",
+          "Live preview updated. This element has no source-map tag — use 'Apply with AI' below to save it to code.",
       });
       return;
     }
@@ -307,6 +261,7 @@ export function DesignWorkspaceCanvas() {
   const frameWidth =
     state.viewport === "mobile" ? "390px" : state.viewport === "tablet" ? "820px" : "100%";
   const projectLabel = projectNameFromRoot(scope.workspaceRoot);
+  const iframeSrc = state.proxyUrl ?? state.previewUrl;
 
   return (
     <div className="flex h-full min-h-0 flex-col bg-background">
@@ -328,7 +283,7 @@ export function DesignWorkspaceCanvas() {
             className="flex min-w-0 max-w-sm flex-1 items-center gap-1.5"
             onSubmit={(e) => {
               e.preventDefault();
-              handleOpenUrl();
+              void handleOpenUrl();
             }}
           >
             <input
@@ -388,43 +343,26 @@ export function DesignWorkspaceCanvas() {
 
       <div className="flex min-h-0 flex-1 overflow-hidden">
         <div className="relative flex min-w-0 flex-1 flex-col overflow-hidden bg-muted/20">
-          {state.previewUrl ? (
+          {iframeSrc ? (
             <div className="relative flex min-h-0 flex-1 items-stretch justify-center overflow-auto p-3">
               <div
                 className="relative h-full overflow-hidden rounded-lg border border-border/70 bg-background shadow-sm transition-[width]"
                 style={{ width: frameWidth }}
               >
-                {scope.environmentId ? (
-                  <Surface
-                    key={`${scope.environmentId}:${threadId}:${tabId}`}
-                    ref={surfaceRef}
-                    environmentId={scope.environmentId}
-                    threadId={threadId}
-                    tabId={tabId}
-                    visible={true}
-                    hideControlBar={true}
-                    interceptPointer={state.pickActive}
-                    overlay={state.pickActive ? DesignSurfaceOverlay : undefined}
-                    onFirstFrame={refreshLayers}
-                    onControl={(control) => {
-                      if (
-                        control?.controller === "you" &&
-                        state.previewUrl &&
-                        controlNavigatedRef.current !== state.previewUrl
-                      ) {
-                        controlNavigatedRef.current = state.previewUrl;
-                        surfaceRef.current?.navigate(state.previewUrl);
-                      }
-                    }}
-                    className="h-full w-full"
-                  />
-                ) : (
-                  <iframe
-                    title="LiveUI Target"
-                    src={state.previewUrl}
-                    className="h-full w-full border-0 bg-white"
-                  />
-                )}
+                <iframe
+                  ref={(el) => {
+                    iframeRef.current = el;
+                    activeIframeWindow = el?.contentWindow ?? null;
+                  }}
+                  onLoad={() => {
+                    activeIframeWindow = iframeRef.current?.contentWindow ?? null;
+                    postToPreviewIframe({ type: "liveui:set-mode", pickActive: state.pickActive });
+                    postToPreviewIframe({ type: "liveui:get-layers" });
+                  }}
+                  title="LiveUI Target"
+                  src={iframeSrc}
+                  className="h-full w-full border-0 bg-white"
+                />
               </div>
             </div>
           ) : (
@@ -518,38 +456,7 @@ export function DesignWorkspaceCanvas() {
 }
 
 export function DesignSidebarPanel() {
-  const scope = useActiveExtensionScope();
   const state = useDesignWorkspaceStore();
-  const threadId = scope.threadId ?? "liveui-default";
-  const tabId = state.previewTabId ?? LIVEUI_TAB_ID;
-
-  const selectLayer = (layer: DesignLayerNode) => {
-    if (!layer.selector) return;
-    void extensionServerFetch("/pick", {
-      method: "POST",
-      headers: { "content-type": "application/json" },
-      body: JSON.stringify({
-        threadId,
-        tabId,
-        selector: layer.selector,
-      }),
-    })
-      .then((res) => (res.ok ? res.json() : null))
-      .then((data: { element?: PickedOverlayElement | null } | null) => {
-        if (!data?.element) return;
-        if (data.element.rect) {
-          setDesignOverlaySelectedBox({
-            ...data.element.rect,
-            label: data.element.label ?? data.element.tagName ?? null,
-          });
-        }
-        setDesignStorePatch({
-          selected: toSelectedElement(data.element),
-          saveError: null,
-        });
-      })
-      .catch(() => undefined);
-  };
 
   return (
     <aside className="flex h-full w-full flex-col bg-sidebar/95">
@@ -570,7 +477,7 @@ export function DesignSidebarPanel() {
           <Button
             size="xs"
             variant="ghost"
-            onClick={() => void fetchLayersIntoStore(threadId, tabId)}
+            onClick={() => postToPreviewIframe({ type: "liveui:get-layers" })}
           >
             Refresh
           </Button>
@@ -588,10 +495,17 @@ export function DesignSidebarPanel() {
                 <button
                   key={layer.id}
                   type="button"
-                  onClick={() => selectLayer(layer)}
+                  onClick={() => {
+                    if (layer.selector) {
+                      postToPreviewIframe({
+                        type: "liveui:select-selector",
+                        selector: layer.selector,
+                      });
+                    }
+                  }}
                   className={`flex w-full cursor-pointer items-center justify-between gap-1.5 rounded-md px-2 py-1 text-left text-[11px] transition-colors ${
                     isSelected
-                      ? "bg-primary/15 text-foreground font-medium"
+                      ? "bg-primary/15 font-medium text-foreground"
                       : "text-foreground/85 hover:bg-accent/60"
                   }`}
                 >
