@@ -3,7 +3,7 @@
   "name": "LiveUI",
   "tagline": "Figma-style visual editor for your live websites and apps",
   "description": "Figma-style visual editor for your live running websites and apps — inspect elements, adjust layout and styles, and write clean code changes.",
-  "version": "1.2.0",
+  "version": "1.2.1",
   "tier": "official",
   "featured": true,
   "author": {
@@ -62,7 +62,7 @@
   "repositoryUrl": "https://github.com/Aretaxia/sandbox-apps",
   "source": {
     "type": "tarball",
-    "url": "https://github.com/Aretaxia/sandbox-apps/releases/download/sandbox-design%401.2.0/sandbox-design-1.2.0.tgz",
-    "integrity": "sha256-54001e506e5b92d016227eb1c5cf6be7af649abb36a464a74fdfade8885c9739"
+    "url": "https://github.com/Aretaxia/sandbox-apps/releases/download/sandbox-design%401.2.1/sandbox-design-1.2.1.tgz",
+    "integrity": "sha256-7c6f6332be4f7ab126b6be9f9348da6ea0a880b0bb2d3a63ed4a43a20700673c"
   }
 }
