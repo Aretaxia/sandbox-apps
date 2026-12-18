@@ -12,15 +12,24 @@ function parseBody(bodyText: string): Record<string, unknown> {
   return JSON.parse(bodyText) as Record<string, unknown>;
 }
 
+async function readStorageData(sdk: any): Promise<Record<string, unknown>> {
+  const result = await sdk.storage.get();
+  if (!result || typeof result !== "object") return {};
+  if ("data" in result && result.data && typeof result.data === "object") {
+    return result.data as Record<string, unknown>;
+  }
+  return result as Record<string, unknown>;
+}
+
 async function readEntries(sdk: any): Promise<ReadonlyArray<FreewriteEntry>> {
-  const { data } = await sdk.storage.get();
-  const raw = data?.entries;
+  const data = await readStorageData(sdk);
+  const raw = data.entries;
   return Array.isArray(raw) ? (raw as ReadonlyArray<FreewriteEntry>) : [];
 }
 
 async function readSettings(sdk: any): Promise<Record<string, unknown>> {
-  const { data } = await sdk.storage.get();
-  const raw = data?.settings;
+  const data = await readStorageData(sdk);
+  const raw = data.settings;
   return raw && typeof raw === "object" ? (raw as Record<string, unknown>) : {};
 }
 

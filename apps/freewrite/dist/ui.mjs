@@ -312,6 +312,7 @@ function FreewriteCanvas(props) {
   const [historyOpen, setHistoryOpen] = useState(false);
   const [reflectNotice, setReflectNotice] = useState(null);
   const saveTimerRef = useRef(null);
+  const pendingEntryRef = useRef(null);
   const textareaRef = useRef(null);
   useEffect(() => {
     let cancelled = false;
@@ -326,6 +327,10 @@ function FreewriteCanvas(props) {
       }
       if (Array.isArray(payload.entries) && payload.entries.length > 0) {
         setEntries(payload.entries);
+        const latest = payload.entries[0];
+        if (latest) {
+          setActiveEntry((current) => current.content.trim() ? current : latest);
+        }
       }
     })();
     return () => {
@@ -334,6 +339,9 @@ function FreewriteCanvas(props) {
   }, [props.sdk]);
   const persistEntry = async (entry) => {
     if (!entry.content.trim() || !props.sdk.http) return;
+    if (pendingEntryRef.current?.id === entry.id) {
+      pendingEntryRef.current = null;
+    }
     const res = await props.sdk.http.fetch("/entries", {
       method: "POST",
       headers: { "content-type": "application/json" },
@@ -363,6 +371,7 @@ function FreewriteCanvas(props) {
       updatedAt: (/* @__PURE__ */ new Date()).toISOString()
     };
     setActiveEntry(nextEntry);
+    pendingEntryRef.current = nextEntry;
     if (saveTimerRef.current !== null) {
       window.clearTimeout(saveTimerRef.current);
     }
@@ -370,6 +379,23 @@ function FreewriteCanvas(props) {
       void persistEntry(nextEntry);
     }, 450);
   };
+  useEffect(() => {
+    return () => {
+      if (saveTimerRef.current !== null) {
+        window.clearTimeout(saveTimerRef.current);
+        saveTimerRef.current = null;
+      }
+      const pending = pendingEntryRef.current;
+      if (pending && pending.content.trim() && props.sdk.http) {
+        pendingEntryRef.current = null;
+        void props.sdk.http.fetch("/entries", {
+          method: "POST",
+          headers: { "content-type": "application/json" },
+          body: JSON.stringify({ entry: pending })
+        }).catch(() => void 0);
+      }
+    };
+  }, [props.sdk]);
   const handleNewEntry = () => {
     if (activeEntry.content.trim()) {
       void persistEntry(activeEntry);

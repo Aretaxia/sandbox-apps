@@ -3,14 +3,22 @@ function parseBody(bodyText) {
   if (!bodyText.trim()) return {};
   return JSON.parse(bodyText);
 }
+async function readStorageData(sdk) {
+  const result = await sdk.storage.get();
+  if (!result || typeof result !== "object") return {};
+  if ("data" in result && result.data && typeof result.data === "object") {
+    return result.data;
+  }
+  return result;
+}
 async function readEntries(sdk) {
-  const { data } = await sdk.storage.get();
-  const raw = data?.entries;
+  const data = await readStorageData(sdk);
+  const raw = data.entries;
   return Array.isArray(raw) ? raw : [];
 }
 async function readSettings(sdk) {
-  const { data } = await sdk.storage.get();
-  const raw = data?.settings;
+  const data = await readStorageData(sdk);
+  const raw = data.settings;
   return raw && typeof raw === "object" ? raw : {};
 }
 async function activate(sdk) {
