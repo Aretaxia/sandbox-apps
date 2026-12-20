@@ -1,7 +1,7 @@
 {
   "id": "sandbox.designer",
   "name": "Designer",
-  "version": "0.1.0",
+  "version": "0.1.1",
   "description": "Standalone graphic & artboard designer (Affinity/Photoshop alternative) for posters, social graphics, layers, and PNG export.",
   "author": "T3 Sandbox",
   "category": "design",

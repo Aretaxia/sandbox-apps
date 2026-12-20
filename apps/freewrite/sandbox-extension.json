@@ -1,7 +1,7 @@
 {
   "id": "sandbox.freewrite",
   "name": "Freewrite",
-  "version": "0.1.3",
+  "version": "0.1.4",
   "description": "Distraction-free stream-of-consciousness writing studio with session timer, local history, and AI reflection.",
   "author": "T3 Sandbox (MIT, inspired by farzaa/freewrite)",
   "category": "productivity",

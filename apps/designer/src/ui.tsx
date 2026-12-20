@@ -41,6 +41,62 @@ const designerExtension = {
       }),
     );
 
+    const actions = (sdk as { actions?: { register: (action: Record<string, unknown>) => () => void } }).actions;
+    if (actions?.register) {
+      cleanups.push(
+        actions.register({
+          id: "open",
+          title: "Open Designer",
+          description: "Switch Sandbox to the Designer graphic & artboard studio.",
+          run: () => {
+            sdk.setWorkspaceMode("designer");
+            return { ok: true, mode: "designer" };
+          },
+        }),
+      );
+      cleanups.push(
+        actions.register({
+          id: "list-artboards",
+          title: "List Designer Artboards",
+          description: "Return all saved Designer artboards.",
+          run: async () => {
+            const res = await sdk.http.fetch("/artboards");
+            if (!res.ok) return { ok: false, artboards: [] };
+            return await res.json();
+          },
+        }),
+      );
+      cleanups.push(
+        actions.register({
+          id: "create-artboard",
+          title: "Create Designer Artboard",
+          description: "Create a new blank artboard with title, width, and height.",
+          inputSchema: {
+            type: "object",
+            properties: {
+              title: { type: "string" },
+              width: { type: "number" },
+              height: { type: "number" },
+            },
+          },
+          run: async (input: unknown) => {
+            const payload = (input ?? {}) as { title?: string; width?: number; height?: number };
+            const res = await sdk.http.fetch("/artboards", {
+              method: "POST",
+              headers: { "content-type": "application/json" },
+              body: JSON.stringify({
+                title: payload.title?.trim() || "Untitled Artboard",
+                width: typeof payload.width === "number" ? payload.width : 1080,
+                height: typeof payload.height === "number" ? payload.height : 1080,
+              }),
+            });
+            if (!res.ok) return { ok: false };
+            return await res.json();
+          },
+        }),
+      );
+    }
+
     return () => {
       for (const cleanup of cleanups) cleanup();
       setDesignExtensionSdk(null);

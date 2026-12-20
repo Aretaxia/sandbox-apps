@@ -3,7 +3,10 @@ import type { SandboxExtensionSdk } from "../../../apps/web/src/extensions/exten
 import {
   DesignSidebarPanel,
   DesignWorkspaceCanvas,
+  getDesignWorkspaceState,
   openDesignArtboard,
+  postToPreviewIframe,
+  setDesignStorePatch,
 } from "./ui/DesignWorkspaceCanvas";
 import { extensionServerFetch, setDesignExtensionSdk } from "./ui/hostKit";
 
@@ -177,6 +180,112 @@ const designExtension = {
         },
       }),
     );
+
+    const actions = (sdk as { actions?: { register: (action: Record<string, unknown>) => () => void } }).actions;
+    if (actions?.register) {
+      cleanups.push(
+        actions.register({
+          id: "get-state",
+          title: "Get LiveUI State",
+          description: "Return active project, preview URL, viewport, selected element, and layer count.",
+          run: () => {
+            const s = getDesignWorkspaceState();
+            return {
+              workspaceRoot: s.activeWorkspaceRoot ?? sdk.workspace.getActiveScope().workspaceRoot,
+              previewUrl: s.previewUrl,
+              viewport: s.viewport,
+              mode: s.pickActive ? "design" : "interact",
+              layerCount: s.layers.length,
+              selected: s.selected
+                ? {
+                    label: s.selected.label,
+                    selector: s.selected.selector,
+                    tagName: s.selected.tagName,
+                    source: s.selected.source,
+                  }
+                : null,
+            };
+          },
+        }),
+      );
+      cleanups.push(
+        actions.register({
+          id: "set-viewport",
+          title: "Set LiveUI Viewport",
+          description: "Switch LiveUI viewport between desktop, tablet, and mobile.",
+          inputSchema: {
+            type: "object",
+            properties: {
+              viewport: { type: "string", enum: ["desktop", "tablet", "mobile"] },
+            },
+            required: ["viewport"],
+          },
+          run: (input: unknown) => {
+            const vp = (input as { viewport?: string })?.viewport;
+            if (vp === "desktop" || vp === "tablet" || vp === "mobile") {
+              setDesignStorePatch({ viewport: vp });
+              return { ok: true, viewport: vp };
+            }
+            return { ok: false, error: "Invalid viewport" };
+          },
+        }),
+      );
+      cleanups.push(
+        actions.register({
+          id: "set-mode",
+          title: "Set LiveUI Mode",
+          description: "Switch LiveUI between design (select/reorder) and interact (browse).",
+          inputSchema: {
+            type: "object",
+            properties: {
+              mode: { type: "string", enum: ["design", "interact"] },
+            },
+            required: ["mode"],
+          },
+          run: (input: unknown) => {
+            const mode = (input as { mode?: string })?.mode;
+            if (mode === "design" || mode === "interact") {
+              const pickActive = mode === "design";
+              setDesignStorePatch({ pickActive });
+              postToPreviewIframe({ type: "liveui:set-mode", pickActive });
+              return { ok: true, mode };
+            }
+            return { ok: false, error: "Invalid mode" };
+          },
+        }),
+      );
+      cleanups.push(
+        actions.register({
+          id: "run-checks",
+          title: "Run LiveUI Page Checks",
+          description: "Scan the active LiveUI preview for overflow, broken images, and small tap targets.",
+          run: () => {
+            postToPreviewIframe({ type: "liveui:run-checks" });
+            return { ok: true };
+          },
+        }),
+      );
+      cleanups.push(
+        actions.register({
+          id: "select-element",
+          title: "Select LiveUI Element",
+          description: "Scroll to and select an element inside the LiveUI preview by CSS selector.",
+          inputSchema: {
+            type: "object",
+            properties: {
+              selector: { type: "string" },
+            },
+            required: ["selector"],
+          },
+          run: (input: unknown) => {
+            const selector = (input as { selector?: string })?.selector?.trim();
+            if (!selector) return { ok: false, error: "Missing selector" };
+            postToPreviewIframe({ type: "liveui:select-selector", selector });
+            return { ok: true, selector };
+          },
+        }),
+      );
+    }
 
     let sseUnsubscribe: (() => void) | null = null;
     const syncThreadSse = (threadId: string | null) => {

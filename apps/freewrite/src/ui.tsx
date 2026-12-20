@@ -71,6 +71,64 @@ const freewriteExtension = {
       }),
     );
 
+    if (sdk.actions?.register) {
+      disposers.push(
+        sdk.actions.register({
+          id: "open",
+          title: "Open Freewrite",
+          description: "Switch Sandbox to the Freewrite writing workspace.",
+          run: () => {
+            sdk.setWorkspaceMode("freewrite");
+            return { ok: true, mode: "freewrite" };
+          },
+        }),
+      );
+      disposers.push(
+        sdk.actions.register({
+          id: "list-entries",
+          title: "List Freewrite Entries",
+          description: "Return saved Freewrite entries and current writing settings.",
+          run: async () => {
+            const res = await sdk.http?.fetch("/entries");
+            if (!res?.ok) return { ok: false, entries: [] };
+            return await res.json();
+          },
+        }),
+      );
+      disposers.push(
+        sdk.actions.register({
+          id: "create-entry",
+          title: "Create Freewrite Entry",
+          description: "Create and save a new Freewrite entry with title and content.",
+          inputSchema: {
+            type: "object",
+            properties: {
+              title: { type: "string" },
+              content: { type: "string" },
+            },
+            required: ["content"],
+          },
+          run: async (input: unknown) => {
+            const payload = (input ?? {}) as { title?: string; content?: string };
+            const now = new Date().toISOString();
+            const entry = {
+              id: `fw_${Date.now()}_${Math.random().toString(36).slice(2, 7)}`,
+              title: payload.title?.trim() || "Untitled",
+              content: String(payload.content ?? ""),
+              createdAt: now,
+              updatedAt: now,
+            };
+            const res = await sdk.http?.fetch("/entries", {
+              method: "POST",
+              headers: { "content-type": "application/json" },
+              body: JSON.stringify({ entry }),
+            });
+            return { ok: Boolean(res?.ok), entry };
+          },
+        }),
+      );
+    }
+
     return () => {
       for (const dispose of disposers) dispose();
     };

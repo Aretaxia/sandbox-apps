@@ -108,7 +108,11 @@ export function useDesignWorkspaceStore(): DesignStoreSnapshot {
   return store;
 }
 
-function postToPreviewIframe(message: Record<string, unknown>) {
+export function getDesignWorkspaceState(): DesignStoreSnapshot {
+  return store;
+}
+
+export function postToPreviewIframe(message: Record<string, unknown>) {
   activeIframeWindow?.postMessage(message, "*");
 }
 

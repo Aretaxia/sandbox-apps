@@ -11655,7 +11655,7 @@ var kl = {
 	activate(e) {
 		ue(e);
 		let t = [];
-		return t.push(e.registerSlot({
+		t.push(e.registerSlot({
 			kind: "workspace-mode",
 			id: "designer",
 			label: "Designer",
@@ -11675,7 +11675,52 @@ var kl = {
 			description: "Create posters, graphics, and layered artboards with PNG export.",
 			order: 25,
 			render: () => null
-		})), () => {
+		}));
+		let n = e.actions;
+		return n?.register && (t.push(n.register({
+			id: "open",
+			title: "Open Designer",
+			description: "Switch Sandbox to the Designer graphic & artboard studio.",
+			run: () => (e.setWorkspaceMode("designer"), {
+				ok: !0,
+				mode: "designer"
+			})
+		})), t.push(n.register({
+			id: "list-artboards",
+			title: "List Designer Artboards",
+			description: "Return all saved Designer artboards.",
+			run: async () => {
+				let t = await e.http.fetch("/artboards");
+				return t.ok ? await t.json() : {
+					ok: !1,
+					artboards: []
+				};
+			}
+		})), t.push(n.register({
+			id: "create-artboard",
+			title: "Create Designer Artboard",
+			description: "Create a new blank artboard with title, width, and height.",
+			inputSchema: {
+				type: "object",
+				properties: {
+					title: { type: "string" },
+					width: { type: "number" },
+					height: { type: "number" }
+				}
+			},
+			run: async (t) => {
+				let n = t ?? {}, r = await e.http.fetch("/artboards", {
+					method: "POST",
+					headers: { "content-type": "application/json" },
+					body: JSON.stringify({
+						title: n.title?.trim() || "Untitled Artboard",
+						width: typeof n.width == "number" ? n.width : 1080,
+						height: typeof n.height == "number" ? n.height : 1080
+					})
+				});
+				return r.ok ? await r.json() : { ok: !1 };
+			}
+		}))), () => {
 			for (let e of t) e();
 			ue(null);
 		};
