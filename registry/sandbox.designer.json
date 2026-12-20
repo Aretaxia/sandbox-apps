@@ -3,7 +3,7 @@
   "name": "Designer",
   "tagline": "Graphic & artboard studio for posters, social graphics, and layers",
   "description": "Standalone graphic & artboard designer (Affinity/Photoshop alternative) for posters, social graphics, layers, and PNG export.",
-  "version": "0.1.0",
+  "version": "0.1.1",
   "tier": "official",
   "featured": true,
   "author": {
@@ -52,7 +52,7 @@
   "repositoryUrl": "https://github.com/Aretaxia/sandbox-apps",
   "source": {
     "type": "tarball",
-    "url": "https://github.com/Aretaxia/sandbox-apps/releases/download/designer%400.1.0/designer-0.1.0.tgz",
-    "integrity": "sha256-6da50579a089a3c0d70cbb8255d364e28bccc8cc7e4f32237cb4b53df3860021"
+    "url": "https://github.com/Aretaxia/sandbox-apps/releases/download/designer%400.1.1/designer-0.1.1.tgz",
+    "integrity": "sha256-965a1355c9a05aef278a36fc970f803b92567edd61151c5ecd3542a7de7bf3ee"
   }
 }
