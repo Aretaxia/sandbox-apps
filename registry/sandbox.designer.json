@@ -3,7 +3,7 @@
   "name": "Designer",
   "tagline": "GPU-accelerated photo compositor & graphic studio",
   "description": "GPU-accelerated photo compositor & graphic studio (Compositor/Affinity alternative) with WebGL2 layers, blend modes, masks, live adjustments, brushes, retouching, .comp & PSD support.",
-  "version": "0.2.1",
+  "version": "0.2.2",
   "tier": "official",
   "featured": true,
   "author": {
@@ -52,7 +52,7 @@
   "repositoryUrl": "https://github.com/Aretaxia/sandbox-apps",
   "source": {
     "type": "tarball",
-    "url": "https://github.com/Aretaxia/sandbox-apps/releases/download/designer%400.2.1/designer-0.2.1.tgz",
-    "integrity": "sha256-e499e35add9e55605ed46334816c447866b63d3367dc65d06235ddbf04216f09"
+    "url": "https://github.com/Aretaxia/sandbox-apps/releases/download/designer%400.2.2/designer-0.2.2.tgz",
+    "integrity": "sha256-4383ee436af707d9097c64397db4e7b790117f416d8317ca0737199253688549"
   }
 }
