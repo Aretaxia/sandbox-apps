@@ -1,9 +1,9 @@
 {
   "id": "sandbox.freewrite",
   "name": "Freewrite",
-  "tagline": "Distraction-free writing studio with session timer and AI reflection",
-  "description": "Distraction-free stream-of-consciousness writing studio with session timer, local history, and AI reflection.",
-  "version": "0.1.4",
+  "tagline": "Distraction-free writing studio with collections, timer, and AI reflection",
+  "description": "Distraction-free stream-of-consciousness writing studio with collections, session timer, local history, and AI reflection.",
+  "version": "0.1.5",
   "tier": "official",
   "featured": true,
   "author": {
@@ -12,7 +12,8 @@
     "url": "https://github.com/Aretaxia"
   },
   "icon": "pen-line",
-  "category": "productivity",
+  "category": "writing",
+  "role": "app",
   "badge": "Official",
   "starterPreset": "personal",
   "tags": ["writing", "malleable", "freewrite", "mcp"],
@@ -29,12 +30,18 @@
       "kind": "workspace-mode",
       "id": "freewrite",
       "label": "Freewrite",
-      "description": "Distraction-free writing studio with session timer and AI reflection."
+      "description": "Distraction-free writing studio with collections, session timer, and AI reflection."
     },
     {
       "kind": "main-canvas",
       "id": "freewrite",
       "label": "Freewrite"
+    },
+    {
+      "kind": "sidebar",
+      "id": "freewrite",
+      "label": "Writing Desk",
+      "description": "Collections and recent drafts inside the unified sidebar."
     },
     {
       "kind": "home-card",
@@ -44,15 +51,15 @@
     }
   ],
   "highlights": [
-    "Distraction-free writing canvas (no spellcheck or toolbar clutter)",
+    "Distraction-free writing canvas with collections inside the unified sidebar",
     "Scroll/click session timer, warm paper / dark ink themes & local history",
-    "Ships editable src/ — customize fonts, layout, or features via chat"
+    "Supports compatible writing extensions via hostApp state & commands"
   ],
   "homepageUrl": "https://github.com/Aretaxia/sandbox-apps/tree/main/apps/freewrite",
   "repositoryUrl": "https://github.com/Aretaxia/sandbox-apps",
   "source": {
     "type": "tarball",
-    "url": "https://github.com/Aretaxia/sandbox-apps/releases/download/freewrite%400.1.4/freewrite-0.1.4.tgz",
-    "integrity": "sha256-7ae6051de03e91a2231c281058df0e6410416fe65cfdf545aa390266534239d6"
+    "url": "https://github.com/Aretaxia/sandbox-apps/releases/download/freewrite%400.1.5/freewrite-0.1.5.tgz",
+    "integrity": "sha256-f9999c832cd7e6e2a948933dbb120a8b22f33ea330f9661c14971ffff366c8e1"
   }
 }

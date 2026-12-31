@@ -1,0 +1,53 @@
+{
+  "id": "sandbox.writing.storyboard",
+  "name": "Storyboard",
+  "tagline": "Reusable beat & scene board extension for writing apps",
+  "description": "Outline chapters and story beats alongside any writing app, insert beats directly into your active draft, and send outlines to AI for pacing feedback.",
+  "version": "0.1.0",
+  "tier": "official",
+  "featured": true,
+  "author": {
+    "name": "T3 Sandbox",
+    "github": "Aretaxia",
+    "url": "https://github.com/Aretaxia"
+  },
+  "icon": "layers",
+  "category": "writing",
+  "role": "addon",
+  "targets": ["category:writing"],
+  "badge": "Official",
+  "starterPreset": "personal",
+  "tags": ["writing", "storyboard", "addon", "outline"],
+  "surfaces": ["web", "desktop"],
+  "minSdkVersion": "0.1.0",
+  "permissions": [
+    "ui.slots",
+    "storage.local",
+    "agent.context"
+  ],
+  "slots": [
+    {
+      "kind": "app-toolbar",
+      "id": "storyboard-btn",
+      "label": "Storyboard"
+    },
+    {
+      "kind": "right-panel",
+      "id": "storyboard",
+      "label": "Storyboard",
+      "description": "Outline story beats and insert scenes into the active writing app."
+    }
+  ],
+  "highlights": [
+    "Works with any writing base app supporting hostApp state & commands",
+    "Clean monochrome beat cards with status cycling, reorder, and insert",
+    "One-click AI pacing review with full outline context"
+  ],
+  "homepageUrl": "https://github.com/Aretaxia/sandbox-apps/tree/main/apps/storyboard",
+  "repositoryUrl": "https://github.com/Aretaxia/sandbox-apps",
+  "source": {
+    "type": "tarball",
+    "url": "https://github.com/Aretaxia/sandbox-apps/releases/download/storyboard%400.1.0/storyboard-0.1.0.tgz",
+    "integrity": "sha256-c4eb56246386cded4350e99fe8ca3e1dfee618e4467825f00d3b81b479df105b"
+  }
+}
