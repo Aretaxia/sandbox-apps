@@ -520,6 +520,35 @@ function extractInitialImageSrcFromHtml(html: string): string | null {
   return match?.[1] ?? null;
 }
 
+function resolveArtboardAssetUrl(src: string, artboardUrl: string): string {
+  const trimmed = src.trim();
+  if (!trimmed || /^(?:data:|blob:|https?:)/i.test(trimmed)) {
+    return trimmed;
+  }
+  try {
+    return new URL(trimmed, artboardUrl).toString();
+  } catch {
+    return trimmed;
+  }
+}
+
+function rewriteSerializedImageUrls(node: unknown, artboardUrl: string): void {
+  if (!node || typeof node !== "object") return;
+  if (Array.isArray(node)) {
+    for (const item of node) {
+      rewriteSerializedImageUrls(item, artboardUrl);
+    }
+    return;
+  }
+  const record = node as Record<string, unknown>;
+  if (typeof record.src === "string") {
+    record.src = resolveArtboardAssetUrl(record.src, artboardUrl);
+  }
+  if (Array.isArray(record.objects)) {
+    rewriteSerializedImageUrls(record.objects, artboardUrl);
+  }
+}
+
 function embedFabricStateInHtml(
   baseHtml: string,
   artboard: DesignArtboardSummary,
@@ -675,6 +704,39 @@ export const FabricArtboardCanvas = forwardRef<FabricArtboardHandle, FabricArtbo
         originY: "top",
       });
 
+    const loadFabricImage = useEffectEvent(
+      async (src: string): Promise<SandboxFabricObject & FabricImage> => {
+        const resolvedSrc = resolveArtboardAssetUrl(src, artboardUrl);
+        try {
+          return (await FabricImage.fromURL(resolvedSrc, {
+            crossOrigin: "anonymous",
+          })) as SandboxFabricObject & FabricImage;
+        } catch (primaryError) {
+          if (!/^https?:/i.test(resolvedSrc)) {
+            throw primaryError;
+          }
+          const response = await fetch(resolvedSrc, {
+            credentials: fetchCredentials,
+            ...(fetchHeaders ? { headers: fetchHeaders } : {}),
+          });
+          if (!response.ok) {
+            throw primaryError;
+          }
+          const blob = await response.blob();
+          const dataUrl = await new Promise<string>((resolve, reject) => {
+            const reader = new FileReader();
+            reader.onload = () => {
+              if (typeof reader.result === "string") resolve(reader.result);
+              else reject(new Error("Could not read image data."));
+            };
+            reader.onerror = () => reject(reader.error ?? new Error("Could not read image data."));
+            reader.readAsDataURL(blob);
+          });
+          return (await FabricImage.fromURL(dataUrl)) as SandboxFabricObject & FabricImage;
+        }
+      },
+    );
+
     const loadHtmlIntoCanvas = useEffectEvent(async (html: string) => {
       const canvas = fabricRef.current;
       if (!canvas) return;
@@ -685,6 +747,7 @@ export const FabricArtboardCanvas = forwardRef<FabricArtboardHandle, FabricArtbo
         canvas.clear();
         canvas.backgroundColor = "#ffffff";
         if (state) {
+          rewriteSerializedImageUrls(state, artboardUrl);
           await canvas.loadFromJSON(state);
           if (!canvas.backgroundColor || typeof canvas.backgroundColor !== "string") {
             canvas.backgroundColor = "#ffffff";
@@ -720,9 +783,7 @@ export const FabricArtboardCanvas = forwardRef<FabricArtboardHandle, FabricArtbo
           const initialImg = extractInitialImageSrcFromHtml(html);
           if (initialImg) {
             try {
-              const img = (await FabricImage.fromURL(initialImg, {
-                crossOrigin: "anonymous",
-              })) as SandboxFabricObject & FabricImage;
+              const img = await loadFabricImage(initialImg);
               const scale = Math.min(
                 artboard.width / Math.max(1, img.width),
                 artboard.height / Math.max(1, img.height),
@@ -739,6 +800,8 @@ export const FabricArtboardCanvas = forwardRef<FabricArtboardHandle, FabricArtbo
               img.sandboxName = "Image";
               applySelectionTheme(img, accentRef.current);
               canvas.add(img);
+              canvas.setActiveObject(img);
+              onSelectTool?.("select");
             } catch {
               // ignore broken initial image
             }
@@ -1156,9 +1219,7 @@ export const FabricArtboardCanvas = forwardRef<FabricArtboardHandle, FabricArtbo
         const canvas = fabricRef.current;
         if (!canvas) return;
         try {
-          const img = (await FabricImage.fromURL(imageSrc, {
-            crossOrigin: "anonymous",
-          })) as SandboxFabricObject & FabricImage;
+          const img = await loadFabricImage(imageSrc);
           const { width: abW, height: abH } = artboardSizeRef.current;
           const maxW = abW * 0.7;
           const maxH = abH * 0.7;
