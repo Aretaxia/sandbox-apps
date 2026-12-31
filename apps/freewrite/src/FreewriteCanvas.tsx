@@ -22,18 +22,41 @@ interface FreewriteSdkLike {
     readonly get: () => Promise<{ readonly data: Record<string, unknown> }>;
     readonly set: (key: string, value: unknown) => Promise<{ readonly data: Record<string, unknown> }>;
   };
+  readonly hostApp?: {
+    readonly publishState?: (state: {
+      readonly appId: string;
+      readonly activeItemId: string | null;
+      readonly activeTitle?: string;
+      readonly wordCount?: number;
+      readonly meta?: Record<string, unknown>;
+    }) => void;
+    readonly registerCommandHandler?: (
+      command: string,
+      handler: (payload: unknown) => unknown | Promise<unknown>,
+    ) => () => void;
+  };
+}
+
+export const FREEWRITE_COLLECTIONS = ["All", "Essays", "Journal", "Stories"] as const;
+
+export function countWords(text: string): number {
+  const trimmed = text.trim();
+  if (!trimmed) return 0;
+  return trimmed.split(/\s+/).length;
 }
 
 function makeEntryId(): string {
   return `fw_${Date.now()}_${Math.random().toString(36).slice(2, 7)}`;
 }
 
-function createEmptyEntry(): FreewriteEntry {
+function createEmptyEntry(collection?: string): FreewriteEntry {
   const now = new Date().toISOString();
+  const resolvedCollection = collection && collection !== "All" ? collection : "Journal";
   return {
     id: makeEntryId(),
     title: "Untitled",
     content: "",
+    collection: resolvedCollection,
     createdAt: now,
     updatedAt: now,
   };
@@ -94,8 +117,67 @@ export function FreewriteCanvas(props: { readonly sdk: FreewriteSdkLike }) {
     } | null;
     if (Array.isArray(data?.entries)) {
       setEntries(data.entries);
+      window.dispatchEvent(new CustomEvent("sandbox:freewrite:entries-changed"));
     }
   };
+
+  useEffect(() => {
+    props.sdk.hostApp?.publishState?.({
+      appId: "sandbox.freewrite",
+      activeItemId: activeEntry.id,
+      activeTitle: activeEntry.title || "Untitled",
+      wordCount: countWords(activeEntry.content),
+      meta: { collection: activeEntry.collection ?? "Journal" },
+    });
+  }, [activeEntry.content, activeEntry.collection, activeEntry.id, activeEntry.title, props.sdk]);
+
+  useEffect(() => {
+    const reg = props.sdk.hostApp?.registerCommandHandler;
+    if (!reg) return;
+    const d1 = reg("openEntry", (payload) => {
+      const id = (payload as { readonly id?: string } | null)?.id;
+      if (!id) return { ok: false };
+      const match = entries.find((entry) => entry.id === id);
+      if (!match) return { ok: false };
+      setActiveEntry(match);
+      setHistoryOpen(false);
+      textareaRef.current?.focus();
+      return { ok: true, id: match.id };
+    });
+    const d2 = reg("newEntry", (payload) => {
+      const col = (payload as { readonly collection?: string } | null)?.collection;
+      if (activeEntry.content.trim()) {
+        void persistEntry(activeEntry);
+      }
+      const fresh = createEmptyEntry(col);
+      setActiveEntry(fresh);
+      setHistoryOpen(false);
+      textareaRef.current?.focus();
+      return { ok: true, id: fresh.id };
+    });
+    const d3 = reg("insertText", (payload) => {
+      const text = (payload as { readonly text?: string } | null)?.text;
+      if (!text) return { ok: false };
+      const separator = activeEntry.content.trim() ? "\n\n" : "";
+      const nextContent = `${activeEntry.content}${separator}${text}`;
+      const firstLine = nextContent.trim().split("\n")[0]?.slice(0, 60) || "Untitled";
+      const nextEntry: FreewriteEntry = {
+        ...activeEntry,
+        title: firstLine,
+        content: nextContent,
+        updatedAt: new Date().toISOString(),
+      };
+      setActiveEntry(nextEntry);
+      void persistEntry(nextEntry);
+      textareaRef.current?.focus();
+      return { ok: true, id: nextEntry.id };
+    });
+    return () => {
+      d1();
+      d2();
+      d3();
+    };
+  }, [activeEntry, entries, props.sdk]);
 
   const updateSettings = (patch: Partial<FreewriteSettings>) => {
     setSettings((prev) => {

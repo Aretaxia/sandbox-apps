@@ -309,15 +309,23 @@ function TimerControl(props) {
 }
 
 // src/FreewriteCanvas.tsx
+var FREEWRITE_COLLECTIONS = ["All", "Essays", "Journal", "Stories"];
+function countWords(text) {
+  const trimmed = text.trim();
+  if (!trimmed) return 0;
+  return trimmed.split(/\s+/).length;
+}
 function makeEntryId() {
   return `fw_${Date.now()}_${Math.random().toString(36).slice(2, 7)}`;
 }
-function createEmptyEntry() {
+function createEmptyEntry(collection) {
   const now = (/* @__PURE__ */ new Date()).toISOString();
+  const resolvedCollection = collection && collection !== "All" ? collection : "Journal";
   return {
     id: makeEntryId(),
     title: "Untitled",
     content: "",
+    collection: resolvedCollection,
     createdAt: now,
     updatedAt: now
   };
@@ -368,8 +376,65 @@ function FreewriteCanvas(props) {
     const data = await res.json().catch(() => null);
     if (Array.isArray(data?.entries)) {
       setEntries(data.entries);
+      window.dispatchEvent(new CustomEvent("sandbox:freewrite:entries-changed"));
     }
   };
+  useEffect(() => {
+    props.sdk.hostApp?.publishState?.({
+      appId: "sandbox.freewrite",
+      activeItemId: activeEntry.id,
+      activeTitle: activeEntry.title || "Untitled",
+      wordCount: countWords(activeEntry.content),
+      meta: { collection: activeEntry.collection ?? "Journal" }
+    });
+  }, [activeEntry.content, activeEntry.collection, activeEntry.id, activeEntry.title, props.sdk]);
+  useEffect(() => {
+    const reg = props.sdk.hostApp?.registerCommandHandler;
+    if (!reg) return;
+    const d1 = reg("openEntry", (payload) => {
+      const id = payload?.id;
+      if (!id) return { ok: false };
+      const match = entries.find((entry) => entry.id === id);
+      if (!match) return { ok: false };
+      setActiveEntry(match);
+      setHistoryOpen(false);
+      textareaRef.current?.focus();
+      return { ok: true, id: match.id };
+    });
+    const d2 = reg("newEntry", (payload) => {
+      const col = payload?.collection;
+      if (activeEntry.content.trim()) {
+        void persistEntry(activeEntry);
+      }
+      const fresh = createEmptyEntry(col);
+      setActiveEntry(fresh);
+      setHistoryOpen(false);
+      textareaRef.current?.focus();
+      return { ok: true, id: fresh.id };
+    });
+    const d3 = reg("insertText", (payload) => {
+      const text = payload?.text;
+      if (!text) return { ok: false };
+      const separator = activeEntry.content.trim() ? "\n\n" : "";
+      const nextContent = `${activeEntry.content}${separator}${text}`;
+      const firstLine = nextContent.trim().split("\n")[0]?.slice(0, 60) || "Untitled";
+      const nextEntry = {
+        ...activeEntry,
+        title: firstLine,
+        content: nextContent,
+        updatedAt: (/* @__PURE__ */ new Date()).toISOString()
+      };
+      setActiveEntry(nextEntry);
+      void persistEntry(nextEntry);
+      textareaRef.current?.focus();
+      return { ok: true, id: nextEntry.id };
+    });
+    return () => {
+      d1();
+      d2();
+      d3();
+    };
+  }, [activeEntry, entries, props.sdk]);
   const updateSettings = (patch) => {
     setSettings((prev) => {
       const next = { ...prev, ...patch };
@@ -664,7 +729,7 @@ function FreewriteHomeCard(props) {
         ),
         /* @__PURE__ */ jsx("span", { children: "Freewrite" })
       ] }),
-      /* @__PURE__ */ jsx("p", { className: "mt-1.5 text-xs text-muted-foreground", children: "Distraction-free writing with session timer, local history, and AI reflection." })
+      /* @__PURE__ */ jsx("p", { className: "mt-1.5 text-xs text-muted-foreground", children: "Distraction-free writing with collections, session timer, local history, and AI reflection." })
     ] }),
     /* @__PURE__ */ jsx("div", { className: "mt-4 flex gap-2", children: /* @__PURE__ */ jsx(
       "button",
@@ -676,6 +741,162 @@ function FreewriteHomeCard(props) {
       }
     ) })
   ] });
+}
+function FreewriteSidebarControls(props) {
+  const [entries, setEntries] = useState([]);
+  const [activeId, setActiveId] = useState(null);
+  const [collection, setCollection] = useState("All");
+  const openApp = () => props.sdk.setWorkspaceMode("freewrite");
+  useEffect(() => {
+    let cancelled = false;
+    const loadEntries = () => {
+      void props.sdk.http?.fetch("/entries").then((res) => res.ok ? res.json() : null).then((data) => {
+        if (!cancelled && Array.isArray(data?.entries)) {
+          setEntries(data.entries);
+        }
+      }).catch(() => void 0);
+    };
+    loadEntries();
+    window.addEventListener("sandbox:freewrite:entries-changed", loadEntries);
+    const unsubState = props.sdk.hostApp?.subscribeState?.(
+      "sandbox.freewrite",
+      (snapshot) => {
+        if (!cancelled) setActiveId(snapshot?.activeItemId ?? null);
+      }
+    );
+    const currentSnapshot = props.sdk.hostApp?.getState?.("sandbox.freewrite");
+    if (currentSnapshot?.activeItemId) setActiveId(currentSnapshot.activeItemId);
+    return () => {
+      cancelled = true;
+      window.removeEventListener("sandbox:freewrite:entries-changed", loadEntries);
+      unsubState?.();
+    };
+  }, [props.sdk]);
+  const filtered = collection === "All" ? entries : entries.filter((entry) => (entry.collection ?? "Journal") === collection);
+  return /* @__PURE__ */ jsxs(
+    "div",
+    {
+      style: {
+        display: "flex",
+        flexDirection: "column",
+        gap: 8,
+        padding: "2px 0 4px",
+        color: "var(--sidebar-foreground, var(--foreground))"
+      },
+      children: [
+        /* @__PURE__ */ jsx("div", { style: { display: "flex", flexWrap: "wrap", gap: 4 }, children: FREEWRITE_COLLECTIONS.map((col) => {
+          const active = collection === col;
+          return /* @__PURE__ */ jsx(
+            "button",
+            {
+              type: "button",
+              onClick: () => setCollection(col),
+              style: {
+                height: 22,
+                padding: "0 8px",
+                borderRadius: 999,
+                border: active ? "1px solid var(--sidebar-border, var(--border))" : "1px solid transparent",
+                background: active ? "var(--sidebar-row-active, var(--accent))" : "transparent",
+                color: active ? "var(--sidebar-foreground, var(--foreground))" : "var(--sidebar-muted-foreground, var(--muted-foreground))",
+                fontSize: 11,
+                fontWeight: active ? 500 : 400,
+                cursor: "pointer"
+              },
+              children: col
+            },
+            col
+          );
+        }) }),
+        /* @__PURE__ */ jsxs("div", { style: { display: "flex", flexDirection: "column", gap: 2 }, children: [
+          /* @__PURE__ */ jsxs(
+            "div",
+            {
+              style: {
+                display: "flex",
+                justifyContent: "space-between",
+                padding: "2px 6px",
+                fontSize: 10.5,
+                fontWeight: 500,
+                letterSpacing: "0.04em",
+                textTransform: "uppercase",
+                color: "var(--sidebar-muted-foreground, var(--muted-foreground))"
+              },
+              children: [
+                /* @__PURE__ */ jsx("span", { children: "Drafts" }),
+                /* @__PURE__ */ jsx("span", { style: { fontVariantNumeric: "tabular-nums" }, children: filtered.length })
+              ]
+            }
+          ),
+          filtered.length === 0 ? /* @__PURE__ */ jsxs(
+            "div",
+            {
+              style: {
+                padding: "6px 8px",
+                fontSize: 12,
+                color: "var(--sidebar-muted-foreground, var(--muted-foreground))"
+              },
+              children: [
+                "No drafts in ",
+                collection,
+                "."
+              ]
+            }
+          ) : filtered.slice(0, 12).map((entry) => {
+            const isActive = entry.id === activeId;
+            const words = countWords(entry.content);
+            return /* @__PURE__ */ jsxs(
+              "button",
+              {
+                type: "button",
+                onClick: () => {
+                  openApp();
+                  void props.sdk.hostApp?.sendCommand?.("sandbox.freewrite", "openEntry", {
+                    id: entry.id
+                  });
+                },
+                style: {
+                  display: "flex",
+                  alignItems: "center",
+                  justifyContent: "space-between",
+                  gap: 6,
+                  height: 28,
+                  width: "100%",
+                  padding: "0 8px",
+                  borderRadius: 6,
+                  border: "none",
+                  background: isActive ? "var(--sidebar-row-active, var(--accent))" : "transparent",
+                  color: isActive ? "var(--sidebar-foreground, var(--foreground))" : "var(--sidebar-muted-foreground, var(--muted-foreground))",
+                  fontSize: 12,
+                  fontWeight: isActive ? 500 : 400,
+                  textAlign: "left",
+                  cursor: "pointer"
+                },
+                children: [
+                  /* @__PURE__ */ jsx(
+                    "span",
+                    {
+                      style: {
+                        overflow: "hidden",
+                        textOverflow: "ellipsis",
+                        whiteSpace: "nowrap",
+                        flex: 1
+                      },
+                      children: entry.title || "Untitled"
+                    }
+                  ),
+                  /* @__PURE__ */ jsxs("span", { style: { fontSize: 10.5, opacity: 0.65, fontVariantNumeric: "tabular-nums" }, children: [
+                    words,
+                    "w"
+                  ] })
+                ]
+              },
+              entry.id
+            );
+          })
+        ] })
+      ]
+    }
+  );
 }
 var freewriteExtension = {
   id: "sandbox.freewrite",
@@ -699,6 +920,15 @@ var freewriteExtension = {
     );
     disposers.push(
       sdk.registerSlot({
+        kind: "sidebar",
+        id: "freewrite",
+        label: "Writing Desk",
+        order: 10,
+        render: () => /* @__PURE__ */ jsx(FreewriteSidebarControls, { sdk })
+      })
+    );
+    disposers.push(
+      sdk.registerSlot({
         kind: "main-canvas",
         id: "freewrite",
         mode: "freewrite",
@@ -706,6 +936,37 @@ var freewriteExtension = {
         render: () => /* @__PURE__ */ jsx(FreewriteCanvas, { sdk })
       })
     );
+    if (sdk.registerSidebarProvider) {
+      disposers.push(
+        sdk.registerSidebarProvider({
+          workspaceModeId: "freewrite",
+          createLabel: "New Draft",
+          listRecent: async () => {
+            const res = await sdk.http?.fetch("/entries").catch(() => null);
+            if (!res?.ok) return [];
+            const data = await res.json().catch(() => null);
+            return (data?.entries ?? []).slice(0, 8).map((entry) => ({
+              id: entry.id,
+              title: entry.title || "Untitled",
+              subtitle: `${countWords(entry.content)}w`,
+              updatedAt: entry.updatedAt
+            }));
+          },
+          openItem: (id) => {
+            sdk.setWorkspaceMode("freewrite");
+            void sdk.hostApp?.sendCommand?.("sandbox.freewrite", "openEntry", { id });
+          },
+          createItem: () => {
+            sdk.setWorkspaceMode("freewrite");
+            void sdk.hostApp?.sendCommand?.("sandbox.freewrite", "newEntry", {});
+          },
+          subscribe: (listener) => {
+            window.addEventListener("sandbox:freewrite:entries-changed", listener);
+            return () => window.removeEventListener("sandbox:freewrite:entries-changed", listener);
+          }
+        })
+      );
+    }
     if (sdk.actions?.register) {
       disposers.push(
         sdk.actions.register({
@@ -723,6 +984,7 @@ var freewriteExtension = {
           id: "list-entries",
           title: "List Freewrite Entries",
           description: "Return saved Freewrite entries and current writing settings.",
+          readOnly: true,
           run: async () => {
             const res = await sdk.http?.fetch("/entries");
             if (!res?.ok) return { ok: false, entries: [] };
@@ -739,7 +1001,8 @@ var freewriteExtension = {
             type: "object",
             properties: {
               title: { type: "string" },
-              content: { type: "string" }
+              content: { type: "string" },
+              collection: { type: "string" }
             },
             required: ["content"]
           },
@@ -750,6 +1013,7 @@ var freewriteExtension = {
               id: `fw_${Date.now()}_${Math.random().toString(36).slice(2, 7)}`,
               title: payload.title?.trim() || "Untitled",
               content: String(payload.content ?? ""),
+              collection: payload.collection?.trim() || "Journal",
               createdAt: now,
               updatedAt: now
             };
@@ -758,6 +1022,7 @@ var freewriteExtension = {
               headers: { "content-type": "application/json" },
               body: JSON.stringify({ entry })
             });
+            window.dispatchEvent(new CustomEvent("sandbox:freewrite:entries-changed"));
             return { ok: Boolean(res?.ok), entry };
           }
         })

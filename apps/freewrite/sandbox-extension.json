@@ -1,10 +1,11 @@
 {
   "id": "sandbox.freewrite",
   "name": "Freewrite",
-  "version": "0.1.4",
-  "description": "Distraction-free stream-of-consciousness writing studio with session timer, local history, and AI reflection.",
+  "version": "0.1.5",
+  "description": "Distraction-free stream-of-consciousness writing studio with collections, session timer, local history, and AI reflection.",
   "author": "T3 Sandbox (MIT, inspired by farzaa/freewrite)",
-  "category": "productivity",
+  "category": "writing",
+  "role": "app",
   "badge": "Official",
   "starterPreset": "personal",
   "permissions": [
@@ -24,6 +25,12 @@
       "kind": "main-canvas",
       "id": "freewrite",
       "label": "Freewrite"
+    },
+    {
+      "kind": "sidebar",
+      "id": "freewrite",
+      "label": "Writing Desk",
+      "description": "Collections and recent drafts inside the unified sidebar."
     },
     {
       "kind": "home-card",

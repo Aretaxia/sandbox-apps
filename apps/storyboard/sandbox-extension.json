@@ -1,0 +1,31 @@
+{
+  "id": "sandbox.writing.storyboard",
+  "name": "Storyboard",
+  "version": "0.1.0",
+  "description": "Reusable beat & scene board add-on for writing apps — outline chapters, insert beats into the active draft, and review pacing with AI.",
+  "author": "T3 Sandbox",
+  "category": "writing",
+  "role": "addon",
+  "targets": ["category:writing"],
+  "badge": "Official",
+  "starterPreset": "personal",
+  "permissions": ["ui.slots", "storage.local", "agent.context"],
+  "slots": [
+    {
+      "kind": "app-toolbar",
+      "id": "storyboard-btn",
+      "label": "Storyboard"
+    },
+    {
+      "kind": "right-panel",
+      "id": "storyboard",
+      "label": "Storyboard",
+      "description": "Outline story beats and insert scenes into the active writing app."
+    }
+  ],
+  "entry": {
+    "source": "src/ui.tsx",
+    "ui": "dist/ui.mjs",
+    "css": "dist/ui.css"
+  }
+}

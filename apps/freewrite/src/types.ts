@@ -5,6 +5,7 @@ export interface FreewriteEntry {
   readonly createdAt: string;
   readonly updatedAt: string;
   readonly durationMinutes?: number;
+  readonly collection?: string;
 }
 
 export type FreewriteFontKey = "sans" | "serif" | "mono";
