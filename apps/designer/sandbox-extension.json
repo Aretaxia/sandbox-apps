@@ -1,8 +1,8 @@
 {
   "id": "sandbox.designer",
   "name": "Designer",
-  "version": "0.1.1",
-  "description": "Standalone graphic & artboard designer (Affinity/Photoshop alternative) for posters, social graphics, layers, and PNG export.",
+  "version": "0.2.0",
+  "description": "GPU-accelerated photo compositor & graphic studio (Compositor/Affinity alternative) with WebGL2 layers, blend modes, masks, live adjustments, brushes, retouching, .comp & PSD support.",
   "author": "T3 Sandbox",
   "category": "design",
   "badge": "Official",
@@ -18,7 +18,7 @@
       "kind": "workspace-mode",
       "id": "designer",
       "label": "Designer",
-      "description": "Graphic & artboard designer for posters, social graphics, and layers."
+      "description": "GPU-accelerated photo compositing & graphic design studio."
     },
     {
       "kind": "main-canvas",
@@ -29,14 +29,14 @@
       "kind": "home-card",
       "id": "designer-launcher",
       "label": "Designer",
-      "description": "Create posters, graphics, and layered artboards with PNG export."
+      "description": "Photo compositing, layers, masks, live adjustments, and PSD studio."
     }
   ],
   "mcpTools": [
     "designer_list_artboards",
     "designer_create_artboard"
   ],
-  "agentInstructions": "Designer is installed. Use `designer_list_artboards` and `designer_create_artboard` when the user asks to create or inspect graphic artboards, posters, or social graphics.",
+  "agentInstructions": "Designer is installed (v0.2.0 WebGL2 Compositor Studio). Use `designer_list_artboards`, `designer_create_artboard`, and live `app_action_invoke` actions (`sandbox.designer:get-project`, `new-project`, `add-text`, `add-shape`, `add-adjustment`, `add-filter`, `set-blend-mode`, `export-png`) when creating or editing visual compositions.",
   "entry": {
     "source": "src/ui.tsx",
     "ui": "dist/ui.mjs",

@@ -1,15 +1,16 @@
 {
   "name": "@sandbox/designer-extension",
-  "version": "0.1.1",
+  "version": "0.2.0",
   "private": true,
   "type": "module",
   "scripts": {
     "build:ui": "vp build",
     "build:server": "node build-server.mjs",
-    "build": "pnpm run build:ui && pnpm run build:server"
+    "build": "pnpm run build:ui && pnpm run build:server",
+    "test": "node --experimental-strip-types --test test/*.test.ts"
   },
   "dependencies": {
-    "fabric": "^7.4.0",
+    "ag-psd": "^34.4.1",
     "lucide-react": "^0.564.0"
   },
   "devDependencies": {
