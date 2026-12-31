@@ -17,11 +17,15 @@
   align-items: center;
   justify-content: space-between;
   gap: 10px;
-  height: 40px;
-  padding: 0 10px;
+  height: 44px;
+  padding: 0 212px 0 10px;
   background: #181a1f;
   border-bottom: 1px solid rgba(255, 255, 255, 0.08);
   flex-shrink: 0;
+}
+
+.sd-topbar.is-standalone {
+  padding-right: 10px;
 }
 
 .sd-topbar-group {

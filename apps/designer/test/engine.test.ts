@@ -18,8 +18,12 @@ import {
   type PixelSurface,
 } from "../src/engine/pixelOps.ts";
 import { importPsdBuffer } from "../src/engine/psdCodec.ts";
-import { hexToRgba01 } from "../src/engine/webglCompositor.ts";
-import type { BrushSettings } from "../src/types/document.ts";
+import {
+  NATIVE_CANVAS2D_BLEND_MODES,
+  blendImageBuffers2D,
+  hexToRgba01,
+} from "../src/engine/webglCompositor.ts";
+import type { BlendMode, BrushSettings } from "../src/types/document.ts";
 
 // Minimal in-memory 2D surface mock for Node testing of pixel kernels
 function makeMemorySurface(width: number, height: number, fillRgba: [number, number, number, number]): PixelSurface {
@@ -98,6 +102,56 @@ describe("shaders & color math", () => {
     assert.deepEqual(hexToRgba01("#ff0000"), [1, 0, 0, 1]);
     assert.deepEqual(hexToRgba01("#0f0", 0.5), [0, 1, 0, 0.5]);
     assert.deepEqual(hexToRgba01("transparent"), [0, 0, 0, 0]);
+  });
+
+  it("supports all 23 blend modes in Canvas2D fallback", () => {
+    const allModes: ReadonlyArray<BlendMode> = [
+      "normal", "darken", "multiply", "color-burn", "linear-burn",
+      "lighten", "screen", "color-dodge", "linear-dodge",
+      "overlay", "soft-light", "hard-light", "vivid-light", "linear-light", "pin-light",
+      "difference", "exclusion", "subtract", "divide",
+      "hue", "saturation", "color", "luminosity",
+    ];
+    const softwareModes: ReadonlyArray<BlendMode> = [
+      "linear-burn", "linear-dodge", "vivid-light", "linear-light", "pin-light", "subtract", "divide",
+    ];
+    for (const mode of allModes) {
+      assert.ok(
+        NATIVE_CANVAS2D_BLEND_MODES[mode] || softwareModes.includes(mode),
+        `missing Canvas2D blend mode handler for ${mode}`,
+      );
+    }
+
+    // linear-burn: max(b + s - 1, 0) -> 0.5 + 0.25 - 1 = 0, 0.8 + 0.7 - 1 = 0.5
+    const dst = new Uint8ClampedArray([128, 204, 255, 255]);
+    const src = new Uint8ClampedArray([64, 179, 128, 255]);
+    blendImageBuffers2D(dst, src, "linear-burn", 1);
+    assert.equal(dst[0], 0);
+    assert.ok(Math.abs(dst[1]! - 128) <= 1, `expected ~128, got ${dst[1]}`);
+    assert.ok(Math.abs(dst[2]! - 128) <= 1, `expected ~128, got ${dst[2]}`);
+    assert.equal(dst[3], 255);
+
+    // linear-dodge: min(b + s, 1) -> 0.5 + 0.75 = 1.0
+    const dst2 = new Uint8ClampedArray([128, 50, 0, 255]);
+    const src2 = new Uint8ClampedArray([191, 100, 128, 255]);
+    blendImageBuffers2D(dst2, src2, "linear-dodge", 1);
+    assert.equal(dst2[0], 255);
+    assert.equal(dst2[1], 150);
+    assert.equal(dst2[2], 128);
+
+    // subtract: max(b - s, 0)
+    const dst3 = new Uint8ClampedArray([200, 50, 100, 255]);
+    const src3 = new Uint8ClampedArray([80, 100, 100, 255]);
+    blendImageBuffers2D(dst3, src3, "subtract", 1);
+    assert.equal(dst3[0], 120);
+    assert.equal(dst3[1], 0);
+    assert.equal(dst3[2], 0);
+
+    // opacity interpolation
+    const dst4 = new Uint8ClampedArray([200, 200, 200, 255]);
+    const src4 = new Uint8ClampedArray([100, 100, 100, 255]);
+    blendImageBuffers2D(dst4, src4, "subtract", 0.5);
+    assert.ok(Math.abs(dst4[0]! - 150) <= 1, `expected ~150, got ${dst4[0]}`);
   });
 });
 

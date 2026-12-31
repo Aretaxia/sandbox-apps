@@ -72,8 +72,12 @@ export function TopContextBar(props: {
     props.activeTool === "spot-heal" ||
     props.activeTool === "blur";
 
+  const isStandalone =
+    typeof window !== "undefined" &&
+    new URLSearchParams(window.location.search).has("standalone");
+
   return (
-    <header className="sd-topbar">
+    <header className={`sd-topbar${isStandalone ? " is-standalone" : ""}`}>
       {/* Left: Project selector & file actions */}
       <div className="sd-topbar-group">
         <div className="sd-project-picker">

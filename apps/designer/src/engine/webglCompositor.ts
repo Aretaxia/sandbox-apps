@@ -17,6 +17,105 @@ import type {
   TextLayerData,
 } from "../types/document.ts";
 
+export const NATIVE_CANVAS2D_BLEND_MODES: Partial<Record<BlendMode, GlobalCompositeOperation>> = {
+  normal: "source-over",
+  darken: "darken",
+  multiply: "multiply",
+  "color-burn": "color-burn",
+  lighten: "lighten",
+  screen: "screen",
+  "color-dodge": "color-dodge",
+  overlay: "overlay",
+  "soft-light": "soft-light",
+  "hard-light": "hard-light",
+  difference: "difference",
+  exclusion: "exclusion",
+  hue: "hue",
+  saturation: "saturation",
+  color: "color",
+  luminosity: "luminosity",
+};
+
+function clamp01(v: number): number {
+  return v < 0 ? 0 : v > 1 ? 1 : v;
+}
+
+function blendColorDodgeC(b: number, s: number): number {
+  return b <= 0 ? 0 : s >= 1 ? 1 : Math.min(1, b / Math.max(1 - s, 0.0001));
+}
+
+function blendColorBurnC(b: number, s: number): number {
+  return b >= 1 ? 1 : s <= 0 ? 0 : 1 - Math.min(1, (1 - b) / Math.max(s, 0.0001));
+}
+
+function blendChannel2D(b: number, s: number, mode: BlendMode): number {
+  switch (mode) {
+    case "linear-burn":
+      return Math.max(b + s - 1, 0);
+    case "linear-dodge":
+      return Math.min(b + s, 1);
+    case "vivid-light":
+      return s <= 0.5 ? blendColorBurnC(b, 2 * s) : blendColorDodgeC(b, 2 * (s - 0.5));
+    case "linear-light":
+      return clamp01(b + 2 * s - 1);
+    case "pin-light":
+      return s <= 0.5 ? Math.min(b, 2 * s) : Math.max(b, 2 * s - 1);
+    case "subtract":
+      return Math.max(b - s, 0);
+    case "divide":
+      return Math.min(b / Math.max(s, 0.0001), 1);
+    default:
+      return s;
+  }
+}
+
+export function blendImageBuffers2D(
+  dstData: Uint8ClampedArray,
+  srcData: Uint8ClampedArray,
+  mode: BlendMode,
+  opacity: number,
+): void {
+  const len = Math.min(dstData.length, srcData.length);
+  for (let i = 0; i < len; i += 4) {
+    const rawSa = (srcData[i + 3]! / 255) * opacity;
+    const sa = clamp01(rawSa);
+    if (sa <= 0.0001) continue;
+
+    const da = dstData[i + 3]! / 255;
+    const sr = srcData[i]! / 255;
+    const sg = srcData[i + 1]! / 255;
+    const sb = srcData[i + 2]! / 255;
+    const dr = dstData[i]! / 255;
+    const dg = dstData[i + 1]! / 255;
+    const db = dstData[i + 2]! / 255;
+
+    const br = blendChannel2D(dr, sr, mode);
+    const bg = blendChannel2D(dg, sg, mode);
+    const bb = blendChannel2D(db, sb, mode);
+
+    const outA = sa + da * (1 - sa);
+    if (outA <= 0.0001) {
+      dstData[i] = 0;
+      dstData[i + 1] = 0;
+      dstData[i + 2] = 0;
+      dstData[i + 3] = 0;
+      continue;
+    }
+
+    const dstPremulR = dr * da;
+    const dstPremulG = dg * da;
+    const dstPremulB = db * da;
+    const outPremulR = sa * ((1 - da) * sr + da * br) + dstPremulR * (1 - sa);
+    const outPremulG = sa * ((1 - da) * sg + da * bg) + dstPremulG * (1 - sa);
+    const outPremulB = sa * ((1 - da) * sb + da * bb) + dstPremulB * (1 - sa);
+
+    dstData[i] = Math.round(clamp01(outPremulR / outA) * 255);
+    dstData[i + 1] = Math.round(clamp01(outPremulG / outA) * 255);
+    dstData[i + 2] = Math.round(clamp01(outPremulB / outA) * 255);
+    dstData[i + 3] = Math.round(clamp01(outA) * 255);
+  }
+}
+
 const BLEND_MODE_INDEX: Record<BlendMode, number> = {
   normal: 0,
   darken: 1,
@@ -333,24 +432,40 @@ export class WebGLStudioCompositor {
   private fbClip: FramebufferPair | null = null;
   private fbWidth = 0;
   private fbHeight = 0;
+  private scratch2dCanvas: HTMLCanvasElement | null = null;
+  private scratch2dCtx: CanvasRenderingContext2D | null = null;
 
   constructor(canvas: HTMLCanvasElement, options?: { readonly onImageLoaded?: () => void }) {
     this.canvas = canvas;
     this.onImageLoaded = options?.onImageLoaded;
-    const gl = canvas.getContext("webgl2", {
-      alpha: true,
-      premultipliedAlpha: true,
-      preserveDrawingBuffer: true,
-      antialias: true,
-    });
-    if (gl) {
-      this.gl = gl;
-      this.fallback2d = null;
-      this.initWebGL(gl);
-    } else {
-      this.gl = null;
-      this.fallback2d = canvas.getContext("2d");
+    const candidates: ReadonlyArray<WebGLContextAttributes> = [
+      { alpha: true, premultipliedAlpha: true, preserveDrawingBuffer: true, antialias: true },
+      { alpha: true, premultipliedAlpha: true, preserveDrawingBuffer: true },
+      { alpha: true, preserveDrawingBuffer: true },
+    ];
+    let gl: WebGL2RenderingContext | null = null;
+    for (const attrs of candidates) {
+      try {
+        gl = canvas.getContext("webgl2", attrs);
+      } catch {
+        gl = null;
+      }
+      if (gl) break;
     }
+    if (gl) {
+      try {
+        this.initWebGL(gl);
+        this.gl = gl;
+        this.fallback2d = null;
+        return;
+      } catch (cause) {
+        console.warn("[designer] WebGL2 init failed; falling back to Canvas2D:", cause);
+      }
+    } else {
+      console.warn("[designer] WebGL2 context unavailable; falling back to Canvas2D.");
+    }
+    this.gl = null;
+    this.fallback2d = canvas.getContext("2d");
   }
 
   get backend(): "webgl2" | "canvas2d" {
@@ -866,29 +981,23 @@ export class WebGLStudioCompositor {
         }
       }
     }
-    ctx.save();
-    ctx.scale(scale, scale);
-    for (const layer of doc.layers) {
-      if (!isLayerEffectivelyVisible(doc, layer)) continue;
-      if (layer.kind === "group" || layer.kind === "adjustment" || layer.kind === "filter") continue;
-      const opacity = effectiveLayerOpacity(doc, layer);
-      ctx.save();
-      ctx.globalAlpha = opacity;
+    const drawLayerContent = (targetCtx: CanvasRenderingContext2D, layer: StudioLayer) => {
       const cx = layer.transform.x + layer.transform.width / 2;
       const cy = layer.transform.y + layer.transform.height / 2;
-      ctx.translate(cx, cy);
-      ctx.rotate((layer.transform.rotation * Math.PI) / 180);
-      ctx.scale(layer.transform.flipX ? -1 : 1, layer.transform.flipY ? -1 : 1);
+      targetCtx.save();
+      targetCtx.translate(cx, cy);
+      targetCtx.rotate((layer.transform.rotation * Math.PI) / 180);
+      targetCtx.scale(layer.transform.flipX ? -1 : 1, layer.transform.flipY ? -1 : 1);
       if (layer.kind === "shape" && layer.shape) {
         const c = renderShapeToCanvas(layer.shape, layer.transform.width, layer.transform.height, layer.effects);
-        ctx.drawImage(c, -c.width / 2, -c.height / 2);
+        targetCtx.drawImage(c, -c.width / 2, -c.height / 2);
       } else if (layer.kind === "text" && layer.text) {
         const c = renderTextToCanvas(layer.text, layer.transform.width, layer.transform.height, layer.effects);
-        ctx.drawImage(c, -c.width / 2, -c.height / 2);
+        targetCtx.drawImage(c, -c.width / 2, -c.height / 2);
       } else if (layer.kind === "raster" && layer.imageDataUrl) {
         const img = this.getOrLoadImage(layer.imageDataUrl);
         if (img) {
-          ctx.drawImage(
+          targetCtx.drawImage(
             img,
             -layer.transform.width / 2,
             -layer.transform.height / 2,
@@ -897,9 +1006,58 @@ export class WebGLStudioCompositor {
           );
         }
       }
-      ctx.restore();
+      targetCtx.restore();
+    };
+
+    const ensureScratch2d = () => {
+      if (!this.scratch2dCanvas) {
+        this.scratch2dCanvas = document.createElement("canvas");
+        this.scratch2dCtx = this.scratch2dCanvas.getContext("2d", { willReadFrequently: true });
+      }
+      if (this.scratch2dCanvas.width !== renderW || this.scratch2dCanvas.height !== renderH) {
+        this.scratch2dCanvas.width = renderW;
+        this.scratch2dCanvas.height = renderH;
+      }
+      return this.scratch2dCtx;
+    };
+
+    for (const layer of doc.layers) {
+      if (!isLayerEffectivelyVisible(doc, layer)) continue;
+      if (layer.kind === "group" || layer.kind === "adjustment" || layer.kind === "filter") continue;
+      const opacity = effectiveLayerOpacity(doc, layer);
+      if (opacity <= 0.0001) continue;
+
+      const nativeOp = NATIVE_CANVAS2D_BLEND_MODES[layer.blendMode];
+      if (nativeOp) {
+        ctx.save();
+        ctx.scale(scale, scale);
+        ctx.globalAlpha = opacity;
+        ctx.globalCompositeOperation = nativeOp;
+        drawLayerContent(ctx, layer);
+        ctx.restore();
+        continue;
+      }
+
+      const scratch = ensureScratch2d();
+      if (!scratch) {
+        ctx.save();
+        ctx.scale(scale, scale);
+        ctx.globalAlpha = opacity;
+        drawLayerContent(ctx, layer);
+        ctx.restore();
+        continue;
+      }
+      scratch.clearRect(0, 0, renderW, renderH);
+      scratch.save();
+      scratch.scale(scale, scale);
+      drawLayerContent(scratch, layer);
+      scratch.restore();
+
+      const dstImg = ctx.getImageData(0, 0, renderW, renderH);
+      const srcImg = scratch.getImageData(0, 0, renderW, renderH);
+      blendImageBuffers2D(dstImg.data, srcImg.data, layer.blendMode, opacity);
+      ctx.putImageData(dstImg, 0, 0);
     }
-    ctx.restore();
   }
 
   samplePixelHex(doc: StudioDocument, canvasX: number, canvasY: number): string | null {
