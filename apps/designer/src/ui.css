@@ -16,16 +16,13 @@
   display: flex;
   align-items: center;
   justify-content: space-between;
-  gap: 10px;
-  height: 44px;
-  padding: 0 212px 0 10px;
+  gap: 8px;
+  height: 42px;
+  padding: 0 10px;
   background: #181a1f;
   border-bottom: 1px solid rgba(255, 255, 255, 0.08);
   flex-shrink: 0;
-}
-
-.sd-topbar.is-standalone {
-  padding-right: 10px;
+  overflow: hidden;
 }
 
 .sd-topbar-group {
@@ -33,6 +30,20 @@
   align-items: center;
   gap: 6px;
   min-width: 0;
+  flex-shrink: 0;
+}
+
+@media (max-width: 960px) {
+  .sd-save-pill,
+  .sd-title-input {
+    display: none;
+  }
+  .sd-topbar-group .sd-btn span {
+    display: none;
+  }
+  .sd-select-project {
+    max-width: 112px;
+  }
 }
 
 .sd-topbar-context {

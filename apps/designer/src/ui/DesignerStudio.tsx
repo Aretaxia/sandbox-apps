@@ -96,6 +96,24 @@ function readImageDimensions(dataUrl: string): Promise<{ width: number; height: 
   });
 }
 
+const LAST_PROJECT_STORAGE_KEY = "sandbox.designer:lastProjectId:v1";
+
+function readLastProjectId(): string | null {
+  try {
+    return window.localStorage.getItem(LAST_PROJECT_STORAGE_KEY);
+  } catch {
+    return null;
+  }
+}
+
+function writeLastProjectId(projectId: string): void {
+  try {
+    window.localStorage.setItem(LAST_PROJECT_STORAGE_KEY, projectId);
+  } catch {
+    // Ignore storage errors.
+  }
+}
+
 export function DesignerStudio() {
   const [history, setHistory] = useState<DocumentHistoryStack>(() =>
     createHistoryStack(createBlankDocument({ title: "Untitled Canvas", width: 1200, height: 800 })),
@@ -122,18 +140,23 @@ export function DesignerStudio() {
   const fileInputRef = useRef<HTMLInputElement | null>(null);
   const saveTimerRef = useRef<number | null>(null);
   const loadedOnceRef = useRef(false);
+  const dirtyRef = useRef(false);
 
   const commit = useCallback((next: StudioDocument) => {
+    dirtyRef.current = true;
     setHistory((prev) => pushHistory(prev, next));
   }, []);
 
   const replaceLive = useCallback((next: StudioDocument) => {
+    dirtyRef.current = true;
     setHistory((prev) => ({ ...prev, present: next }));
   }, []);
 
   const persistDocument = useCallback(async (target: StudioDocument) => {
     const sdk = getDesignerSdk();
     if (!sdk?.http) return;
+    dirtyRef.current = false;
+    writeLastProjectId(target.id);
     setSaving(true);
     try {
       const res = await sdk.http.fetch("/projects", {
@@ -155,17 +178,42 @@ export function DesignerStudio() {
     }
   }, []);
 
-  // Debounced auto-save to .comp folder
+  // Debounced auto-save to .comp folder (only when actually edited)
   useEffect(() => {
-    if (!loadedOnceRef.current) return;
+    if (!loadedOnceRef.current || !dirtyRef.current) return;
     if (saveTimerRef.current !== null) window.clearTimeout(saveTimerRef.current);
     saveTimerRef.current = window.setTimeout(() => {
       void persistDocument(doc);
     }, 650);
     return () => {
-      if (saveTimerRef.current !== null) window.clearTimeout(saveTimerRef.current);
+      if (saveTimerRef.current !== null) {
+        window.clearTimeout(saveTimerRef.current);
+        saveTimerRef.current = null;
+      }
     };
   }, [doc, persistDocument]);
+
+  // Flush any pending unsaved edits on unmount, tab hide, or window unload
+  useEffect(() => {
+    const flushNow = () => {
+      if (!loadedOnceRef.current || !dirtyRef.current) return;
+      if (saveTimerRef.current !== null) {
+        window.clearTimeout(saveTimerRef.current);
+        saveTimerRef.current = null;
+      }
+      void persistDocument(docRef.current);
+    };
+    const onVisibilityChange = () => {
+      if (document.visibilityState === "hidden") flushNow();
+    };
+    document.addEventListener("visibilitychange", onVisibilityChange);
+    window.addEventListener("beforeunload", flushNow);
+    return () => {
+      document.removeEventListener("visibilitychange", onVisibilityChange);
+      window.removeEventListener("beforeunload", flushNow);
+      flushNow();
+    };
+  }, [persistDocument]);
 
   const openProjectById = useCallback(async (projectId: string) => {
     const sdk = getDesignerSdk();
@@ -174,6 +222,8 @@ export function DesignerStudio() {
     if (!res?.ok) return;
     const payload = (await res.json().catch(() => null)) as { readonly project?: StudioDocument } | null;
     if (payload?.project) {
+      dirtyRef.current = false;
+      writeLastProjectId(payload.project.id);
       setHistory(createHistoryStack(payload.project));
       setSelection(null);
       setCropRect(null);
@@ -212,10 +262,15 @@ export function DesignerStudio() {
           const list = Array.isArray(data?.projects) ? data.projects : [];
           setProjects(list);
           const pendingId = consumePendingOpenProject();
-          if (pendingId) {
-            await openProjectById(pendingId);
-          } else if (list.length > 0 && list[0]) {
-            await openProjectById(list[0].id);
+          const lastId = readLastProjectId();
+          const targetId =
+            pendingId && list.some((p) => p.id === pendingId)
+              ? pendingId
+              : lastId && list.some((p) => p.id === lastId)
+                ? lastId
+                : (list[0]?.id ?? null);
+          if (targetId) {
+            await openProjectById(targetId);
           }
         }
       }

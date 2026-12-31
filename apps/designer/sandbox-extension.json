@@ -1,7 +1,7 @@
 {
   "id": "sandbox.designer",
   "name": "Designer",
-  "version": "0.2.1",
+  "version": "0.2.2",
   "description": "GPU-accelerated photo compositor & graphic studio (Compositor/Affinity alternative) with WebGL2 layers, blend modes, masks, live adjustments, brushes, retouching, .comp & PSD support.",
   "author": "T3 Sandbox",
   "category": "design",
@@ -36,7 +36,7 @@
     "designer_list_artboards",
     "designer_create_artboard"
   ],
-  "agentInstructions": "Designer is installed (v0.2.1 WebGL2 Compositor Studio). Use `designer_list_artboards`, `designer_create_artboard`, and live `app_action_invoke` actions (`sandbox.designer:get-project`, `new-project`, `add-text`, `add-shape`, `add-adjustment`, `add-filter`, `set-blend-mode`, `export-png`) when creating or editing visual compositions.",
+  "agentInstructions": "Designer is installed (v0.2.2 WebGL2 Compositor Studio). Use `designer_list_artboards`, `designer_create_artboard`, and live `app_action_invoke` actions (`sandbox.designer:get-project`, `new-project`, `add-text`, `add-shape`, `add-adjustment`, `add-filter`, `set-blend-mode`, `export-png`) when creating or editing visual compositions.",
   "entry": {
     "source": "src/ui.tsx",
     "ui": "dist/ui.mjs",
