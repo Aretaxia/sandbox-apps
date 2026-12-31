@@ -12,7 +12,7 @@
     "url": "https://github.com/Aretaxia"
   },
   "icon": "layers",
-  "category": "writing",
+  "category": "productivity",
   "role": "addon",
   "targets": ["category:writing"],
   "badge": "Official",
@@ -26,11 +26,6 @@
     "agent.context"
   ],
   "slots": [
-    {
-      "kind": "app-toolbar",
-      "id": "storyboard-btn",
-      "label": "Storyboard"
-    },
     {
       "kind": "right-panel",
       "id": "storyboard",
