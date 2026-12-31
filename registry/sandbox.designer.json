@@ -1,9 +1,9 @@
 {
   "id": "sandbox.designer",
   "name": "Designer",
-  "tagline": "Graphic & artboard studio for posters, social graphics, and layers",
-  "description": "Standalone graphic & artboard designer (Affinity/Photoshop alternative) for posters, social graphics, layers, and PNG export.",
-  "version": "0.1.1",
+  "tagline": "GPU-accelerated photo compositor & graphic studio",
+  "description": "GPU-accelerated photo compositor & graphic studio (Compositor/Affinity alternative) with WebGL2 layers, blend modes, masks, live adjustments, brushes, retouching, .comp & PSD support.",
+  "version": "0.2.0",
   "tier": "official",
   "featured": true,
   "author": {
@@ -29,7 +29,7 @@
       "kind": "workspace-mode",
       "id": "designer",
       "label": "Designer",
-      "description": "Graphic & artboard designer for posters, social graphics, and layers."
+      "description": "GPU-accelerated photo compositing & graphic design studio."
     },
     {
       "kind": "main-canvas",
@@ -40,19 +40,19 @@
       "kind": "home-card",
       "id": "designer-launcher",
       "label": "Designer",
-      "description": "Create posters, graphics, and layered artboards with PNG export."
+      "description": "Photo compositing, layers, masks, live adjustments, and PSD studio."
     }
   ],
   "highlights": [
-    "Multi-layer Fabric.js artboards with Social, Poster, OG & Hero presets",
-    "Shapes, typography, image placement, and 1-click PNG export",
-    "MCP tools so AI & LiveUI can create and pull graphic assets"
+    "WebGL2 compositor with layers, blend modes, masks, and live adjustments",
+    "Brushes, clone/spot-heal retouching, content-aware fill, and magic wand",
+    "Native .comp packages, PSD import/export, PNG export, and MCP actions"
   ],
   "homepageUrl": "https://github.com/Aretaxia/sandbox-apps/tree/main/apps/designer",
   "repositoryUrl": "https://github.com/Aretaxia/sandbox-apps",
   "source": {
     "type": "tarball",
-    "url": "https://github.com/Aretaxia/sandbox-apps/releases/download/designer%400.1.1/designer-0.1.1.tgz",
-    "integrity": "sha256-965a1355c9a05aef278a36fc970f803b92567edd61151c5ecd3542a7de7bf3ee"
+    "url": "https://github.com/Aretaxia/sandbox-apps/releases/download/designer%400.2.0/designer-0.2.0.tgz",
+    "integrity": "sha256-18e483081eac31709f66e0d0b30723805feceb5adfeda2af297110df6cca2913"
   }
 }
