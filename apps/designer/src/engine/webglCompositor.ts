@@ -551,13 +551,47 @@ export class WebGLStudioCompositor {
       return existing.complete && existing.naturalWidth > 0 ? existing : null;
     }
     const img = new Image();
-    img.crossOrigin = "anonymous";
+    if (!src.startsWith("data:")) {
+      img.crossOrigin = "anonymous";
+    }
     img.onload = () => {
       this.onImageLoaded?.();
+    };
+    img.onerror = () => {
+      if (this.imageCache.get(src) === img) {
+        this.imageCache.delete(src);
+      }
     };
     img.src = src;
     this.imageCache.set(src, img);
     return img.complete && img.naturalWidth > 0 ? img : null;
+  }
+
+  private clampTextureSource(gl: WebGL2RenderingContext, source: TexImageSource): TexImageSource {
+    const maxTex = Number(gl.getParameter(gl.MAX_TEXTURE_SIZE)) || 4096;
+    const width =
+      source instanceof HTMLImageElement
+        ? source.naturalWidth
+        : "width" in source
+          ? Number(source.width)
+          : 0;
+    const height =
+      source instanceof HTMLImageElement
+        ? source.naturalHeight
+        : "height" in source
+          ? Number(source.height)
+          : 0;
+    if (width <= maxTex && height <= maxTex) return source;
+    const ratio = Math.min(maxTex / Math.max(1, width), maxTex / Math.max(1, height));
+    const c = document.createElement("canvas");
+    c.width = Math.max(1, Math.floor(width * ratio));
+    c.height = Math.max(1, Math.floor(height * ratio));
+    const ctx = c.getContext("2d");
+    if (ctx && (source instanceof HTMLImageElement || source instanceof HTMLCanvasElement)) {
+      ctx.drawImage(source, 0, 0, c.width, c.height);
+      return c;
+    }
+    return source;
   }
 
   private uploadSourceTexture(
@@ -572,11 +606,12 @@ export class WebGLStudioCompositor {
     if (existing && existing.signature === signature) {
       return existing;
     }
+    const safeSource = this.clampTextureSource(gl, source);
     const texture = existing?.texture ?? gl.createTexture()!;
     gl.bindTexture(gl.TEXTURE_2D, texture);
     gl.pixelStorei(gl.UNPACK_PREMULTIPLY_ALPHA_WEBGL, 1);
     gl.pixelStorei(gl.UNPACK_FLIP_Y_WEBGL, 0);
-    gl.texImage2D(gl.TEXTURE_2D, 0, gl.RGBA, gl.RGBA, gl.UNSIGNED_BYTE, source);
+    gl.texImage2D(gl.TEXTURE_2D, 0, gl.RGBA, gl.RGBA, gl.UNSIGNED_BYTE, safeSource);
     gl.texParameteri(gl.TEXTURE_2D, gl.TEXTURE_MIN_FILTER, gl.LINEAR);
     gl.texParameteri(gl.TEXTURE_2D, gl.TEXTURE_MAG_FILTER, gl.LINEAR);
     gl.texParameteri(gl.TEXTURE_2D, gl.TEXTURE_WRAP_S, gl.CLAMP_TO_EDGE);
@@ -607,7 +642,7 @@ export class WebGLStudioCompositor {
       const img = this.getOrLoadImage(layer.imageDataUrl);
       if (!img) return null;
       const pad = computeEffectsPadding(layer.effects);
-      const sig = `${layer.imageDataUrl.slice(0, 64)}:${layer.imageDataUrl.length}:${JSON.stringify(layer.effects ?? null)}`;
+      const sig = `${layer.imageDataUrl.slice(0, 64)}:${layer.imageDataUrl.length}:${layer.imageDataUrl.slice(-32)}:${JSON.stringify(layer.effects ?? null)}`;
       const cached = this.textureCache.get(layer.id);
       if (cached && cached.signature === sig) return cached;
       if (pad > 0 || (layer.effects?.fillOpacity !== undefined && layer.effects.fillOpacity < 1)) {

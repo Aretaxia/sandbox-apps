@@ -87,14 +87,92 @@ const TOOL_SHORTCUTS: Record<string, StudioToolId> = {
   z: "zoom",
 };
 
-function readImageDimensions(dataUrl: string): Promise<{ width: number; height: number }> {
+const MAX_IMPORT_DIMENSION = 1920;
+const MAX_ASSET_DATA_URL_CHARS = 640_000;
+
+function loadImageElement(dataUrl: string): Promise<HTMLImageElement | null> {
   return new Promise((resolve) => {
     const img = new Image();
-    img.onload = () => resolve({ width: img.naturalWidth || 800, height: img.naturalHeight || 600 });
-    img.onerror = () => resolve({ width: 800, height: 600 });
+    img.onload = () => resolve(img);
+    img.onerror = () => resolve(null);
     img.src = dataUrl;
   });
 }
+
+function canvasHasTransparency(ctx: CanvasRenderingContext2D, width: number, height: number): boolean {
+  try {
+    const stepX = Math.max(1, Math.floor(width / 32));
+    const stepY = Math.max(1, Math.floor(height / 32));
+    const data = ctx.getImageData(0, 0, width, height).data;
+    for (let y = 0; y < height; y += stepY) {
+      for (let x = 0; x < width; x += stepX) {
+        if (data[(y * width + x) * 4 + 3]! < 250) {
+          return true;
+        }
+      }
+    }
+  } catch {
+    return false;
+  }
+  return false;
+}
+
+async function prepareImageForCanvas(
+  rawDataUrl: string,
+): Promise<{ readonly dataUrl: string; readonly width: number; readonly height: number }> {
+  const img = await loadImageElement(rawDataUrl);
+  if (!img || !img.naturalWidth || !img.naturalHeight) {
+    return { dataUrl: rawDataUrl, width: 800, height: 600 };
+  }
+  const natW = img.naturalWidth;
+  const natH = img.naturalHeight;
+  const needsResize = natW > MAX_IMPORT_DIMENSION || natH > MAX_IMPORT_DIMENSION;
+  if (!needsResize && rawDataUrl.length <= MAX_ASSET_DATA_URL_CHARS) {
+    return { dataUrl: rawDataUrl, width: natW, height: natH };
+  }
+
+  let scale = needsResize ? Math.min(MAX_IMPORT_DIMENSION / natW, MAX_IMPORT_DIMENSION / natH) : 1;
+  const canvas = document.createElement("canvas");
+  let w = Math.max(16, Math.round(natW * scale));
+  let h = Math.max(16, Math.round(natH * scale));
+  canvas.width = w;
+  canvas.height = h;
+  const ctx = canvas.getContext("2d");
+  if (!ctx) {
+    return { dataUrl: rawDataUrl, width: natW, height: natH };
+  }
+  ctx.drawImage(img, 0, 0, w, h);
+  const hasAlpha = canvasHasTransparency(ctx, w, h);
+
+  // Try WebP first (supports alpha + high compression), then JPEG for opaque, then downscaled PNG
+  let encoded = hasAlpha ? canvas.toDataURL("image/webp", 0.9) : canvas.toDataURL("image/jpeg", 0.88);
+  if (encoded.length > MAX_ASSET_DATA_URL_CHARS) {
+    for (const quality of [0.8, 0.72, 0.62]) {
+      const candidate = hasAlpha
+        ? canvas.toDataURL("image/webp", quality)
+        : canvas.toDataURL("image/jpeg", quality);
+      encoded = candidate;
+      if (encoded.length <= MAX_ASSET_DATA_URL_CHARS) break;
+    }
+  }
+  while (encoded.length > MAX_ASSET_DATA_URL_CHARS && Math.max(w, h) > 640) {
+    scale *= 0.75;
+    w = Math.max(16, Math.round(natW * scale));
+    h = Math.max(16, Math.round(natH * scale));
+    canvas.width = w;
+    canvas.height = h;
+    ctx.clearRect(0, 0, w, h);
+    ctx.drawImage(img, 0, 0, w, h);
+    encoded = hasAlpha ? canvas.toDataURL("image/webp", 0.75) : canvas.toDataURL("image/jpeg", 0.78);
+  }
+  return { dataUrl: encoded, width: w, height: h };
+}
+
+function assetDataSignature(dataUrl: string): string {
+  return `${dataUrl.length}:${dataUrl.slice(0, 48)}:${dataUrl.slice(-32)}`;
+}
+
+const uploadedAssetCache = new Map<string, string>();
 
 const LAST_PROJECT_STORAGE_KEY = "sandbox.designer:lastProjectId:v1";
 
@@ -168,8 +246,22 @@ export function DesignerStudio() {
     };
   }, [history, activeTool, zoom, pan]);
 
+  const commitUpdate = useCallback((updater: (prevDoc: StudioDocument) => StudioDocument) => {
+    dirtyRef.current = true;
+    setHistory((prev) => {
+      const next = updater(prev.present);
+      docRef.current = next;
+      const updated = pushHistory(prev, next);
+      if (cachedDesignerSession) {
+        cachedDesignerSession = { ...cachedDesignerSession, history: updated, dirty: true };
+      }
+      return updated;
+    });
+  }, []);
+
   const commit = useCallback((next: StudioDocument) => {
     dirtyRef.current = true;
+    docRef.current = next;
     setHistory((prev) => {
       const updated = pushHistory(prev, next);
       if (cachedDesignerSession) {
@@ -181,6 +273,7 @@ export function DesignerStudio() {
 
   const replaceLive = useCallback((next: StudioDocument) => {
     dirtyRef.current = true;
+    docRef.current = next;
     setHistory((prev) => {
       const updated = { ...prev, present: next };
       if (cachedDesignerSession) {
@@ -201,10 +294,64 @@ export function DesignerStudio() {
     setSaving(true);
     const run = async () => {
       try {
+        const uploadAsset = async (
+          layerId: string,
+          kind: "image" | "mask",
+          dataUrl: string,
+        ): Promise<string | null> => {
+          const cacheKey = `${target.id}:${layerId}:${kind}:${assetDataSignature(dataUrl)}`;
+          const cached = uploadedAssetCache.get(cacheKey);
+          if (cached) return cached;
+          const uploadRes = await sdk.http!
+            .fetch("/projects/asset", {
+              method: "POST",
+              headers: { "content-type": "application/json" },
+              body: JSON.stringify({
+                projectId: target.id,
+                layerId,
+                kind,
+                dataUrl,
+              }),
+            })
+            .catch(() => null);
+          if (!uploadRes?.ok) return null;
+          const payload = (await uploadRes.json().catch(() => null)) as {
+            readonly ok?: boolean;
+            readonly file?: string;
+          } | null;
+          if (payload?.ok && payload.file) {
+            uploadedAssetCache.set(cacheKey, payload.file);
+            return payload.file;
+          }
+          return null;
+        };
+
+        const serializedLayers: Array<Record<string, unknown>> = [];
+        for (const layer of target.layers) {
+          const copy: Record<string, unknown> = { ...layer };
+          if (typeof layer.imageDataUrl === "string" && layer.imageDataUrl.startsWith("data:image/")) {
+            const uploadedFile = await uploadAsset(layer.id, "image", layer.imageDataUrl);
+            if (uploadedFile) {
+              copy.imageFile = uploadedFile;
+              delete copy.imageDataUrl;
+            }
+          }
+          if (layer.mask && typeof layer.mask.imageDataUrl === "string" && layer.mask.imageDataUrl.startsWith("data:image/")) {
+            const maskCopy: Record<string, unknown> = { ...layer.mask };
+            const uploadedMask = await uploadAsset(layer.id, "mask", layer.mask.imageDataUrl);
+            if (uploadedMask) {
+              maskCopy.imageFile = uploadedMask;
+              delete maskCopy.imageDataUrl;
+            }
+            copy.mask = maskCopy;
+          }
+          serializedLayers.push(copy);
+        }
+
         const res = await sdk.http!.fetch("/projects", {
           method: "POST",
           headers: { "content-type": "application/json" },
-          body: JSON.stringify({ project: target }),
+          body: JSON.stringify({ project: { ...target, layers: serializedLayers } }),
         });
         if (res.ok) {
           const data = (await res.json().catch(() => null)) as {
@@ -270,6 +417,7 @@ export function DesignerStudio() {
     const payload = (await res.json().catch(() => null)) as { readonly project?: StudioDocument } | null;
     if (payload?.project) {
       dirtyRef.current = false;
+      docRef.current = payload.project;
       writeLastProjectId(payload.project.id);
       const nextHistory = createHistoryStack(payload.project);
       setHistory(nextHistory);
@@ -288,19 +436,35 @@ export function DesignerStudio() {
   }, []);
 
   const importImageDataUrl = useCallback(
-    async (title: string, dataUrl: string) => {
-      const { width, height } = await readImageDimensions(dataUrl);
-      const current = docRef.current;
-      const fitScale = Math.min(1, current.width / width, current.height / height);
-      const layer = createRasterLayer(current, {
-        name: title,
-        imageDataUrl: dataUrl,
-        width: Math.max(16, Math.round(width * fitScale)),
-        height: Math.max(16, Math.round(height * fitScale)),
+    async (title: string, rawDataUrl: string) => {
+      const { dataUrl, width, height } = await prepareImageForCanvas(rawDataUrl);
+      commitUpdate((current) => {
+        const existingRasterCount = current.layers.filter((l) => l.kind === "raster").length;
+        const maxFill = existingRasterCount === 0 ? 0.9 : 0.72;
+        const fitScale = Math.min(
+          1,
+          (current.width * maxFill) / Math.max(1, width),
+          (current.height * maxFill) / Math.max(1, height),
+        );
+        const layerW = Math.max(16, Math.round(width * fitScale));
+        const layerH = Math.max(16, Math.round(height * fitScale));
+        const baseX = Math.round((current.width - layerW) / 2);
+        const baseY = Math.round((current.height - layerH) / 2);
+        const stagger = (existingRasterCount % 6) * 32;
+        const x = Math.max(0, Math.min(Math.max(0, current.width - layerW), baseX + stagger));
+        const y = Math.max(0, Math.min(Math.max(0, current.height - layerH), baseY + stagger));
+        const layer = createRasterLayer(current, {
+          name: title,
+          imageDataUrl: dataUrl,
+          width: layerW,
+          height: layerH,
+          x,
+          y,
+        });
+        return addLayer(current, layer);
       });
-      commit(addLayer(current, layer));
     },
-    [commit],
+    [commitUpdate],
   );
 
   // Initial load + pending sidebar project / chat image import
@@ -512,7 +676,45 @@ export function DesignerStudio() {
     return () => window.removeEventListener("keydown", onKeyDown);
   }, [commit, fullscreen]);
 
-  const handleImportFiles = async (files: FileList) => {
+  // Paste images directly from clipboard (Ctrl+V / Cmd+V)
+  useEffect(() => {
+    const onPaste = (e: ClipboardEvent) => {
+      const target = e.target as HTMLElement | null;
+      if (target && (target.tagName === "INPUT" || target.tagName === "TEXTAREA" || target.tagName === "SELECT")) {
+        return;
+      }
+      const items = e.clipboardData?.items;
+      if (!items) return;
+      const imageFiles: Array<File> = [];
+      for (const item of Array.from(items)) {
+        if (item.kind === "file" && item.type.startsWith("image/")) {
+          const f = item.getAsFile();
+          if (f) imageFiles.push(f);
+        }
+      }
+      if (imageFiles.length === 0) return;
+      e.preventDefault();
+      void (async () => {
+        for (const [idx, file] of imageFiles.entries()) {
+          const dataUrl = await new Promise<string>((resolve, reject) => {
+            const reader = new FileReader();
+            reader.onload = () => resolve(String(reader.result ?? ""));
+            reader.onerror = () => reject(reader.error);
+            reader.readAsDataURL(file);
+          });
+          const label =
+            file.name && file.name !== "image.png"
+              ? file.name.replace(/\.[^.]+$/, "")
+              : `Pasted Image ${idx + 1}`;
+          await importImageDataUrl(label, dataUrl);
+        }
+      })();
+    };
+    window.addEventListener("paste", onPaste);
+    return () => window.removeEventListener("paste", onPaste);
+  }, [importImageDataUrl]);
+
+  const handleImportFiles = async (files: FileList | ReadonlyArray<File>) => {
     for (const file of Array.from(files)) {
       if (file.name.toLowerCase().endsWith(".psd")) {
         const buffer = await file.arrayBuffer();
@@ -632,8 +834,9 @@ export function DesignerStudio() {
         multiple
         style={{ display: "none" }}
         onChange={(e) => {
-          if (e.target.files) void handleImportFiles(e.target.files);
+          const picked = e.target.files ? Array.from(e.target.files) : [];
           e.target.value = "";
+          if (picked.length > 0) void handleImportFiles(picked);
         }}
       />
 

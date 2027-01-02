@@ -14,14 +14,46 @@ function safeId(raw: string): string {
   return raw.replace(/[^a-zA-Z0-9._-]/g, "-").slice(0, 80) || `comp_${Date.now()}`;
 }
 
-function decodeDataUrl(dataUrl: string): Buffer | null {
-  const match = /^data:image\/[a-zA-Z0-9+.-]+;base64,(.+)$/.exec(dataUrl);
-  if (!match?.[1]) return null;
-  return Buffer.from(match[1], "base64");
+function decodeDataUrl(dataUrl: string): { readonly buf: Buffer; readonly ext: string } | null {
+  const match = /^data:image\/([a-zA-Z0-9+.-]+);base64,(.+)$/.exec(dataUrl);
+  if (!match?.[1] || !match[2]) return null;
+  const rawSub = match[1].toLowerCase();
+  const ext =
+    rawSub === "jpeg" || rawSub === "jpg"
+      ? "jpg"
+      : rawSub === "webp"
+        ? "webp"
+        : rawSub === "gif"
+          ? "gif"
+          : "png";
+  return { buf: Buffer.from(match[2], "base64"), ext };
 }
 
-function encodePngDataUrl(buf: Buffer): string {
-  return `data:image/png;base64,${buf.toString("base64")}`;
+function detectImageMime(buf: Buffer): string {
+  if (buf.length >= 3 && buf[0] === 0xff && buf[1] === 0xd8 && buf[2] === 0xff) {
+    return "image/jpeg";
+  }
+  if (
+    buf.length >= 12 &&
+    buf[0] === 0x52 &&
+    buf[1] === 0x49 &&
+    buf[2] === 0x46 &&
+    buf[3] === 0x46 &&
+    buf[8] === 0x57 &&
+    buf[9] === 0x45 &&
+    buf[10] === 0x42 &&
+    buf[11] === 0x50
+  ) {
+    return "image/webp";
+  }
+  if (buf.length >= 4 && buf[0] === 0x47 && buf[1] === 0x49 && buf[2] === 0x46 && buf[3] === 0x38) {
+    return "image/gif";
+  }
+  return "image/png";
+}
+
+function encodeImageDataUrl(buf: Buffer): string {
+  return `data:${detectImageMime(buf)};base64,${buf.toString("base64")}`;
 }
 
 async function listProjects(projectsDir: string): Promise<ReadonlyArray<StoredProjectIndexEntry>> {
@@ -66,10 +98,10 @@ async function saveCompPackage(projectsDir: string, doc: Record<string, unknown>
     const nextLayer: Record<string, unknown> = { ...layer };
 
     if (typeof layer.imageDataUrl === "string" && layer.imageDataUrl.startsWith("data:image/")) {
-      const buf = decodeDataUrl(layer.imageDataUrl);
-      if (buf) {
-        const fileName = `${layerId}.png`;
-        await fs.writeFile(path.join(imagesDir, fileName), buf);
+      const decoded = decodeDataUrl(layer.imageDataUrl);
+      if (decoded) {
+        const fileName = `${layerId}.${decoded.ext}`;
+        await fs.writeFile(path.join(imagesDir, fileName), decoded.buf);
         nextLayer.imageFile = `images/${fileName}`;
         delete nextLayer.imageDataUrl;
       }
@@ -78,10 +110,10 @@ async function saveCompPackage(projectsDir: string, doc: Record<string, unknown>
     if (layer.mask && typeof layer.mask === "object") {
       const mask = { ...(layer.mask as Record<string, unknown>) };
       if (typeof mask.imageDataUrl === "string" && mask.imageDataUrl.startsWith("data:image/")) {
-        const buf = decodeDataUrl(mask.imageDataUrl);
-        if (buf) {
-          const fileName = `${layerId}.png`;
-          await fs.writeFile(path.join(masksDir, fileName), buf);
+        const decoded = decodeDataUrl(mask.imageDataUrl);
+        if (decoded) {
+          const fileName = `${layerId}.${decoded.ext}`;
+          await fs.writeFile(path.join(masksDir, fileName), decoded.buf);
           mask.imageFile = `masks/${fileName}`;
           delete mask.imageDataUrl;
         }
@@ -121,7 +153,7 @@ async function loadCompPackage(projectsDir: string, idRaw: string): Promise<Reco
       const fullPath = path.join(pkgDir, layer.imageFile);
       const buf = await fs.readFile(fullPath).catch(() => null);
       if (buf) {
-        nextLayer.imageDataUrl = encodePngDataUrl(buf);
+        nextLayer.imageDataUrl = encodeImageDataUrl(buf);
       }
     }
     if (layer.mask && typeof layer.mask === "object") {
@@ -130,7 +162,7 @@ async function loadCompPackage(projectsDir: string, idRaw: string): Promise<Reco
         const fullPath = path.join(pkgDir, mask.imageFile);
         const buf = await fs.readFile(fullPath).catch(() => null);
         if (buf) {
-          mask.imageDataUrl = encodePngDataUrl(buf);
+          mask.imageDataUrl = encodeImageDataUrl(buf);
         }
       }
       nextLayer.mask = mask;
@@ -198,13 +230,54 @@ export async function activate(sdk: any) {
     }),
   );
 
+  // Upload a single image or mask asset for a project so multi-image saves never exceed HTTP body limits
+  disposers.push(
+    sdk.http.route("POST", "/projects/asset", {
+      auth: "operate",
+      handler: async (req: { readonly bodyText: string }) => {
+        const trimmed = req.bodyText.trim();
+        if (!trimmed) {
+          return { status: 400, json: { ok: false, error: "Empty or oversized image asset payload" } };
+        }
+        const body = JSON.parse(trimmed) as {
+          readonly projectId?: string;
+          readonly layerId?: string;
+          readonly kind?: "image" | "mask";
+          readonly dataUrl?: string;
+        };
+        if (!body.projectId || !body.layerId || typeof body.dataUrl !== "string") {
+          return { status: 400, json: { ok: false, error: "Missing projectId, layerId, or dataUrl" } };
+        }
+        const decoded = decodeDataUrl(body.dataUrl);
+        if (!decoded) {
+          return { status: 400, json: { ok: false, error: "Invalid image dataUrl" } };
+        }
+        const projectId = safeId(body.projectId);
+        const layerId = safeId(body.layerId);
+        const folder = body.kind === "mask" ? "masks" : "images";
+        const targetDir = path.join(projectsDir, `${projectId}.comp`, folder);
+        await fs.mkdir(targetDir, { recursive: true });
+        const fileName = `${layerId}.${decoded.ext}`;
+        await fs.writeFile(path.join(targetDir, fileName), decoded.buf);
+        return { status: 200, json: { ok: true, file: `${folder}/${fileName}` } };
+      },
+    }),
+  );
+
   // Save/create .comp project
   disposers.push(
     sdk.http.route("POST", "/projects", {
       auth: "operate",
       handler: async (req: { readonly bodyText: string }) => {
-        const body = req.bodyText.trim() ? (JSON.parse(req.bodyText) as Record<string, unknown>) : {};
+        const trimmed = req.bodyText.trim();
+        if (!trimmed) {
+          return { status: 400, json: { ok: false, error: "Empty or oversized project payload" } };
+        }
+        const body = JSON.parse(trimmed) as Record<string, unknown>;
         const doc = (body.project ?? body) as Record<string, unknown>;
+        if (!Array.isArray(doc.layers)) {
+          return { status: 400, json: { ok: false, error: "Invalid project payload (missing layers)" } };
+        }
         if (!doc.id) {
           doc.id = `comp_${Date.now().toString(36)}_${Math.random().toString(36).slice(2, 6)}`;
         }

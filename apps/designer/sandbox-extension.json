@@ -1,7 +1,7 @@
 {
   "id": "sandbox.designer",
   "name": "Designer",
-  "version": "0.2.7",
+  "version": "0.2.8",
   "description": "GPU-accelerated photo compositor & graphic studio (Compositor/Affinity alternative) with WebGL2 layers, blend modes, masks, live adjustments, brushes, retouching, .comp & PSD support.",
   "author": "T3 Sandbox",
   "category": "design",
@@ -42,7 +42,7 @@
     "designer_list_artboards",
     "designer_create_artboard"
   ],
-  "agentInstructions": "Designer is installed (v0.2.6 WebGL2 Compositor Studio). Use `designer_list_artboards`, `designer_create_artboard`, and live `app_action_invoke` actions (`sandbox.designer:get-project`, `new-project`, `add-text`, `add-shape`, `add-adjustment`, `add-filter`, `set-blend-mode`, `export-png`) when creating or editing visual compositions. When asked to customize Designer's UI, tabs, toolbar, or features, use `sandbox_app_read` and `sandbox_app_edit` on `sandbox.designer` (`src/ui/DesignerStudio.tsx`, `src/ui/TopContextBar.tsx`, `src/ui.css`).",
+  "agentInstructions": "Designer is installed (v0.2.8 WebGL2 Compositor Studio). Use `designer_list_artboards`, `designer_create_artboard`, and live `app_action_invoke` actions (`sandbox.designer:get-project`, `new-project`, `add-text`, `add-shape`, `add-adjustment`, `add-filter`, `set-blend-mode`, `export-png`) when creating or editing visual compositions. When asked to customize Designer's UI, tabs, toolbar, or features, use `sandbox_app_read` and `sandbox_app_edit` on `sandbox.designer` (`src/ui/DesignerStudio.tsx`, `src/ui/TopContextBar.tsx`, `src/ui.css`).",
   "entry": {
     "source": "src/ui.tsx",
     "ui": "dist/ui.mjs",
