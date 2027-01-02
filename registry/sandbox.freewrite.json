@@ -3,7 +3,7 @@
   "name": "Freewrite",
   "tagline": "Distraction-free writing studio with collections, timer, and AI reflection",
   "description": "Distraction-free stream-of-consciousness writing studio with collections, session timer, local history, and AI reflection.",
-  "version": "0.1.5",
+  "version": "0.1.6",
   "tier": "official",
   "featured": true,
   "author": {
@@ -59,7 +59,7 @@
   "repositoryUrl": "https://github.com/Aretaxia/sandbox-apps",
   "source": {
     "type": "tarball",
-    "url": "https://github.com/Aretaxia/sandbox-apps/releases/download/freewrite%400.1.5/freewrite-0.1.5.tgz",
-    "integrity": "sha256-f9999c832cd7e6e2a948933dbb120a8b22f33ea330f9661c14971ffff366c8e1"
+    "url": "https://github.com/Aretaxia/sandbox-apps/releases/download/freewrite%400.1.6/freewrite-0.1.6.tgz",
+    "integrity": "sha256-0eebca29d53cf91f89834c02f8d772c99781b9d3fe8e1965099e984d836765c3"
   }
 }
