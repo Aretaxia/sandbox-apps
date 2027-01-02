@@ -114,22 +114,37 @@ function writeLastProjectId(projectId: string): void {
   }
 }
 
+interface CachedDesignerSession {
+  readonly history: DocumentHistoryStack;
+  readonly activeTool: StudioToolId;
+  readonly zoom: number;
+  readonly pan: { readonly x: number; readonly y: number };
+  readonly dirty: boolean;
+}
+
+let cachedDesignerSession: CachedDesignerSession | null = null;
+let inFlightPersistPromise: Promise<void> = Promise.resolve();
+
 export function DesignerStudio() {
   const [history, setHistory] = useState<DocumentHistoryStack>(() =>
-    createHistoryStack(createBlankDocument({ title: "Untitled Canvas", width: 1200, height: 800 })),
+    cachedDesignerSession
+      ? cachedDesignerSession.history
+      : createHistoryStack(createBlankDocument({ title: "Untitled Canvas", width: 1200, height: 800 })),
   );
   const doc = history.present;
   const docRef = useRef(doc);
   docRef.current = doc;
 
   const [projects, setProjects] = useState<ReadonlyArray<ProjectSummary>>([]);
-  const [activeTool, setActiveTool] = useState<StudioToolId>("move");
+  const [activeTool, setActiveTool] = useState<StudioToolId>(
+    () => cachedDesignerSession?.activeTool ?? "move",
+  );
   const [brush, setBrush] = useState<BrushSettings>(DEFAULT_BRUSH);
   const [shapeKind, setShapeKind] = useState<ShapeKind>("rounded-rect");
   const [wandTolerance, setWandTolerance] = useState(32);
   const [editingMaskLayerId, setEditingMaskLayerId] = useState<string | null>(null);
-  const [zoom, setZoom] = useState(0.65);
-  const [pan, setPan] = useState({ x: 0, y: 0 });
+  const [zoom, setZoom] = useState(() => cachedDesignerSession?.zoom ?? 0.65);
+  const [pan, setPan] = useState(() => cachedDesignerSession?.pan ?? { x: 0, y: 0 });
   const [selection, setSelection] = useState<SelectionState | null>(null);
   const [cropRect, setCropRect] = useState<CropRect | null>(null);
   const [fullscreen, setFullscreen] = useState(false);
@@ -139,52 +154,83 @@ export function DesignerStudio() {
   const [exportDialogOpen, setExportDialogOpen] = useState(false);
   const fileInputRef = useRef<HTMLInputElement | null>(null);
   const saveTimerRef = useRef<number | null>(null);
-  const loadedOnceRef = useRef(false);
-  const dirtyRef = useRef(false);
+  const loadedOnceRef = useRef(Boolean(cachedDesignerSession));
+  const dirtyRef = useRef(Boolean(cachedDesignerSession?.dirty));
+
+  // Keep module-level session snapshot synced so switching tabs/threads never loses edits or undo stack
+  useEffect(() => {
+    cachedDesignerSession = {
+      history,
+      activeTool,
+      zoom,
+      pan,
+      dirty: dirtyRef.current,
+    };
+  }, [history, activeTool, zoom, pan]);
 
   const commit = useCallback((next: StudioDocument) => {
     dirtyRef.current = true;
-    setHistory((prev) => pushHistory(prev, next));
+    setHistory((prev) => {
+      const updated = pushHistory(prev, next);
+      if (cachedDesignerSession) {
+        cachedDesignerSession = { ...cachedDesignerSession, history: updated, dirty: true };
+      }
+      return updated;
+    });
   }, []);
 
   const replaceLive = useCallback((next: StudioDocument) => {
     dirtyRef.current = true;
-    setHistory((prev) => ({ ...prev, present: next }));
+    setHistory((prev) => {
+      const updated = { ...prev, present: next };
+      if (cachedDesignerSession) {
+        cachedDesignerSession = { ...cachedDesignerSession, history: updated, dirty: true };
+      }
+      return updated;
+    });
   }, []);
 
   const persistDocument = useCallback(async (target: StudioDocument) => {
     const sdk = getDesignerSdk();
     if (!sdk?.http) return;
     dirtyRef.current = false;
+    if (cachedDesignerSession) {
+      cachedDesignerSession = { ...cachedDesignerSession, dirty: false };
+    }
     writeLastProjectId(target.id);
     setSaving(true);
-    try {
-      const res = await sdk.http.fetch("/projects", {
-        method: "POST",
-        headers: { "content-type": "application/json" },
-        body: JSON.stringify({ project: target }),
-      });
-      if (res.ok) {
-        const data = (await res.json().catch(() => null)) as {
-          readonly projects?: ReadonlyArray<ProjectSummary>;
-        } | null;
-        if (Array.isArray(data?.projects)) {
-          setProjects(data.projects);
-          notifyProjectsChanged();
+    const run = async () => {
+      try {
+        const res = await sdk.http!.fetch("/projects", {
+          method: "POST",
+          headers: { "content-type": "application/json" },
+          body: JSON.stringify({ project: target }),
+        });
+        if (res.ok) {
+          const data = (await res.json().catch(() => null)) as {
+            readonly projects?: ReadonlyArray<ProjectSummary>;
+          } | null;
+          if (Array.isArray(data?.projects)) {
+            setProjects(data.projects);
+            notifyProjectsChanged();
+          }
         }
+      } finally {
+        setSaving(false);
       }
-    } finally {
-      setSaving(false);
-    }
+    };
+    const nextChain = inFlightPersistPromise.then(run, run);
+    inFlightPersistPromise = nextChain;
+    await nextChain;
   }, []);
 
   // Debounced auto-save to .comp folder (only when actually edited)
   useEffect(() => {
-    if (!loadedOnceRef.current || !dirtyRef.current) return;
+    if (!dirtyRef.current) return;
     if (saveTimerRef.current !== null) window.clearTimeout(saveTimerRef.current);
     saveTimerRef.current = window.setTimeout(() => {
       void persistDocument(doc);
-    }, 650);
+    }, 500);
     return () => {
       if (saveTimerRef.current !== null) {
         window.clearTimeout(saveTimerRef.current);
@@ -196,7 +242,7 @@ export function DesignerStudio() {
   // Flush any pending unsaved edits on unmount, tab hide, or window unload
   useEffect(() => {
     const flushNow = () => {
-      if (!loadedOnceRef.current || !dirtyRef.current) return;
+      if (!dirtyRef.current) return;
       if (saveTimerRef.current !== null) {
         window.clearTimeout(saveTimerRef.current);
         saveTimerRef.current = null;
@@ -218,13 +264,22 @@ export function DesignerStudio() {
   const openProjectById = useCallback(async (projectId: string) => {
     const sdk = getDesignerSdk();
     if (!sdk?.http) return;
+    await inFlightPersistPromise;
     const res = await sdk.http.fetch(`/projects/${encodeURIComponent(projectId)}`).catch(() => null);
     if (!res?.ok) return;
     const payload = (await res.json().catch(() => null)) as { readonly project?: StudioDocument } | null;
     if (payload?.project) {
       dirtyRef.current = false;
       writeLastProjectId(payload.project.id);
-      setHistory(createHistoryStack(payload.project));
+      const nextHistory = createHistoryStack(payload.project);
+      setHistory(nextHistory);
+      cachedDesignerSession = {
+        history: nextHistory,
+        activeTool: cachedDesignerSession?.activeTool ?? "move",
+        zoom: cachedDesignerSession?.zoom ?? 0.65,
+        pan: { x: 0, y: 0 },
+        dirty: false,
+      };
       setSelection(null);
       setCropRect(null);
       setEditingMaskLayerId(null);
@@ -252,6 +307,7 @@ export function DesignerStudio() {
   useEffect(() => {
     let cancelled = false;
     void (async () => {
+      await inFlightPersistPromise;
       const sdk = getDesignerSdk();
       if (sdk?.http) {
         const res = await sdk.http.fetch("/projects").catch(() => null);
@@ -262,15 +318,15 @@ export function DesignerStudio() {
           const list = Array.isArray(data?.projects) ? data.projects : [];
           setProjects(list);
           const pendingId = consumePendingOpenProject();
-          const lastId = readLastProjectId();
-          const targetId =
-            pendingId && list.some((p) => p.id === pendingId)
-              ? pendingId
-              : lastId && list.some((p) => p.id === lastId)
-                ? lastId
-                : (list[0]?.id ?? null);
-          if (targetId) {
-            await openProjectById(targetId);
+          if (pendingId && list.some((p) => p.id === pendingId)) {
+            await openProjectById(pendingId);
+          } else if (!cachedDesignerSession) {
+            const lastId = readLastProjectId();
+            const targetId =
+              lastId && list.some((p) => p.id === lastId) ? lastId : (list[0]?.id ?? null);
+            if (targetId) {
+              await openProjectById(targetId);
+            }
           }
         }
       }

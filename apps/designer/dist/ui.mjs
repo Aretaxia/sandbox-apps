@@ -19130,27 +19130,61 @@ function Un(e) {
 		window.localStorage.setItem(Vn, e);
 	} catch {}
 }
-function Wn() {
-	let [e, t] = a(() => A(p({
+var Wn = null, Gn = Promise.resolve();
+function Kn() {
+	let [e, t] = a(() => Wn ? Wn.history : A(p({
 		title: "Untitled Canvas",
 		width: 1200,
 		height: 800
 	}))), o = e.present, s = i(o);
 	s.current = o;
-	let [c, l] = a([]), [u, d] = a("move"), [f, h] = a(Rn), [g, O] = a("rounded-rect"), [k, ae] = a(32), [M, oe] = a(null), [se, ce] = a(.65), [le, N] = a({
+	let [c, l] = a([]), [u, d] = a(() => Wn?.activeTool ?? "move"), [f, h] = a(Rn), [g, O] = a("rounded-rect"), [k, ae] = a(32), [M, oe] = a(null), [se, ce] = a(() => Wn?.zoom ?? .65), [le, N] = a(() => Wn?.pan ?? {
 		x: 0,
 		y: 0
-	}), [P, ue] = a(null), [de, fe] = a(null), [pe, F] = a(!1), [me, he] = a(!1), [I, L] = a(!1), [ge, _e] = a(!1), [ve, B] = a(!1), V = i(null), H = i(null), ye = i(!1), W = i(!1), K = n((e) => {
-		W.current = !0, t((t) => j(t, e));
+	}), [P, ue] = a(null), [de, fe] = a(null), [pe, F] = a(!1), [me, he] = a(!1), [I, L] = a(!1), [ge, _e] = a(!1), [ve, B] = a(!1), V = i(null), H = i(null), ye = i(!!Wn), W = i(!!Wn?.dirty);
+	r(() => {
+		Wn = {
+			history: e,
+			activeTool: u,
+			zoom: se,
+			pan: le,
+			dirty: W.current
+		};
+	}, [
+		e,
+		u,
+		se,
+		le
+	]);
+	let K = n((e) => {
+		W.current = !0, t((t) => {
+			let n = j(t, e);
+			return Wn &&= {
+				...Wn,
+				history: n,
+				dirty: !0
+			}, n;
+		});
 	}, []), xe = n((e) => {
-		W.current = !0, t((t) => ({
-			...t,
-			present: e
-		}));
+		W.current = !0, t((t) => {
+			let n = {
+				...t,
+				present: e
+			};
+			return Wn &&= {
+				...Wn,
+				history: n,
+				dirty: !0
+			}, n;
+		});
 	}, []), Se = n(async (e) => {
 		let t = gt();
-		if (t?.http) {
-			W.current = !1, Un(e.id), he(!0);
+		if (!t?.http) return;
+		W.current = !1, Wn &&= {
+			...Wn,
+			dirty: !1
+		}, Un(e.id), he(!0);
+		let n = async () => {
 			try {
 				let n = await t.http.fetch("/projects", {
 					method: "POST",
@@ -19164,17 +19198,18 @@ function Wn() {
 			} finally {
 				he(!1);
 			}
-		}
+		}, r = Gn.then(n, n);
+		Gn = r, await r;
 	}, []);
 	r(() => {
-		if (ye.current && W.current) return H.current !== null && window.clearTimeout(H.current), H.current = window.setTimeout(() => {
+		if (W.current) return H.current !== null && window.clearTimeout(H.current), H.current = window.setTimeout(() => {
 			Se(o);
-		}, 650), () => {
+		}, 500), () => {
 			H.current !== null && (window.clearTimeout(H.current), H.current = null);
 		};
 	}, [o, Se]), r(() => {
 		let e = () => {
-			ye.current && W.current && (H.current !== null && (window.clearTimeout(H.current), H.current = null), Se(s.current));
+			W.current && (H.current !== null && (window.clearTimeout(H.current), H.current = null), Se(s.current));
 		}, t = () => {
 			document.visibilityState === "hidden" && e();
 		};
@@ -19185,13 +19220,27 @@ function Wn() {
 	let q = n(async (e) => {
 		let n = gt();
 		if (!n?.http) return;
+		await Gn;
 		let r = await n.http.fetch(`/projects/${encodeURIComponent(e)}`).catch(() => null);
 		if (!r?.ok) return;
 		let i = await r.json().catch(() => null);
-		i?.project && (W.current = !1, Un(i.project.id), t(A(i.project)), ue(null), fe(null), oe(null), N({
-			x: 0,
-			y: 0
-		}));
+		if (i?.project) {
+			W.current = !1, Un(i.project.id);
+			let e = A(i.project);
+			t(e), Wn = {
+				history: e,
+				activeTool: Wn?.activeTool ?? "move",
+				zoom: Wn?.zoom ?? .65,
+				pan: {
+					x: 0,
+					y: 0
+				},
+				dirty: !1
+			}, ue(null), fe(null), oe(null), N({
+				x: 0,
+				y: 0
+			});
+		}
 	}, []), J = n(async (e, t) => {
 		let { width: n, height: r } = await Bn(t), i = s.current, a = Math.min(1, i.width / n, i.height / r), o = x(i, {
 			name: e,
@@ -19204,14 +19253,19 @@ function Wn() {
 	r(() => {
 		let e = !1;
 		return (async () => {
+			await Gn;
 			let t = gt();
 			if (t?.http) {
 				let n = await t.http.fetch("/projects").catch(() => null);
 				if (n?.ok && !e) {
 					let e = await n.json().catch(() => null), t = Array.isArray(e?.projects) ? e.projects : [];
 					l(t);
-					let r = vt(), i = Hn(), a = r && t.some((e) => e.id === r) ? r : i && t.some((e) => e.id === i) ? i : t[0]?.id ?? null;
-					a && await q(a);
+					let r = vt();
+					if (r && t.some((e) => e.id === r)) await q(r);
+					else if (!Wn) {
+						let e = Hn(), n = e && t.some((t) => t.id === e) ? e : t[0]?.id ?? null;
+						n && await q(n);
+					}
 				}
 			}
 			if (!e) {
@@ -19744,7 +19798,7 @@ function Wn() {
 	});
 }
 // src/ui.tsx
-function Gn(e) {
+function qn(e) {
 	let [t, n] = a([]);
 	return r(() => {
 		let t = !1, r = () => {
@@ -19880,7 +19934,7 @@ function Gn(e) {
 		})]
 	});
 }
-var Kn = {
+var Jn = {
 	id: "sandbox.designer",
 	activate(e) {
 		ht(e);
@@ -19899,13 +19953,13 @@ var Kn = {
 			mode: "designer",
 			label: "Designer",
 			order: 25,
-			render: () => /* @__PURE__ */ Z(Wn, {})
+			render: () => /* @__PURE__ */ Z(Kn, {})
 		})), t.push(e.registerSlot({
 			kind: "sidebar",
 			id: "designer",
 			label: "Design Studio",
 			order: 10,
-			render: () => /* @__PURE__ */ Z(Gn, { sdk: e })
+			render: () => /* @__PURE__ */ Z(qn, { sdk: e })
 		})), t.push(e.registerSlot({
 			kind: "home-card",
 			id: "designer-launcher",
@@ -20070,4 +20124,4 @@ var Kn = {
 		};
 	}
 };
-export { Kn as default };
+export { Jn as default };
