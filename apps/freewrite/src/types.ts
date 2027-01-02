@@ -17,3 +17,14 @@ export interface FreewriteSettings {
   readonly paper: FreewritePaperKey;
   readonly defaultMinutes: number;
 }
+
+export type FreewriteMutationKind = "create" | "update" | "append" | "delete";
+
+export interface FreewriteEntriesChangedEvent {
+  readonly kind: FreewriteMutationKind;
+  readonly source: "agent" | "user";
+  readonly entry?: FreewriteEntry;
+  readonly previousEntry?: FreewriteEntry;
+  readonly appendedText?: string;
+  readonly entries: ReadonlyArray<FreewriteEntry>;
+}

@@ -8,6 +8,7 @@ import {
 } from "./themeTokens";
 import { TimerControl } from "./TimerControl";
 import type {
+  FreewriteEntriesChangedEvent,
   FreewriteEntry,
   FreewriteFontKey,
   FreewritePaperKey,
@@ -17,6 +18,11 @@ import type {
 interface FreewriteSdkLike {
   readonly http?: {
     readonly fetch: (path: string, init?: RequestInit) => Promise<Response>;
+    readonly subscribeSse?: (
+      subPath: string,
+      query: Record<string, string>,
+      onEvent: (event: string, data: unknown) => void,
+    ) => () => void;
   };
   readonly storage?: {
     readonly get: () => Promise<{ readonly data: Record<string, unknown> }>;
@@ -35,6 +41,13 @@ interface FreewriteSdkLike {
       handler: (payload: unknown) => unknown | Promise<unknown>,
     ) => () => void;
   };
+  readonly openMiniComposer?: (context?: {
+    readonly appId?: string;
+    readonly itemId?: string;
+    readonly title?: string;
+    readonly selection?: string;
+    readonly placeholder?: string;
+  }) => void;
 }
 
 export const FREEWRITE_COLLECTIONS = ["All", "Essays", "Journal", "Stories"] as const;
@@ -43,6 +56,16 @@ export function countWords(text: string): number {
   const trimmed = text.trim();
   if (!trimmed) return 0;
   return trimmed.split(/\s+/).length;
+}
+
+let activeCanvasMounts = 0;
+
+export function isFreewriteCanvasActive(): boolean {
+  if (activeCanvasMounts <= 0) return false;
+  if (typeof document !== "undefined" && document.visibilityState !== "visible") {
+    return false;
+  }
+  return true;
 }
 
 function makeEntryId(): string {
@@ -68,9 +91,134 @@ export function FreewriteCanvas(props: { readonly sdk: FreewriteSdkLike }) {
   const [activeEntry, setActiveEntry] = useState<FreewriteEntry>(() => createEmptyEntry());
   const [historyOpen, setHistoryOpen] = useState(false);
   const [reflectNotice, setReflectNotice] = useState<string | null>(null);
+  const [agentStatus, setAgentStatus] = useState<"idle" | "updating" | "updated">("idle");
+  const [undoSnapshot, setUndoSnapshot] = useState<{
+    readonly previousEntry: FreewriteEntry;
+    readonly createdEntryId?: string;
+  } | null>(null);
+  const [pendingRewrite, setPendingRewrite] = useState<{
+    readonly previousEntry: FreewriteEntry;
+    readonly proposedEntry: FreewriteEntry;
+  } | null>(null);
+  const [isFlashing, setIsFlashing] = useState(false);
   const saveTimerRef = useRef<number | null>(null);
+  const flashTimerRef = useRef<number | null>(null);
   const pendingEntryRef = useRef<FreewriteEntry | null>(null);
+  const activeEntryRef = useRef<FreewriteEntry>(activeEntry);
+  const scrollContainerRef = useRef<HTMLDivElement | null>(null);
   const textareaRef = useRef<HTMLTextAreaElement | null>(null);
+
+  activeEntryRef.current = activeEntry;
+
+  const triggerOneShotFlash = () => {
+    if (flashTimerRef.current !== null) {
+      window.clearTimeout(flashTimerRef.current);
+    }
+    setIsFlashing(false);
+    window.requestAnimationFrame(() => {
+      setIsFlashing(true);
+      flashTimerRef.current = window.setTimeout(() => {
+        setIsFlashing(false);
+        flashTimerRef.current = null;
+      }, 1150);
+    });
+  };
+
+  const scrollChangedAreaIntoView = () => {
+    window.requestAnimationFrame(() => {
+      const container = scrollContainerRef.current;
+      if (container) {
+        const overflow = container.scrollHeight - container.clientHeight;
+        const distFromBottom = container.scrollHeight - (container.scrollTop + container.clientHeight);
+        if (overflow > 0 && distFromBottom > 24) {
+          container.scrollTo({ top: container.scrollHeight, behavior: "smooth" });
+        }
+      }
+      const textarea = textareaRef.current;
+      if (textarea && textarea.scrollHeight > textarea.clientHeight) {
+        const dist = textarea.scrollHeight - (textarea.scrollTop + textarea.clientHeight);
+        if (dist > 24) {
+          textarea.scrollTop = textarea.scrollHeight;
+        }
+      }
+    });
+  };
+
+  useEffect(() => {
+    activeCanvasMounts += 1;
+    return () => {
+      activeCanvasMounts = Math.max(0, activeCanvasMounts - 1);
+      if (flashTimerRef.current !== null) {
+        window.clearTimeout(flashTimerRef.current);
+        flashTimerRef.current = null;
+      }
+    };
+  }, []);
+
+  useEffect(() => {
+    const onAgentStatus = (event: Event) => {
+      const detail = (event as CustomEvent<{ status?: "updating" | "idle" }>).detail;
+      if (detail?.status === "updating") {
+        setAgentStatus("updating");
+      } else if (detail?.status === "idle") {
+        setAgentStatus((prev) => (prev === "updating" ? "idle" : prev));
+      }
+    };
+    window.addEventListener("sandbox-freewrite:agent-status", onAgentStatus);
+    return () => {
+      window.removeEventListener("sandbox-freewrite:agent-status", onAgentStatus);
+    };
+  }, []);
+
+  useEffect(() => {
+    if (!props.sdk.http?.subscribeSse) return;
+    return props.sdk.http.subscribeSse("/events", {}, (event, data) => {
+      if (event !== "entries-changed" || !data || typeof data !== "object") return;
+      const payload = data as FreewriteEntriesChangedEvent;
+      if (Array.isArray(payload.entries)) {
+        setEntries(payload.entries);
+      }
+      if (payload.source !== "agent" || !payload.entry) return;
+
+      if (saveTimerRef.current !== null) {
+        window.clearTimeout(saveTimerRef.current);
+        saveTimerRef.current = null;
+      }
+      pendingEntryRef.current = null;
+
+      const current = activeEntryRef.current;
+      if (payload.kind === "update") {
+        const previous =
+          payload.previousEntry ?? (current.id === payload.entry.id ? current : undefined);
+        if (previous && previous.content.trim() && previous.content !== payload.entry.content) {
+          setPendingRewrite({ previousEntry: previous, proposedEntry: payload.entry });
+          setUndoSnapshot({ previousEntry: previous });
+        } else {
+          setPendingRewrite(null);
+          setUndoSnapshot(previous ? { previousEntry: previous } : null);
+        }
+        setActiveEntry(payload.entry);
+        setAgentStatus("updated");
+        triggerOneShotFlash();
+        scrollChangedAreaIntoView();
+      } else if (payload.kind === "append") {
+        const previous =
+          payload.previousEntry ?? (current.id === payload.entry.id ? current : undefined);
+        setPendingRewrite(null);
+        setUndoSnapshot(previous ? { previousEntry: previous } : null);
+        setActiveEntry(payload.entry);
+        setAgentStatus("updated");
+        triggerOneShotFlash();
+        scrollChangedAreaIntoView();
+      } else if (payload.kind === "create") {
+        setPendingRewrite(null);
+        setUndoSnapshot({ previousEntry: current, createdEntryId: payload.entry.id });
+        setActiveEntry(payload.entry);
+        setAgentStatus("updated");
+        triggerOneShotFlash();
+      }
+    });
+  }, [props.sdk]);
 
   useEffect(() => {
     let cancelled = false;
@@ -189,6 +337,45 @@ export function FreewriteCanvas(props: { readonly sdk: FreewriteSdkLike }) {
     });
   };
 
+  const handleUndoAgentEdit = async () => {
+    const snapshot = undoSnapshot;
+    if (!snapshot) return;
+    setPendingRewrite(null);
+    setUndoSnapshot(null);
+    setAgentStatus("idle");
+
+    if (snapshot.createdEntryId && props.sdk.http) {
+      const res = await props.sdk.http
+        .fetch("/entries/delete", {
+          method: "POST",
+          headers: { "content-type": "application/json" },
+          body: JSON.stringify({ id: snapshot.createdEntryId, source: "user" }),
+        })
+        .catch(() => null);
+      if (res?.ok) {
+        const data = (await res.json().catch(() => null)) as {
+          readonly entries?: ReadonlyArray<FreewriteEntry>;
+        } | null;
+        if (Array.isArray(data?.entries)) {
+          setEntries(data.entries);
+        }
+      }
+      setActiveEntry(snapshot.previousEntry);
+      return;
+    }
+
+    const restored: FreewriteEntry = {
+      ...snapshot.previousEntry,
+      updatedAt: new Date().toISOString(),
+    };
+    setActiveEntry(restored);
+    await persistEntry(restored);
+  };
+
+  const handleKeepRewrite = () => {
+    setPendingRewrite(null);
+  };
+
   const handleTextChange = (nextContent: string) => {
     const firstLine = nextContent.trim().split("\n")[0]?.slice(0, 60) || "Untitled";
     const nextEntry: FreewriteEntry = {
@@ -198,6 +385,8 @@ export function FreewriteCanvas(props: { readonly sdk: FreewriteSdkLike }) {
       updatedAt: new Date().toISOString(),
     };
     setActiveEntry(nextEntry);
+    if (pendingRewrite) setPendingRewrite(null);
+    if (agentStatus === "updated") setAgentStatus("idle");
     pendingEntryRef.current = nextEntry;
     if (saveTimerRef.current !== null) {
       window.clearTimeout(saveTimerRef.current);
@@ -284,6 +473,21 @@ export function FreewriteCanvas(props: { readonly sdk: FreewriteSdkLike }) {
     window.setTimeout(() => setReflectNotice(null), 4000);
   };
 
+  const handleOpenMiniComposer = () => {
+    const textarea = textareaRef.current;
+    const selection =
+      textarea && textarea.selectionEnd > textarea.selectionStart
+        ? textarea.value.slice(textarea.selectionStart, textarea.selectionEnd)
+        : undefined;
+    props.sdk.openMiniComposer?.({
+      appId: "sandbox.freewrite",
+      itemId: activeEntry.id,
+      title: activeEntry.title,
+      ...(selection ? { selection } : {}),
+      placeholder: "Ask AI to edit or continue this entry…",
+    });
+  };
+
   const paper = FREEWRITE_PAPERS[settings.paper] ?? FREEWRITE_PAPERS.warm;
   const font = FREEWRITE_FONTS[settings.font] ?? FREEWRITE_FONTS.sans;
   const fontKeys: ReadonlyArray<FreewriteFontKey> = ["sans", "serif", "mono"];
@@ -297,15 +501,61 @@ export function FreewriteCanvas(props: { readonly sdk: FreewriteSdkLike }) {
         color: paper.text,
       }}
     >
-      <div className="fw-scroll">
+      <div ref={scrollContainerRef} className="fw-scroll">
         <div className="fw-column">
+          {pendingRewrite ? (
+            <div
+              className="fw-rewrite-bar"
+              style={{
+                border: `1px solid ${paper.border}`,
+                backgroundColor: paper.surface,
+                color: paper.text,
+              }}
+            >
+              <span>Agent rewrote this entry</span>
+              <div className="fw-group">
+                <button
+                  type="button"
+                  className="fw-btn"
+                  style={{
+                    color: paper.text,
+                    borderColor: paper.border,
+                    backgroundColor: paper.bg,
+                  }}
+                  onClick={handleKeepRewrite}
+                >
+                  Keep
+                </button>
+                <button
+                  type="button"
+                  className="fw-btn"
+                  style={{ color: paper.muted, borderColor: paper.border }}
+                  onClick={() => void handleUndoAgentEdit()}
+                >
+                  Revert
+                </button>
+              </div>
+            </div>
+          ) : null}
           <textarea
             ref={textareaRef}
-            className="fw-textarea"
+            className={isFlashing ? "fw-textarea fw-textarea-flash" : "fw-textarea"}
             spellCheck={false}
             autoFocus
             value={activeEntry.content}
             onChange={(e) => handleTextChange(e.target.value)}
+            onKeyDown={(e) => {
+              if (
+                (e.metaKey || e.ctrlKey) &&
+                !e.altKey &&
+                !e.shiftKey &&
+                e.key.toLowerCase() === "k"
+              ) {
+                e.preventDefault();
+                e.stopPropagation();
+                handleOpenMiniComposer();
+              }
+            }}
             placeholder="Just start writing. No spellcheck, no formatting — let your thoughts flow..."
             style={{
               fontFamily: font.family,
@@ -364,6 +614,42 @@ export function FreewriteCanvas(props: { readonly sdk: FreewriteSdkLike }) {
         </div>
 
         <div className="fw-group">
+          {agentStatus === "updating" ? (
+            <span
+              className="fw-status-pill"
+              style={{
+                border: `1px solid ${paper.border}`,
+                backgroundColor: paper.surface,
+                color: paper.muted,
+              }}
+            >
+              Updating entry…
+            </span>
+          ) : agentStatus === "updated" ? (
+            <span
+              className="fw-status-pill"
+              style={{
+                border: `1px solid ${paper.border}`,
+                backgroundColor: paper.surface,
+                color: paper.text,
+              }}
+            >
+              <span>Updated</span>
+              {undoSnapshot ? (
+                <>
+                  <span style={{ color: paper.muted }}>·</span>
+                  <button
+                    type="button"
+                    className="fw-status-link"
+                    style={{ color: paper.text }}
+                    onClick={() => void handleUndoAgentEdit()}
+                  >
+                    Undo
+                  </button>
+                </>
+              ) : null}
+            </span>
+          ) : null}
           {reflectNotice ? (
             <span style={{ fontSize: 11.5, color: paper.text }}>{reflectNotice}</span>
           ) : null}
@@ -375,6 +661,17 @@ export function FreewriteCanvas(props: { readonly sdk: FreewriteSdkLike }) {
             textColor={paper.text}
             onDurationChange={(minutes) => updateSettings({ defaultMinutes: minutes })}
           />
+          {props.sdk.openMiniComposer ? (
+            <button
+              type="button"
+              className="fw-btn"
+              style={{ color: paper.text, borderColor: paper.border }}
+              onClick={handleOpenMiniComposer}
+              title="Ask AI to edit or continue this entry (Cmd/Ctrl+K)"
+            >
+              Ask AI
+            </button>
+          ) : null}
           <button
             type="button"
             className="fw-btn"

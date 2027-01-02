@@ -88,3 +88,53 @@
   flex-direction: column;
   box-shadow: -8px 0 30px rgba(0, 0, 0, 0.12);
 }
+
+@keyframes fw-flash-once {
+  0% {
+    background-color: rgba(217, 155, 67, 0.2);
+  }
+  100% {
+    background-color: transparent;
+  }
+}
+
+.fw-textarea-flash {
+  border-radius: 6px;
+  animation: fw-flash-once 1.1s ease-out 1;
+}
+
+.fw-rewrite-bar {
+  display: flex;
+  align-items: center;
+  justify-content: space-between;
+  gap: 10px;
+  padding: 7px 12px;
+  margin-bottom: 14px;
+  border-radius: 8px;
+  font-size: 12px;
+}
+
+.fw-status-pill {
+  display: inline-flex;
+  align-items: center;
+  gap: 6px;
+  padding: 3px 9px;
+  border-radius: 999px;
+  font-size: 11.5px;
+  line-height: 1.4;
+}
+
+.fw-status-link {
+  border: none;
+  background: transparent;
+  padding: 0;
+  font: inherit;
+  font-weight: 600;
+  text-decoration: underline;
+  text-underline-offset: 2px;
+  cursor: pointer;
+}
+
+.fw-status-link:hover {
+  opacity: 0.78;
+}

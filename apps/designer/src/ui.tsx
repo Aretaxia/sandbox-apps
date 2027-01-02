@@ -1,3 +1,4 @@
+import { useEffect, useState } from "react";
 import "./ui.css";
 import { DesignerStudio } from "./ui/DesignerStudio";
 import {
@@ -8,6 +9,164 @@ import {
   subscribeProjectsChanged,
   type SandboxDesignerSdk,
 } from "./ui/hostKit";
+
+interface SidebarProjectItem {
+  readonly id: string;
+  readonly title: string;
+  readonly width: number;
+  readonly height: number;
+}
+
+function DesignerSidebarControls(props: { readonly sdk: SandboxDesignerSdk }) {
+  const [projects, setProjects] = useState<ReadonlyArray<SidebarProjectItem>>([]);
+
+  useEffect(() => {
+    let cancelled = false;
+    const load = () => {
+      void props.sdk.http
+        ?.fetch("/projects")
+        .then((res) => (res.ok ? res.json() : null))
+        .then((data: { readonly projects?: ReadonlyArray<SidebarProjectItem> } | null) => {
+          if (!cancelled && Array.isArray(data?.projects)) {
+            setProjects(data.projects);
+          }
+        })
+        .catch(() => undefined);
+    };
+    load();
+    const unsub = subscribeProjectsChanged(load);
+    return () => {
+      cancelled = true;
+      unsub();
+    };
+  }, [props.sdk]);
+
+  return (
+    <div
+      style={{
+        display: "flex",
+        flexDirection: "column",
+        gap: 8,
+        padding: "2px 0 4px",
+        color: "var(--sidebar-foreground, var(--foreground))",
+      }}
+    >
+      <div style={{ display: "flex", gap: 6 }}>
+        <button
+          type="button"
+          onClick={() => {
+            props.sdk.setWorkspaceMode("designer");
+            void invokeLiveCanvasAction("new-project", {
+              title: "Untitled Canvas",
+              width: 1920,
+              height: 1080,
+            });
+          }}
+          style={{
+            flex: 1,
+            height: 26,
+            padding: "0 8px",
+            borderRadius: 6,
+            border: "1px solid var(--sidebar-border, var(--border))",
+            background: "var(--sidebar-row-active, var(--accent))",
+            color: "var(--sidebar-foreground, var(--foreground))",
+            fontSize: 11.5,
+            fontWeight: 500,
+            cursor: "pointer",
+          }}
+        >
+          + New Canvas
+        </button>
+        <button
+          type="button"
+          onClick={() => props.sdk.setWorkspaceMode("designer")}
+          style={{
+            height: 26,
+            padding: "0 8px",
+            borderRadius: 6,
+            border: "1px solid var(--sidebar-border, var(--border))",
+            background: "transparent",
+            color: "var(--sidebar-muted-foreground, var(--muted-foreground))",
+            fontSize: 11.5,
+            cursor: "pointer",
+          }}
+        >
+          Studio
+        </button>
+      </div>
+
+      <div style={{ display: "flex", flexDirection: "column", gap: 2 }}>
+        <div
+          style={{
+            display: "flex",
+            justifyContent: "space-between",
+            padding: "2px 6px",
+            fontSize: 10.5,
+            fontWeight: 500,
+            letterSpacing: "0.04em",
+            textTransform: "uppercase",
+            color: "var(--sidebar-muted-foreground, var(--muted-foreground))",
+          }}
+        >
+          <span>Canvases</span>
+          <span style={{ fontVariantNumeric: "tabular-nums" }}>{projects.length}</span>
+        </div>
+        {projects.length === 0 ? (
+          <div
+            style={{
+              padding: "6px 8px",
+              fontSize: 12,
+              color: "var(--sidebar-muted-foreground, var(--muted-foreground))",
+            }}
+          >
+            No saved canvases yet.
+          </div>
+        ) : (
+          projects.slice(0, 10).map((project) => (
+            <button
+              key={project.id}
+              type="button"
+              onClick={() => {
+                props.sdk.setWorkspaceMode("designer");
+                requestOpenProject(project.id);
+              }}
+              style={{
+                display: "flex",
+                alignItems: "center",
+                justifyContent: "space-between",
+                gap: 6,
+                height: 28,
+                width: "100%",
+                padding: "0 8px",
+                borderRadius: 6,
+                border: "none",
+                background: "transparent",
+                color: "var(--sidebar-muted-foreground, var(--muted-foreground))",
+                fontSize: 12,
+                textAlign: "left",
+                cursor: "pointer",
+              }}
+            >
+              <span
+                style={{
+                  overflow: "hidden",
+                  textOverflow: "ellipsis",
+                  whiteSpace: "nowrap",
+                  flex: 1,
+                }}
+              >
+                {project.title || "Untitled"}
+              </span>
+              <span style={{ fontSize: 10.5, opacity: 0.65, fontVariantNumeric: "tabular-nums" }}>
+                {project.width}×{project.height}
+              </span>
+            </button>
+          ))
+        )}
+      </div>
+    </div>
+  );
+}
 
 const designerExtension = {
   id: "sandbox.designer",
@@ -35,6 +194,16 @@ const designerExtension = {
         label: "Designer",
         order: 25,
         render: () => <DesignerStudio />,
+      }),
+    );
+
+    cleanups.push(
+      sdk.registerSlot({
+        kind: "sidebar",
+        id: "designer",
+        label: "Design Studio",
+        order: 10,
+        render: () => <DesignerSidebarControls sdk={sdk} />,
       }),
     );
 

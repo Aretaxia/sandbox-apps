@@ -315,6 +315,14 @@ function countWords(text) {
   if (!trimmed) return 0;
   return trimmed.split(/\s+/).length;
 }
+var activeCanvasMounts = 0;
+function isFreewriteCanvasActive() {
+  if (activeCanvasMounts <= 0) return false;
+  if (typeof document !== "undefined" && document.visibilityState !== "visible") {
+    return false;
+  }
+  return true;
+}
 function makeEntryId() {
   return `fw_${Date.now()}_${Math.random().toString(36).slice(2, 7)}`;
 }
@@ -336,9 +344,118 @@ function FreewriteCanvas(props) {
   const [activeEntry, setActiveEntry] = useState(() => createEmptyEntry());
   const [historyOpen, setHistoryOpen] = useState(false);
   const [reflectNotice, setReflectNotice] = useState(null);
+  const [agentStatus, setAgentStatus] = useState("idle");
+  const [undoSnapshot, setUndoSnapshot] = useState(null);
+  const [pendingRewrite, setPendingRewrite] = useState(null);
+  const [isFlashing, setIsFlashing] = useState(false);
   const saveTimerRef = useRef(null);
+  const flashTimerRef = useRef(null);
   const pendingEntryRef = useRef(null);
+  const activeEntryRef = useRef(activeEntry);
+  const scrollContainerRef = useRef(null);
   const textareaRef = useRef(null);
+  activeEntryRef.current = activeEntry;
+  const triggerOneShotFlash = () => {
+    if (flashTimerRef.current !== null) {
+      window.clearTimeout(flashTimerRef.current);
+    }
+    setIsFlashing(false);
+    window.requestAnimationFrame(() => {
+      setIsFlashing(true);
+      flashTimerRef.current = window.setTimeout(() => {
+        setIsFlashing(false);
+        flashTimerRef.current = null;
+      }, 1150);
+    });
+  };
+  const scrollChangedAreaIntoView = () => {
+    window.requestAnimationFrame(() => {
+      const container = scrollContainerRef.current;
+      if (container) {
+        const overflow = container.scrollHeight - container.clientHeight;
+        const distFromBottom = container.scrollHeight - (container.scrollTop + container.clientHeight);
+        if (overflow > 0 && distFromBottom > 24) {
+          container.scrollTo({ top: container.scrollHeight, behavior: "smooth" });
+        }
+      }
+      const textarea = textareaRef.current;
+      if (textarea && textarea.scrollHeight > textarea.clientHeight) {
+        const dist = textarea.scrollHeight - (textarea.scrollTop + textarea.clientHeight);
+        if (dist > 24) {
+          textarea.scrollTop = textarea.scrollHeight;
+        }
+      }
+    });
+  };
+  useEffect(() => {
+    activeCanvasMounts += 1;
+    return () => {
+      activeCanvasMounts = Math.max(0, activeCanvasMounts - 1);
+      if (flashTimerRef.current !== null) {
+        window.clearTimeout(flashTimerRef.current);
+        flashTimerRef.current = null;
+      }
+    };
+  }, []);
+  useEffect(() => {
+    const onAgentStatus = (event) => {
+      const detail = event.detail;
+      if (detail?.status === "updating") {
+        setAgentStatus("updating");
+      } else if (detail?.status === "idle") {
+        setAgentStatus((prev) => prev === "updating" ? "idle" : prev);
+      }
+    };
+    window.addEventListener("sandbox-freewrite:agent-status", onAgentStatus);
+    return () => {
+      window.removeEventListener("sandbox-freewrite:agent-status", onAgentStatus);
+    };
+  }, []);
+  useEffect(() => {
+    if (!props.sdk.http?.subscribeSse) return;
+    return props.sdk.http.subscribeSse("/events", {}, (event, data) => {
+      if (event !== "entries-changed" || !data || typeof data !== "object") return;
+      const payload = data;
+      if (Array.isArray(payload.entries)) {
+        setEntries(payload.entries);
+      }
+      if (payload.source !== "agent" || !payload.entry) return;
+      if (saveTimerRef.current !== null) {
+        window.clearTimeout(saveTimerRef.current);
+        saveTimerRef.current = null;
+      }
+      pendingEntryRef.current = null;
+      const current = activeEntryRef.current;
+      if (payload.kind === "update") {
+        const previous = payload.previousEntry ?? (current.id === payload.entry.id ? current : void 0);
+        if (previous && previous.content.trim() && previous.content !== payload.entry.content) {
+          setPendingRewrite({ previousEntry: previous, proposedEntry: payload.entry });
+          setUndoSnapshot({ previousEntry: previous });
+        } else {
+          setPendingRewrite(null);
+          setUndoSnapshot(previous ? { previousEntry: previous } : null);
+        }
+        setActiveEntry(payload.entry);
+        setAgentStatus("updated");
+        triggerOneShotFlash();
+        scrollChangedAreaIntoView();
+      } else if (payload.kind === "append") {
+        const previous = payload.previousEntry ?? (current.id === payload.entry.id ? current : void 0);
+        setPendingRewrite(null);
+        setUndoSnapshot(previous ? { previousEntry: previous } : null);
+        setActiveEntry(payload.entry);
+        setAgentStatus("updated");
+        triggerOneShotFlash();
+        scrollChangedAreaIntoView();
+      } else if (payload.kind === "create") {
+        setPendingRewrite(null);
+        setUndoSnapshot({ previousEntry: current, createdEntryId: payload.entry.id });
+        setActiveEntry(payload.entry);
+        setAgentStatus("updated");
+        triggerOneShotFlash();
+      }
+    });
+  }, [props.sdk]);
   useEffect(() => {
     let cancelled = false;
     void (async () => {
@@ -444,6 +561,37 @@ function FreewriteCanvas(props) {
       return next;
     });
   };
+  const handleUndoAgentEdit = async () => {
+    const snapshot = undoSnapshot;
+    if (!snapshot) return;
+    setPendingRewrite(null);
+    setUndoSnapshot(null);
+    setAgentStatus("idle");
+    if (snapshot.createdEntryId && props.sdk.http) {
+      const res = await props.sdk.http.fetch("/entries/delete", {
+        method: "POST",
+        headers: { "content-type": "application/json" },
+        body: JSON.stringify({ id: snapshot.createdEntryId, source: "user" })
+      }).catch(() => null);
+      if (res?.ok) {
+        const data = await res.json().catch(() => null);
+        if (Array.isArray(data?.entries)) {
+          setEntries(data.entries);
+        }
+      }
+      setActiveEntry(snapshot.previousEntry);
+      return;
+    }
+    const restored = {
+      ...snapshot.previousEntry,
+      updatedAt: (/* @__PURE__ */ new Date()).toISOString()
+    };
+    setActiveEntry(restored);
+    await persistEntry(restored);
+  };
+  const handleKeepRewrite = () => {
+    setPendingRewrite(null);
+  };
   const handleTextChange = (nextContent) => {
     const firstLine = nextContent.trim().split("\n")[0]?.slice(0, 60) || "Untitled";
     const nextEntry = {
@@ -453,6 +601,8 @@ function FreewriteCanvas(props) {
       updatedAt: (/* @__PURE__ */ new Date()).toISOString()
     };
     setActiveEntry(nextEntry);
+    if (pendingRewrite) setPendingRewrite(null);
+    if (agentStatus === "updated") setAgentStatus("idle");
     pendingEntryRef.current = nextEntry;
     if (saveTimerRef.current !== null) {
       window.clearTimeout(saveTimerRef.current);
@@ -532,6 +682,17 @@ ${activeEntry.content}`;
     setReflectNotice("Saved & copied reflection prompt \u2014 paste in chat or ask your agent to reflect.");
     window.setTimeout(() => setReflectNotice(null), 4e3);
   };
+  const handleOpenMiniComposer = () => {
+    const textarea = textareaRef.current;
+    const selection = textarea && textarea.selectionEnd > textarea.selectionStart ? textarea.value.slice(textarea.selectionStart, textarea.selectionEnd) : void 0;
+    props.sdk.openMiniComposer?.({
+      appId: "sandbox.freewrite",
+      itemId: activeEntry.id,
+      title: activeEntry.title,
+      ...selection ? { selection } : {},
+      placeholder: "Ask AI to edit or continue this entry\u2026"
+    });
+  };
   const paper = FREEWRITE_PAPERS[settings.paper] ?? FREEWRITE_PAPERS.warm;
   const font = FREEWRITE_FONTS[settings.font] ?? FREEWRITE_FONTS.sans;
   const fontKeys = ["sans", "serif", "mono"];
@@ -545,23 +706,72 @@ ${activeEntry.content}`;
         color: paper.text
       },
       children: [
-        /* @__PURE__ */ jsx("div", { className: "fw-scroll", children: /* @__PURE__ */ jsx("div", { className: "fw-column", children: /* @__PURE__ */ jsx(
-          "textarea",
-          {
-            ref: textareaRef,
-            className: "fw-textarea",
-            spellCheck: false,
-            autoFocus: true,
-            value: activeEntry.content,
-            onChange: (e) => handleTextChange(e.target.value),
-            placeholder: "Just start writing. No spellcheck, no formatting \u2014 let your thoughts flow...",
-            style: {
-              fontFamily: font.family,
-              fontSize: `${settings.fontSize}px`,
-              color: paper.text
+        /* @__PURE__ */ jsx("div", { ref: scrollContainerRef, className: "fw-scroll", children: /* @__PURE__ */ jsxs("div", { className: "fw-column", children: [
+          pendingRewrite ? /* @__PURE__ */ jsxs(
+            "div",
+            {
+              className: "fw-rewrite-bar",
+              style: {
+                border: `1px solid ${paper.border}`,
+                backgroundColor: paper.surface,
+                color: paper.text
+              },
+              children: [
+                /* @__PURE__ */ jsx("span", { children: "Agent rewrote this entry" }),
+                /* @__PURE__ */ jsxs("div", { className: "fw-group", children: [
+                  /* @__PURE__ */ jsx(
+                    "button",
+                    {
+                      type: "button",
+                      className: "fw-btn",
+                      style: {
+                        color: paper.text,
+                        borderColor: paper.border,
+                        backgroundColor: paper.bg
+                      },
+                      onClick: handleKeepRewrite,
+                      children: "Keep"
+                    }
+                  ),
+                  /* @__PURE__ */ jsx(
+                    "button",
+                    {
+                      type: "button",
+                      className: "fw-btn",
+                      style: { color: paper.muted, borderColor: paper.border },
+                      onClick: () => void handleUndoAgentEdit(),
+                      children: "Revert"
+                    }
+                  )
+                ] })
+              ]
             }
-          }
-        ) }) }),
+          ) : null,
+          /* @__PURE__ */ jsx(
+            "textarea",
+            {
+              ref: textareaRef,
+              className: isFlashing ? "fw-textarea fw-textarea-flash" : "fw-textarea",
+              spellCheck: false,
+              autoFocus: true,
+              value: activeEntry.content,
+              onChange: (e) => handleTextChange(e.target.value),
+              onKeyDown: (e) => {
+                if ((e.metaKey || e.ctrlKey) && !e.altKey && !e.shiftKey && e.key.toLowerCase() === "k") {
+                  e.preventDefault();
+                  e.stopPropagation();
+                  handleOpenMiniComposer();
+                }
+              },
+              placeholder: "Just start writing. No spellcheck, no formatting \u2014 let your thoughts flow...",
+              style: {
+                fontFamily: font.family,
+                fontSize: `${settings.fontSize}px`,
+                color: paper.text
+              }
+            }
+          )
+        ] }) }),
         /* @__PURE__ */ jsxs(
           "div",
           {
@@ -620,6 +830,44 @@ ${activeEntry.content}`;
                 )
               ] }),
               /* @__PURE__ */ jsxs("div", { className: "fw-group", children: [
+                agentStatus === "updating" ? /* @__PURE__ */ jsx(
+                  "span",
+                  {
+                    className: "fw-status-pill",
+                    style: {
+                      border: `1px solid ${paper.border}`,
+                      backgroundColor: paper.surface,
+                      color: paper.muted
+                    },
+                    children: "Updating entry\u2026"
+                  }
+                ) : agentStatus === "updated" ? /* @__PURE__ */ jsxs(
+                  "span",
+                  {
+                    className: "fw-status-pill",
+                    style: {
+                      border: `1px solid ${paper.border}`,
+                      backgroundColor: paper.surface,
+                      color: paper.text
+                    },
+                    children: [
+                      /* @__PURE__ */ jsx("span", { children: "Updated" }),
+                      undoSnapshot ? /* @__PURE__ */ jsxs(Fragment2, { children: [
+                        /* @__PURE__ */ jsx("span", { style: { color: paper.muted }, children: "\xB7" }),
+                        /* @__PURE__ */ jsx(
+                          "button",
+                          {
+                            type: "button",
+                            className: "fw-status-link",
+                            style: { color: paper.text },
+                            onClick: () => void handleUndoAgentEdit(),
+                            children: "Undo"
+                          }
+                        )
+                      ] }) : null
+                    ]
+                  }
+                ) : null,
                 reflectNotice ? /* @__PURE__ */ jsx("span", { style: { fontSize: 11.5, color: paper.text }, children: reflectNotice }) : null,
                 /* @__PURE__ */ jsx(
                   TimerControl,
@@ -632,6 +880,17 @@ ${activeEntry.content}`;
                     onDurationChange: (minutes) => updateSettings({ defaultMinutes: minutes })
                   }
                 ),
+                props.sdk.openMiniComposer ? /* @__PURE__ */ jsx(
+                  "button",
+                  {
+                    type: "button",
+                    className: "fw-btn",
+                    style: { color: paper.text, borderColor: paper.border },
+                    onClick: handleOpenMiniComposer,
+                    title: "Ask AI to edit or continue this entry (Cmd/Ctrl+K)",
+                    children: "Ask AI"
+                  }
+                ) : null,
                 /* @__PURE__ */ jsx(
                   "button",
                   {
@@ -705,6 +964,15 @@ ${activeEntry.content}`;
 }
 
 // src/ui.tsx
+function emitAgentStatus(status) {
+  if (typeof window === "undefined") return;
+  window.dispatchEvent(new CustomEvent("sandbox-freewrite:agent-status", { detail: { status } }));
+}
+function deriveTitle(content, explicitTitle) {
+  const trimmed = explicitTitle?.trim();
+  if (trimmed) return trimmed;
+  return content.trim().split("\n")[0]?.slice(0, 60) || "Untitled";
+}
 function FreewriteHomeCard(props) {
   return /* @__PURE__ */ jsxs("div", { className: "flex flex-col justify-between rounded-2xl border border-border/75 bg-card/60 p-4", children: [
     /* @__PURE__ */ jsxs("div", { children: [
@@ -967,6 +1235,23 @@ var freewriteExtension = {
         })
       );
     }
+    if (sdk.http?.subscribeSse) {
+      disposers.push(
+        sdk.http.subscribeSse("/events", {}, (event, data) => {
+          if (event !== "entries-changed" || !data || typeof data !== "object") return;
+          window.dispatchEvent(new CustomEvent("sandbox:freewrite:entries-changed"));
+          const payload = data;
+          if (payload.source !== "agent") return;
+          if (!isFreewriteCanvasActive()) {
+            sdk.notify?.({
+              type: "info",
+              title: "Freewrite updated \xB7 Open",
+              description: payload.entry?.title ? `Agent updated "${payload.entry.title}".` : "Open Freewrite to view the latest edit."
+            });
+          }
+        })
+      );
+    }
     if (sdk.actions?.register) {
       disposers.push(
         sdk.actions.register({
@@ -1008,22 +1293,123 @@ var freewriteExtension = {
           },
           run: async (input) => {
             const payload = input ?? {};
+            const content = String(payload.content ?? "");
             const now = (/* @__PURE__ */ new Date()).toISOString();
             const entry = {
               id: `fw_${Date.now()}_${Math.random().toString(36).slice(2, 7)}`,
-              title: payload.title?.trim() || "Untitled",
-              content: String(payload.content ?? ""),
+              title: deriveTitle(content, payload.title),
+              content,
               collection: payload.collection?.trim() || "Journal",
               createdAt: now,
               updatedAt: now
             };
-            const res = await sdk.http?.fetch("/entries", {
-              method: "POST",
-              headers: { "content-type": "application/json" },
-              body: JSON.stringify({ entry })
-            });
-            window.dispatchEvent(new CustomEvent("sandbox:freewrite:entries-changed"));
-            return { ok: Boolean(res?.ok), entry };
+            emitAgentStatus("updating");
+            try {
+              const res = await sdk.http?.fetch("/entries", {
+                method: "POST",
+                headers: { "content-type": "application/json" },
+                body: JSON.stringify({ entry, source: "agent", kind: "create" })
+              });
+              window.dispatchEvent(new CustomEvent("sandbox:freewrite:entries-changed"));
+              return { ok: Boolean(res?.ok), entry };
+            } finally {
+              emitAgentStatus("idle");
+            }
+          }
+        })
+      );
+      disposers.push(
+        sdk.actions.register({
+          id: "update-entry",
+          title: "Update Freewrite Entry",
+          description: "Replace the content (and optional title) of an existing Freewrite entry by id, or the latest entry if id is omitted.",
+          inputSchema: {
+            type: "object",
+            properties: {
+              id: { type: "string" },
+              title: { type: "string" },
+              content: { type: "string" }
+            },
+            required: ["content"]
+          },
+          run: async (input) => {
+            const payload = input ?? {};
+            emitAgentStatus("updating");
+            try {
+              const listRes = await sdk.http?.fetch("/entries");
+              if (!listRes?.ok) return { ok: false, error: "Failed to load entries" };
+              const data = await listRes.json();
+              const entries = Array.isArray(data.entries) ? data.entries : [];
+              const target = payload.id ? entries.find((e) => e.id === payload.id) : entries[0];
+              if (!target) return { ok: false, error: "Entry not found" };
+              const content = String(payload.content ?? "");
+              const updated = {
+                ...target,
+                title: deriveTitle(content, payload.title ?? target.title),
+                content,
+                updatedAt: (/* @__PURE__ */ new Date()).toISOString()
+              };
+              const res = await sdk.http?.fetch("/entries", {
+                method: "POST",
+                headers: { "content-type": "application/json" },
+                body: JSON.stringify({ entry: updated, source: "agent", kind: "update" })
+              });
+              window.dispatchEvent(new CustomEvent("sandbox:freewrite:entries-changed"));
+              return { ok: Boolean(res?.ok), entry: updated };
+            } finally {
+              emitAgentStatus("idle");
+            }
+          }
+        })
+      );
+      disposers.push(
+        sdk.actions.register({
+          id: "append-entry",
+          title: "Append to Freewrite Entry",
+          description: "Append text to an existing Freewrite entry by id, or the latest entry if id is omitted.",
+          inputSchema: {
+            type: "object",
+            properties: {
+              id: { type: "string" },
+              text: { type: "string" },
+              separator: { type: "string" }
+            },
+            required: ["text"]
+          },
+          run: async (input) => {
+            const payload = input ?? {};
+            emitAgentStatus("updating");
+            try {
+              const listRes = await sdk.http?.fetch("/entries");
+              if (!listRes?.ok) return { ok: false, error: "Failed to load entries" };
+              const data = await listRes.json();
+              const entries = Array.isArray(data.entries) ? data.entries : [];
+              const target = payload.id ? entries.find((e) => e.id === payload.id) : entries[0];
+              if (!target) return { ok: false, error: "Entry not found" };
+              const text = String(payload.text ?? "");
+              const sep = payload.separator !== void 0 ? payload.separator : target.content.length === 0 || target.content.endsWith("\n") ? "" : "\n\n";
+              const nextContent = `${target.content}${sep}${text}`;
+              const updated = {
+                ...target,
+                title: target.title === "Untitled" ? deriveTitle(nextContent) : target.title,
+                content: nextContent,
+                updatedAt: (/* @__PURE__ */ new Date()).toISOString()
+              };
+              const res = await sdk.http?.fetch("/entries", {
+                method: "POST",
+                headers: { "content-type": "application/json" },
+                body: JSON.stringify({
+                  entry: updated,
+                  source: "agent",
+                  kind: "append",
+                  appendedText: text
+                })
+              });
+              window.dispatchEvent(new CustomEvent("sandbox:freewrite:entries-changed"));
+              return { ok: Boolean(res?.ok), entry: updated };
+            } finally {
+              emitAgentStatus("idle");
+            }
           }
         })
       );

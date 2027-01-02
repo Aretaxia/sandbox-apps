@@ -19744,7 +19744,143 @@ function Wn() {
 	});
 }
 // src/ui.tsx
-var Gn = {
+function Gn(e) {
+	let [t, n] = a([]);
+	return r(() => {
+		let t = !1, r = () => {
+			e.sdk.http?.fetch("/projects").then((e) => e.ok ? e.json() : null).then((e) => {
+				!t && Array.isArray(e?.projects) && n(e.projects);
+			}).catch(() => void 0);
+		};
+		r();
+		let i = xt(r);
+		return () => {
+			t = !0, i();
+		};
+	}, [e.sdk]), /* @__PURE__ */ Q("div", {
+		style: {
+			display: "flex",
+			flexDirection: "column",
+			gap: 8,
+			padding: "2px 0 4px",
+			color: "var(--sidebar-foreground, var(--foreground))"
+		},
+		children: [/* @__PURE__ */ Q("div", {
+			style: {
+				display: "flex",
+				gap: 6
+			},
+			children: [/* @__PURE__ */ Z("button", {
+				type: "button",
+				onClick: () => {
+					e.sdk.setWorkspaceMode("designer"), Et("new-project", {
+						title: "Untitled Canvas",
+						width: 1920,
+						height: 1080
+					});
+				},
+				style: {
+					flex: 1,
+					height: 26,
+					padding: "0 8px",
+					borderRadius: 6,
+					border: "1px solid var(--sidebar-border, var(--border))",
+					background: "var(--sidebar-row-active, var(--accent))",
+					color: "var(--sidebar-foreground, var(--foreground))",
+					fontSize: 11.5,
+					fontWeight: 500,
+					cursor: "pointer"
+				},
+				children: "+ New Canvas"
+			}), /* @__PURE__ */ Z("button", {
+				type: "button",
+				onClick: () => e.sdk.setWorkspaceMode("designer"),
+				style: {
+					height: 26,
+					padding: "0 8px",
+					borderRadius: 6,
+					border: "1px solid var(--sidebar-border, var(--border))",
+					background: "transparent",
+					color: "var(--sidebar-muted-foreground, var(--muted-foreground))",
+					fontSize: 11.5,
+					cursor: "pointer"
+				},
+				children: "Studio"
+			})]
+		}), /* @__PURE__ */ Q("div", {
+			style: {
+				display: "flex",
+				flexDirection: "column",
+				gap: 2
+			},
+			children: [/* @__PURE__ */ Q("div", {
+				style: {
+					display: "flex",
+					justifyContent: "space-between",
+					padding: "2px 6px",
+					fontSize: 10.5,
+					fontWeight: 500,
+					letterSpacing: "0.04em",
+					textTransform: "uppercase",
+					color: "var(--sidebar-muted-foreground, var(--muted-foreground))"
+				},
+				children: [/* @__PURE__ */ Z("span", { children: "Canvases" }), /* @__PURE__ */ Z("span", {
+					style: { fontVariantNumeric: "tabular-nums" },
+					children: t.length
+				})]
+			}), t.length === 0 ? /* @__PURE__ */ Z("div", {
+				style: {
+					padding: "6px 8px",
+					fontSize: 12,
+					color: "var(--sidebar-muted-foreground, var(--muted-foreground))"
+				},
+				children: "No saved canvases yet."
+			}) : t.slice(0, 10).map((t) => /* @__PURE__ */ Q("button", {
+				type: "button",
+				onClick: () => {
+					e.sdk.setWorkspaceMode("designer"), _t(t.id);
+				},
+				style: {
+					display: "flex",
+					alignItems: "center",
+					justifyContent: "space-between",
+					gap: 6,
+					height: 28,
+					width: "100%",
+					padding: "0 8px",
+					borderRadius: 6,
+					border: "none",
+					background: "transparent",
+					color: "var(--sidebar-muted-foreground, var(--muted-foreground))",
+					fontSize: 12,
+					textAlign: "left",
+					cursor: "pointer"
+				},
+				children: [/* @__PURE__ */ Z("span", {
+					style: {
+						overflow: "hidden",
+						textOverflow: "ellipsis",
+						whiteSpace: "nowrap",
+						flex: 1
+					},
+					children: t.title || "Untitled"
+				}), /* @__PURE__ */ Q("span", {
+					style: {
+						fontSize: 10.5,
+						opacity: .65,
+						fontVariantNumeric: "tabular-nums"
+					},
+					children: [
+						t.width,
+						"×",
+						t.height
+					]
+				})]
+			}, t.id))]
+		})]
+	});
+}
+var Kn = {
 	id: "sandbox.designer",
 	activate(e) {
 		ht(e);
@@ -19764,6 +19900,12 @@ var Gn = {
 			label: "Designer",
 			order: 25,
 			render: () => /* @__PURE__ */ Z(Wn, {})
+		})), t.push(e.registerSlot({
+			kind: "sidebar",
+			id: "designer",
+			label: "Design Studio",
+			order: 10,
+			render: () => /* @__PURE__ */ Z(Gn, { sdk: e })
 		})), t.push(e.registerSlot({
 			kind: "home-card",
 			id: "designer-launcher",
@@ -19928,4 +20070,4 @@ var Gn = {
 		};
 	}
 };
-export { Gn as default };
+export { Kn as default };

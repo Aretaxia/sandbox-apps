@@ -1,4 +1,9 @@
 // src/server/index.ts
+function deriveTitle(content, explicitTitle) {
+  const trimmed = explicitTitle?.trim();
+  if (trimmed) return trimmed;
+  return content.trim().split("\n")[0]?.slice(0, 60) || "Untitled";
+}
 function parseBody(bodyText) {
   if (!bodyText.trim()) return {};
   return JSON.parse(bodyText);
@@ -23,6 +28,29 @@ async function readSettings(sdk) {
 }
 async function activate(sdk) {
   const disposers = [];
+  const sseClients = /* @__PURE__ */ new Set();
+  const broadcastEntriesChanged = (payload) => {
+    for (const client of sseClients) {
+      try {
+        client.send("entries-changed", payload);
+      } catch {
+        sseClients.delete(client);
+      }
+    }
+  };
+  if (typeof sdk.http?.sse === "function") {
+    disposers.push(
+      sdk.http.sse("/events", {
+        auth: "read",
+        onConnect: (_req, controller) => {
+          sseClients.add(controller);
+          return () => {
+            sseClients.delete(controller);
+          };
+        }
+      })
+    );
+  }
   disposers.push(
     sdk.http.route("GET", "/entries", {
       auth: "read",
@@ -42,11 +70,23 @@ async function activate(sdk) {
           return { status: 400, json: { ok: false, error: "Invalid entry payload" } };
         }
         const existing = await readEntries(sdk);
+        const previousEntry = existing.find((item) => item.id === entry.id);
         const next = [entry, ...existing.filter((item) => item.id !== entry.id)].toSorted(
           (a, b) => b.updatedAt.localeCompare(a.updatedAt)
         );
         await sdk.storage.set("entries", next);
-        return { status: 200, json: { ok: true, entries: next } };
+        const source = body.source === "agent" ? "agent" : "user";
+        const kind = body.kind === "create" || body.kind === "update" || body.kind === "append" ? body.kind : previousEntry ? "update" : "create";
+        const appendedText = typeof body.appendedText === "string" ? body.appendedText : void 0;
+        broadcastEntriesChanged({
+          kind,
+          source,
+          entry,
+          ...previousEntry ? { previousEntry } : {},
+          ...appendedText !== void 0 ? { appendedText } : {},
+          entries: next
+        });
+        return { status: 200, json: { ok: true, entries: next, entry } };
       }
     })
   );
@@ -57,8 +97,15 @@ async function activate(sdk) {
         const body = parseBody(req.bodyText);
         const id = typeof body.id === "string" ? body.id : "";
         const existing = await readEntries(sdk);
+        const previousEntry = existing.find((item) => item.id === id);
         const next = existing.filter((item) => item.id !== id);
         await sdk.storage.set("entries", next);
+        broadcastEntriesChanged({
+          kind: "delete",
+          source: body.source === "agent" ? "agent" : "user",
+          ...previousEntry ? { previousEntry } : {},
+          entries: next
+        });
         return { status: 200, json: { ok: true, entries: next } };
       }
     })
@@ -113,7 +160,7 @@ async function activate(sdk) {
         const now = (/* @__PURE__ */ new Date()).toISOString();
         const entry = {
           id: `fw_${Date.now()}`,
-          title: args.title?.trim() || args.content.trim().split("\n")[0]?.slice(0, 60) || "Untitled",
+          title: deriveTitle(args.content, args.title),
           content: args.content,
           createdAt: now,
           updatedAt: now
@@ -121,7 +168,92 @@ async function activate(sdk) {
         const existing = await readEntries(sdk);
         const next = [entry, ...existing];
         await sdk.storage.set("entries", next);
+        broadcastEntriesChanged({
+          kind: "create",
+          source: "agent",
+          entry,
+          entries: next
+        });
         return { ok: true, entry };
+      }
+    })
+  );
+  disposers.push(
+    sdk.mcp.registerTool({
+      name: "freewrite_update_entry",
+      description: "Replace the content (and optional title) of an existing Freewrite entry by id, or the latest entry if id is omitted.",
+      parameters: {
+        type: "object",
+        properties: {
+          id: { type: "string" },
+          content: { type: "string" },
+          title: { type: "string" }
+        },
+        required: ["content"]
+      },
+      handler: async (args) => {
+        const existing = await readEntries(sdk);
+        const target = args.id ? existing.find((e) => e.id === args.id) : existing[0];
+        if (!target) return { ok: false, error: "Entry not found" };
+        const updated = {
+          ...target,
+          title: deriveTitle(args.content, args.title ?? target.title),
+          content: args.content,
+          updatedAt: (/* @__PURE__ */ new Date()).toISOString()
+        };
+        const next = [updated, ...existing.filter((e) => e.id !== target.id)].toSorted(
+          (a, b) => b.updatedAt.localeCompare(a.updatedAt)
+        );
+        await sdk.storage.set("entries", next);
+        broadcastEntriesChanged({
+          kind: "update",
+          source: "agent",
+          entry: updated,
+          previousEntry: target,
+          entries: next
+        });
+        return { ok: true, entry: updated };
+      }
+    })
+  );
+  disposers.push(
+    sdk.mcp.registerTool({
+      name: "freewrite_append_entry",
+      description: "Append text to an existing Freewrite entry by id, or the latest entry if id is omitted.",
+      parameters: {
+        type: "object",
+        properties: {
+          id: { type: "string" },
+          text: { type: "string" },
+          separator: { type: "string" }
+        },
+        required: ["text"]
+      },
+      handler: async (args) => {
+        const existing = await readEntries(sdk);
+        const target = args.id ? existing.find((e) => e.id === args.id) : existing[0];
+        if (!target) return { ok: false, error: "Entry not found" };
+        const sep = args.separator !== void 0 ? args.separator : target.content.length === 0 || target.content.endsWith("\n") ? "" : "\n\n";
+        const nextContent = `${target.content}${sep}${args.text}`;
+        const updated = {
+          ...target,
+          title: target.title === "Untitled" ? deriveTitle(nextContent) : target.title,
+          content: nextContent,
+          updatedAt: (/* @__PURE__ */ new Date()).toISOString()
+        };
+        const next = [updated, ...existing.filter((e) => e.id !== target.id)].toSorted(
+          (a, b) => b.updatedAt.localeCompare(a.updatedAt)
+        );
+        await sdk.storage.set("entries", next);
+        broadcastEntriesChanged({
+          kind: "append",
+          source: "agent",
+          entry: updated,
+          previousEntry: target,
+          appendedText: args.text,
+          entries: next
+        });
+        return { ok: true, entry: updated };
       }
     })
   );

@@ -1,6 +1,22 @@
 import { useEffect, useState } from "react";
-import { countWords, FREEWRITE_COLLECTIONS, FreewriteCanvas } from "./FreewriteCanvas";
-import type { FreewriteEntry } from "./types";
+import {
+  countWords,
+  FREEWRITE_COLLECTIONS,
+  FreewriteCanvas,
+  isFreewriteCanvasActive,
+} from "./FreewriteCanvas";
+import type { FreewriteEntriesChangedEvent, FreewriteEntry } from "./types";
+
+function emitAgentStatus(status: "updating" | "idle") {
+  if (typeof window === "undefined") return;
+  window.dispatchEvent(new CustomEvent("sandbox-freewrite:agent-status", { detail: { status } }));
+}
+
+function deriveTitle(content: string, explicitTitle?: string): string {
+  const trimmed = explicitTitle?.trim();
+  if (trimmed) return trimmed;
+  return content.trim().split("\n")[0]?.slice(0, 60) || "Untitled";
+}
 
 function FreewriteHomeCard(props: { readonly sdk: { readonly setWorkspaceMode: (id: string) => void } }) {
   return (
@@ -286,6 +302,26 @@ const freewriteExtension = {
       );
     }
 
+    if (sdk.http?.subscribeSse) {
+      disposers.push(
+        sdk.http.subscribeSse("/events", {}, (event: string, data: unknown) => {
+          if (event !== "entries-changed" || !data || typeof data !== "object") return;
+          window.dispatchEvent(new CustomEvent("sandbox:freewrite:entries-changed"));
+          const payload = data as FreewriteEntriesChangedEvent;
+          if (payload.source !== "agent") return;
+          if (!isFreewriteCanvasActive()) {
+            sdk.notify?.({
+              type: "info",
+              title: "Freewrite updated · Open",
+              description: payload.entry?.title
+                ? `Agent updated "${payload.entry.title}".`
+                : "Open Freewrite to view the latest edit.",
+            });
+          }
+        }),
+      );
+    }
+
     if (sdk.actions?.register) {
       disposers.push(
         sdk.actions.register({
@@ -331,22 +367,130 @@ const freewriteExtension = {
               content?: string;
               collection?: string;
             };
+            const content = String(payload.content ?? "");
             const now = new Date().toISOString();
-            const entry = {
+            const entry: FreewriteEntry = {
               id: `fw_${Date.now()}_${Math.random().toString(36).slice(2, 7)}`,
-              title: payload.title?.trim() || "Untitled",
-              content: String(payload.content ?? ""),
+              title: deriveTitle(content, payload.title),
+              content,
               collection: payload.collection?.trim() || "Journal",
               createdAt: now,
               updatedAt: now,
             };
-            const res = await sdk.http?.fetch("/entries", {
-              method: "POST",
-              headers: { "content-type": "application/json" },
-              body: JSON.stringify({ entry }),
-            });
-            window.dispatchEvent(new CustomEvent("sandbox:freewrite:entries-changed"));
-            return { ok: Boolean(res?.ok), entry };
+            emitAgentStatus("updating");
+            try {
+              const res = await sdk.http?.fetch("/entries", {
+                method: "POST",
+                headers: { "content-type": "application/json" },
+                body: JSON.stringify({ entry, source: "agent", kind: "create" }),
+              });
+              window.dispatchEvent(new CustomEvent("sandbox:freewrite:entries-changed"));
+              return { ok: Boolean(res?.ok), entry };
+            } finally {
+              emitAgentStatus("idle");
+            }
+          },
+        }),
+      );
+      disposers.push(
+        sdk.actions.register({
+          id: "update-entry",
+          title: "Update Freewrite Entry",
+          description:
+            "Replace the content (and optional title) of an existing Freewrite entry by id, or the latest entry if id is omitted.",
+          inputSchema: {
+            type: "object",
+            properties: {
+              id: { type: "string" },
+              title: { type: "string" },
+              content: { type: "string" },
+            },
+            required: ["content"],
+          },
+          run: async (input: unknown) => {
+            const payload = (input ?? {}) as { id?: string; title?: string; content?: string };
+            emitAgentStatus("updating");
+            try {
+              const listRes = await sdk.http?.fetch("/entries");
+              if (!listRes?.ok) return { ok: false, error: "Failed to load entries" };
+              const data = (await listRes.json()) as { entries?: ReadonlyArray<FreewriteEntry> };
+              const entries = Array.isArray(data.entries) ? data.entries : [];
+              const target = payload.id ? entries.find((e) => e.id === payload.id) : entries[0];
+              if (!target) return { ok: false, error: "Entry not found" };
+              const content = String(payload.content ?? "");
+              const updated: FreewriteEntry = {
+                ...target,
+                title: deriveTitle(content, payload.title ?? target.title),
+                content,
+                updatedAt: new Date().toISOString(),
+              };
+              const res = await sdk.http?.fetch("/entries", {
+                method: "POST",
+                headers: { "content-type": "application/json" },
+                body: JSON.stringify({ entry: updated, source: "agent", kind: "update" }),
+              });
+              window.dispatchEvent(new CustomEvent("sandbox:freewrite:entries-changed"));
+              return { ok: Boolean(res?.ok), entry: updated };
+            } finally {
+              emitAgentStatus("idle");
+            }
+          },
+        }),
+      );
+      disposers.push(
+        sdk.actions.register({
+          id: "append-entry",
+          title: "Append to Freewrite Entry",
+          description:
+            "Append text to an existing Freewrite entry by id, or the latest entry if id is omitted.",
+          inputSchema: {
+            type: "object",
+            properties: {
+              id: { type: "string" },
+              text: { type: "string" },
+              separator: { type: "string" },
+            },
+            required: ["text"],
+          },
+          run: async (input: unknown) => {
+            const payload = (input ?? {}) as { id?: string; text?: string; separator?: string };
+            emitAgentStatus("updating");
+            try {
+              const listRes = await sdk.http?.fetch("/entries");
+              if (!listRes?.ok) return { ok: false, error: "Failed to load entries" };
+              const data = (await listRes.json()) as { entries?: ReadonlyArray<FreewriteEntry> };
+              const entries = Array.isArray(data.entries) ? data.entries : [];
+              const target = payload.id ? entries.find((e) => e.id === payload.id) : entries[0];
+              if (!target) return { ok: false, error: "Entry not found" };
+              const text = String(payload.text ?? "");
+              const sep =
+                payload.separator !== undefined
+                  ? payload.separator
+                  : target.content.length === 0 || target.content.endsWith("\n")
+                    ? ""
+                    : "\n\n";
+              const nextContent = `${target.content}${sep}${text}`;
+              const updated: FreewriteEntry = {
+                ...target,
+                title: target.title === "Untitled" ? deriveTitle(nextContent) : target.title,
+                content: nextContent,
+                updatedAt: new Date().toISOString(),
+              };
+              const res = await sdk.http?.fetch("/entries", {
+                method: "POST",
+                headers: { "content-type": "application/json" },
+                body: JSON.stringify({
+                  entry: updated,
+                  source: "agent",
+                  kind: "append",
+                  appendedText: text,
+                }),
+              });
+              window.dispatchEvent(new CustomEvent("sandbox:freewrite:entries-changed"));
+              return { ok: Boolean(res?.ok), entry: updated };
+            } finally {
+              emitAgentStatus("idle");
+            }
           },
         }),
       );

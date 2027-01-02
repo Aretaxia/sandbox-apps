@@ -1,7 +1,7 @@
 {
   "id": "sandbox.designer",
   "name": "Designer",
-  "version": "0.2.2",
+  "version": "0.2.3",
   "description": "GPU-accelerated photo compositor & graphic studio (Compositor/Affinity alternative) with WebGL2 layers, blend modes, masks, live adjustments, brushes, retouching, .comp & PSD support.",
   "author": "T3 Sandbox",
   "category": "design",
@@ -24,6 +24,12 @@
       "kind": "main-canvas",
       "id": "designer",
       "label": "Designer"
+    },
+    {
+      "kind": "sidebar",
+      "id": "designer",
+      "label": "Design Studio",
+      "description": "Quick new canvas and recent artboards inside the unified sidebar."
     },
     {
       "kind": "home-card",
