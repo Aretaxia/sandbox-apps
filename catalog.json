@@ -1,0 +1,280 @@
+{
+  "schemaVersion": 1,
+  "generatedAt": "2027-01-02T17:04:14.818Z",
+  "entries": [
+    {
+      "id": "sandbox.designer",
+      "name": "Designer",
+      "tagline": "GPU-accelerated photo compositor & graphic studio",
+      "description": "GPU-accelerated photo compositor & graphic studio (Compositor/Affinity alternative) with WebGL2 layers, blend modes, masks, live adjustments, brushes, retouching, .comp & PSD support.",
+      "version": "0.2.8",
+      "tier": "official",
+      "featured": true,
+      "author": {
+        "name": "T3 Sandbox",
+        "github": "Aretaxia",
+        "url": "https://github.com/Aretaxia"
+      },
+      "icon": "palette",
+      "category": "design",
+      "badge": "Official",
+      "starterPreset": "personal",
+      "tags": [
+        "design",
+        "graphics",
+        "artboards",
+        "posters",
+        "mcp"
+      ],
+      "surfaces": [
+        "web",
+        "desktop"
+      ],
+      "minSdkVersion": "0.1.0",
+      "permissions": [
+        "ui.slots",
+        "storage.local",
+        "mcp.tools",
+        "agent.context"
+      ],
+      "slots": [
+        {
+          "kind": "workspace-mode",
+          "id": "designer",
+          "label": "Designer",
+          "description": "GPU-accelerated photo compositing & graphic design studio."
+        },
+        {
+          "kind": "main-canvas",
+          "id": "designer",
+          "label": "Designer"
+        },
+        {
+          "kind": "sidebar",
+          "id": "designer",
+          "label": "Design Studio",
+          "description": "Quick new canvas and recent artboards inside the unified sidebar."
+        },
+        {
+          "kind": "home-card",
+          "id": "designer-launcher",
+          "label": "Designer",
+          "description": "Photo compositing, layers, masks, live adjustments, and PSD studio."
+        }
+      ],
+      "highlights": [
+        "WebGL2 compositor with layers, blend modes, masks, and live adjustments",
+        "Brushes, clone/spot-heal retouching, content-aware fill, and magic wand",
+        "Native .comp packages, PSD import/export, PNG export, and MCP actions"
+      ],
+      "homepageUrl": "https://github.com/Aretaxia/sandbox-apps/tree/main/apps/designer",
+      "repositoryUrl": "https://github.com/Aretaxia/sandbox-apps",
+      "source": {
+        "type": "tarball",
+        "url": "https://github.com/Aretaxia/sandbox-apps/releases/download/designer%400.2.8/designer-0.2.8.tgz",
+        "integrity": "sha256-22d066f775f718c48cdfa7528c67d94b4e5420afaab51782db145ca41f5db9d1"
+      }
+    },
+    {
+      "id": "sandbox.freewrite",
+      "name": "Freewrite",
+      "tagline": "Distraction-free writing studio with collections, timer, and AI reflection",
+      "description": "Distraction-free stream-of-consciousness writing studio with collections, session timer, local history, and AI reflection.",
+      "version": "0.1.6",
+      "tier": "official",
+      "featured": true,
+      "author": {
+        "name": "T3 Sandbox (MIT, inspired by farzaa/freewrite)",
+        "github": "Aretaxia",
+        "url": "https://github.com/Aretaxia"
+      },
+      "icon": "pen-line",
+      "category": "productivity",
+      "role": "app",
+      "badge": "Official",
+      "starterPreset": "personal",
+      "tags": [
+        "writing",
+        "malleable",
+        "freewrite",
+        "mcp"
+      ],
+      "surfaces": [
+        "web",
+        "desktop"
+      ],
+      "minSdkVersion": "0.1.0",
+      "permissions": [
+        "ui.slots",
+        "storage.local",
+        "mcp.tools",
+        "agent.context"
+      ],
+      "slots": [
+        {
+          "kind": "workspace-mode",
+          "id": "freewrite",
+          "label": "Freewrite",
+          "description": "Distraction-free writing studio with collections, session timer, and AI reflection."
+        },
+        {
+          "kind": "main-canvas",
+          "id": "freewrite",
+          "label": "Freewrite"
+        },
+        {
+          "kind": "sidebar",
+          "id": "freewrite",
+          "label": "Writing Desk",
+          "description": "Collections and recent drafts inside the unified sidebar."
+        },
+        {
+          "kind": "home-card",
+          "id": "freewrite-launcher",
+          "label": "Freewrite",
+          "description": "Open a calm, distraction-free writing session and reflect with AI."
+        }
+      ],
+      "highlights": [
+        "Distraction-free writing canvas with collections inside the unified sidebar",
+        "Scroll/click session timer, warm paper / dark ink themes & local history",
+        "Supports compatible writing extensions via hostApp state & commands"
+      ],
+      "homepageUrl": "https://github.com/Aretaxia/sandbox-apps/tree/main/apps/freewrite",
+      "repositoryUrl": "https://github.com/Aretaxia/sandbox-apps",
+      "source": {
+        "type": "tarball",
+        "url": "https://github.com/Aretaxia/sandbox-apps/releases/download/freewrite%400.1.6/freewrite-0.1.6.tgz",
+        "integrity": "sha256-0eebca29d53cf91f89834c02f8d772c99781b9d3fe8e1965099e984d836765c3"
+      }
+    },
+    {
+      "id": "sandbox.design",
+      "name": "LiveUI",
+      "tagline": "Figma-style visual editor for your live websites and apps",
+      "description": "Figma-style visual editor for your live running websites and apps — inspect elements, adjust layout and styles, and write clean code changes.",
+      "version": "1.2.9",
+      "tier": "official",
+      "featured": true,
+      "author": {
+        "name": "T3 Sandbox",
+        "github": "Aretaxia",
+        "url": "https://github.com/Aretaxia"
+      },
+      "icon": "palette",
+      "category": "design",
+      "badge": "Official",
+      "starterPreset": "design",
+      "tags": [
+        "design",
+        "visual-editor",
+        "mcp"
+      ],
+      "surfaces": [
+        "web",
+        "desktop"
+      ],
+      "minSdkVersion": "0.1.0",
+      "permissions": [
+        "ui.slots",
+        "workspace.read",
+        "workspace.write",
+        "preview.bridge",
+        "mcp.tools",
+        "shell.navigate",
+        "storage.local",
+        "agent.context",
+        "process.spawn"
+      ],
+      "slots": [
+        {
+          "kind": "workspace-mode",
+          "id": "design",
+          "label": "LiveUI",
+          "description": "Figma-style visual editor for live running websites and apps."
+        },
+        {
+          "kind": "main-canvas",
+          "id": "design",
+          "label": "LiveUI"
+        },
+        {
+          "kind": "home-card",
+          "id": "design-launcher",
+          "label": "LiveUI",
+          "description": "Inspect and visually edit your live websites and apps like Figma."
+        }
+      ],
+      "highlights": [
+        "Inspect live running websites & dev servers across Desktop, Tablet, and Mobile",
+        "Live React fiber tree inspection & visual-to-source edits",
+        "Agent LiveUI MCP tools enabled only while installed"
+      ],
+      "homepageUrl": "https://github.com/Aretaxia/sandbox-apps/tree/main/apps/sandbox-design",
+      "repositoryUrl": "https://github.com/Aretaxia/sandbox-apps",
+      "source": {
+        "type": "tarball",
+        "url": "https://github.com/Aretaxia/sandbox-apps/releases/download/sandbox-design%401.2.9/sandbox-design-1.2.9.tgz",
+        "integrity": "sha256-994a7a07cdf8771751426e561d96272254dfcd50a072c8b4ebd150a85d111376"
+      }
+    },
+    {
+      "id": "sandbox.writing.storyboard",
+      "name": "Storyboard",
+      "tagline": "Reusable beat & scene board extension for writing apps",
+      "description": "Outline chapters and story beats alongside any writing app, insert beats directly into your active draft, and send outlines to AI for pacing feedback.",
+      "version": "0.1.0",
+      "tier": "official",
+      "featured": true,
+      "author": {
+        "name": "T3 Sandbox",
+        "github": "Aretaxia",
+        "url": "https://github.com/Aretaxia"
+      },
+      "icon": "layers",
+      "category": "productivity",
+      "role": "addon",
+      "targets": [
+        "category:writing"
+      ],
+      "badge": "Official",
+      "starterPreset": "personal",
+      "tags": [
+        "writing",
+        "storyboard",
+        "addon",
+        "outline"
+      ],
+      "surfaces": [
+        "web",
+        "desktop"
+      ],
+      "minSdkVersion": "0.1.0",
+      "permissions": [
+        "ui.slots",
+        "storage.local",
+        "agent.context"
+      ],
+      "slots": [
+        {
+          "kind": "right-panel",
+          "id": "storyboard",
+          "label": "Storyboard",
+          "description": "Outline story beats and insert scenes into the active writing app."
+        }
+      ],
+      "highlights": [
+        "Works with any writing base app supporting hostApp state & commands",
+        "Clean monochrome beat cards with status cycling, reorder, and insert",
+        "One-click AI pacing review with full outline context"
+      ],
+      "homepageUrl": "https://github.com/Aretaxia/sandbox-apps/tree/main/apps/storyboard",
+      "repositoryUrl": "https://github.com/Aretaxia/sandbox-apps",
+      "source": {
+        "type": "tarball",
+        "url": "https://github.com/Aretaxia/sandbox-apps/releases/download/storyboard%400.1.0/storyboard-0.1.0.tgz",
+        "integrity": "sha256-c4eb56246386cded4350e99fe8ca3e1dfee618e4467825f00d3b81b479df105b"
+      }
+    }
+  ]
+}
