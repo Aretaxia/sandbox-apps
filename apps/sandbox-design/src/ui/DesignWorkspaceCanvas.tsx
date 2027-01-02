@@ -55,6 +55,7 @@ interface DesignStoreSnapshot {
   readonly selected: LiveSelectedElement | null;
   readonly previewUrl: string | null;
   readonly proxyUrl: string | null;
+  readonly iframeRevision: number;
   readonly viewport: "desktop" | "tablet" | "mobile";
   readonly pickActive: boolean;
   readonly serverStatus: PreviewServerStatus["status"];
@@ -71,6 +72,7 @@ let store: DesignStoreSnapshot = {
   selected: null,
   previewUrl: null,
   proxyUrl: null,
+  iframeRevision: 0,
   viewport: "desktop",
   pickActive: true,
   serverStatus: "idle",
@@ -116,8 +118,14 @@ export function postToPreviewIframe(message: Record<string, unknown>) {
   activeIframeWindow?.postMessage(message, "*");
 }
 
+function isScratchWorkspaceRoot(workspaceRoot: string | null | undefined): boolean {
+  if (!workspaceRoot) return false;
+  const normalized = workspaceRoot.replace(/\\/g, "/").replace(/\/+$/, "").toLowerCase();
+  return normalized.endsWith("/scratch") || normalized.includes("/userdata/scratch");
+}
+
 function projectNameFromRoot(workspaceRoot: string | null | undefined): string {
-  if (!workspaceRoot) return "No project";
+  if (!workspaceRoot || isScratchWorkspaceRoot(workspaceRoot)) return "Pick project";
   const parts = workspaceRoot.split(/[/\\]/).filter(Boolean);
   return parts.at(-1) ?? workspaceRoot;
 }
@@ -129,12 +137,21 @@ export function DesignWorkspaceCanvas() {
   const [urlInput, setUrlInput] = useState(state.previewUrl ?? "");
   const [aiPrompt, setAiPrompt] = useState("");
   const [projectMenuOpen, setProjectMenuOpen] = useState(false);
+  const [layersOpen, setLayersOpen] = useState(true);
   const [projects, setProjects] = useState<ReadonlyArray<DiscoveredProject>>([]);
   const [customPathInput, setCustomPathInput] = useState("");
   const startedRootRef = useRef<string | null>(null);
   const iframeRef = useRef<HTMLIFrameElement | null>(null);
 
-  const effectiveWorkspaceRoot = state.activeWorkspaceRoot ?? scope.workspaceRoot ?? null;
+  const safeScopeRoot =
+    scope.workspaceRoot && !isScratchWorkspaceRoot(scope.workspaceRoot)
+      ? scope.workspaceRoot
+      : null;
+  const safeActiveRoot =
+    state.activeWorkspaceRoot && !isScratchWorkspaceRoot(state.activeWorkspaceRoot)
+      ? state.activeWorkspaceRoot
+      : null;
+  const effectiveWorkspaceRoot = safeActiveRoot ?? safeScopeRoot ?? null;
 
   useEffect(() => {
     const onMessage = (event: MessageEvent) => {
@@ -204,10 +221,47 @@ export function DesignWorkspaceCanvas() {
       serverStatus: snap.status,
       serverError: snap.error,
       ...(snap.url ? { previewUrl: snap.url } : {}),
-      ...(snap.proxyUrl ? { proxyUrl: snap.proxyUrl } : {}),
+      ...(snap.proxyUrl ? { proxyUrl: snap.proxyUrl, iframeRevision: store.iframeRevision + 1 } : {}),
     });
     if (snap.url) setUrlInput(snap.url);
   }, []);
+
+  const attachPreviewUrl = useCallback(
+    async (rawUrl: string, workspaceRootOverride?: string | null) => {
+      const trimmed = rawUrl.trim();
+      if (!trimmed) return;
+      const normalized = /^https?:\/\//i.test(trimmed) ? trimmed : `http://${trimmed}`;
+      setUrlInput(normalized);
+      const validRoot =
+        workspaceRootOverride && !isScratchWorkspaceRoot(workspaceRootOverride)
+          ? workspaceRootOverride
+          : undefined;
+      if (validRoot) {
+        startedRootRef.current = validRoot;
+      }
+      setDesignStorePatch({
+        ...(validRoot ? { activeWorkspaceRoot: validRoot } : {}),
+        previewUrl: normalized,
+        serverStatus: "running",
+        serverError: null,
+        layers: [],
+        selected: null,
+        checkIssues: null,
+      });
+      const res = await extensionServerFetch("/preview/proxy", {
+        method: "POST",
+        headers: { "content-type": "application/json" },
+        body: JSON.stringify({ url: normalized }),
+      }).catch(() => null);
+      const data = (await res?.json().catch(() => null)) as { proxyUrl?: string | null } | null;
+      setDesignStorePatch({
+        previewUrl: normalized,
+        proxyUrl: data?.proxyUrl ?? normalized,
+        iframeRevision: store.iframeRevision + 1,
+      });
+    },
+    [],
+  );
 
   const openProjectMenu = async () => {
     const nextOpen = !projectMenuOpen;
@@ -241,12 +295,55 @@ export function DesignWorkspaceCanvas() {
     void startActiveProject(trimmed);
   };
 
+  const openPlayground = useCallback(async () => {
+    setProjectMenuOpen(false);
+    setDesignStorePatch({
+      activeWorkspaceRoot: null,
+      serverStatus: "running",
+      serverError: null,
+      layers: [],
+      selected: null,
+      checkIssues: null,
+    });
+    const res = await extensionServerFetch("/preview/playground", {
+      method: "POST",
+    }).catch(() => null);
+    const data = (await res?.json().catch(() => null)) as {
+      readonly url?: string;
+      readonly proxyUrl?: string;
+    } | null;
+    if (!data?.proxyUrl) return;
+    setUrlInput("playground://liveui-demo");
+    setDesignStorePatch({
+      previewUrl: data.url ?? "playground://liveui-demo",
+      proxyUrl: data.proxyUrl,
+      iframeRevision: store.iframeRevision + 1,
+    });
+  }, []);
+
   useEffect(() => {
-    const root = scope.workspaceRoot;
-    if (!root || state.activeWorkspaceRoot || startedRootRef.current === root) return;
-    startedRootRef.current = root;
-    void startActiveProject(root);
-  }, [scope.workspaceRoot, state.activeWorkspaceRoot, startActiveProject]);
+    const handoff = sdk.workspace.consumeHandoff<{
+      readonly url?: string | undefined;
+      readonly workspaceRoot?: string | undefined;
+    }>("design");
+    if (handoff?.url) {
+      void attachPreviewUrl(handoff.url, handoff.workspaceRoot);
+      return;
+    }
+    if (handoff?.workspaceRoot && !isScratchWorkspaceRoot(handoff.workspaceRoot)) {
+      startedRootRef.current = handoff.workspaceRoot;
+      void startActiveProject(handoff.workspaceRoot);
+      return;
+    }
+    if (safeScopeRoot && !safeActiveRoot && startedRootRef.current !== safeScopeRoot) {
+      startedRootRef.current = safeScopeRoot;
+      void startActiveProject(safeScopeRoot);
+      return;
+    }
+    if (!safeScopeRoot && !safeActiveRoot && !store.proxyUrl && !store.previewUrl) {
+      void openPlayground();
+    }
+  }, [attachPreviewUrl, openPlayground, safeActiveRoot, safeScopeRoot, sdk, startActiveProject]);
 
   useEffect(() => {
     if (state.serverStatus !== "starting" || !effectiveWorkspaceRoot) return;
@@ -261,7 +358,14 @@ export function DesignWorkspaceCanvas() {
             serverStatus: snap.status,
             serverError: snap.error,
             ...(snap.url ? { previewUrl: snap.url } : {}),
-            ...(snap.proxyUrl ? { proxyUrl: snap.proxyUrl } : {}),
+            ...(snap.proxyUrl
+              ? {
+                  proxyUrl: snap.proxyUrl,
+                  ...(snap.proxyUrl !== store.proxyUrl
+                    ? { iframeRevision: store.iframeRevision + 1 }
+                    : {}),
+                }
+              : {}),
           });
           if (snap.url) setUrlInput(snap.url);
         })
@@ -271,21 +375,7 @@ export function DesignWorkspaceCanvas() {
   }, [effectiveWorkspaceRoot, state.serverStatus]);
 
   const handleOpenUrl = async () => {
-    const trimmed = urlInput.trim();
-    if (!trimmed) return;
-    const normalized = /^https?:\/\//i.test(trimmed) ? trimmed : `http://${trimmed}`;
-    const res = await extensionServerFetch("/preview/proxy", {
-      method: "POST",
-      headers: { "content-type": "application/json" },
-      body: JSON.stringify({ url: normalized }),
-    }).catch(() => null);
-    const data = (await res?.json().catch(() => null)) as { proxyUrl?: string | null } | null;
-    setDesignStorePatch({
-      previewUrl: normalized,
-      proxyUrl: data?.proxyUrl ?? normalized,
-      layers: [],
-      selected: null,
-    });
+    await attachPreviewUrl(urlInput);
   };
 
   const applyEdit = async (payload: {
@@ -355,18 +445,27 @@ export function DesignWorkspaceCanvas() {
 
   const frameWidth =
     state.viewport === "mobile" ? "390px" : state.viewport === "tablet" ? "820px" : "100%";
-  const projectLabel = projectNameFromRoot(effectiveWorkspaceRoot);
+  const isPlayground = state.previewUrl === "playground://liveui-demo";
+  const projectLabel = isPlayground ? "Playground" : projectNameFromRoot(effectiveWorkspaceRoot);
   const iframeSrc = state.proxyUrl ?? state.previewUrl;
 
   return (
     <div className="flex h-full min-h-0 flex-col bg-background">
-      <div className="flex h-11 shrink-0 items-center justify-between gap-2 border-b border-border/60 px-3">
-        <div className="relative flex min-w-0 flex-1 items-center gap-2">
+      <div className="flex h-11 shrink-0 items-center justify-between gap-2 border-b border-border/60 pl-3 pr-56">
+        <div className="relative flex min-w-0 flex-1 items-center gap-1.5">
+          <Button
+            size="xs"
+            variant={layersOpen ? "secondary" : "ghost"}
+            onClick={() => setLayersOpen((open) => !open)}
+            title={layersOpen ? "Hide layers panel" : "Show layers panel"}
+          >
+            Layers
+          </Button>
           <button
             type="button"
             onClick={() => void openProjectMenu()}
             className="inline-flex cursor-pointer items-center gap-1.5 rounded-md bg-muted/60 px-2 py-1 text-xs font-medium text-foreground transition-colors hover:bg-accent"
-            title="Switch project"
+            title="Switch project or open Playground"
           >
             <span
               className={`size-1.5 rounded-full ${
@@ -377,13 +476,26 @@ export function DesignWorkspaceCanvas() {
                     : "bg-muted-foreground/50"
               }`}
             />
-            <span className="max-w-36 truncate">{projectLabel}</span>
+            <span className="max-w-32 truncate">{projectLabel}</span>
             <span className="text-[10px] text-muted-foreground">▾</span>
           </button>
 
           {projectMenuOpen ? (
             <div className="absolute top-9 left-0 z-50 w-72 rounded-lg border border-border bg-popover p-2 text-xs shadow-lg">
               <div className="mb-1.5 px-1.5 text-[10px] font-medium uppercase tracking-wider text-muted-foreground">
+                Safe Demo Canvas
+              </div>
+              <button
+                type="button"
+                onClick={() => void openPlayground()}
+                className={`mb-2 flex w-full cursor-pointer items-center justify-between rounded-md px-2 py-1.5 text-left transition-colors ${
+                  isPlayground ? "bg-primary/15 font-medium text-foreground" : "hover:bg-accent"
+                }`}
+              >
+                <span className="truncate">Built-in Playground</span>
+                <span className="shrink-0 text-[10px] text-muted-foreground">demo</span>
+              </button>
+              <div className="mb-1.5 border-t border-border/60 px-1.5 pt-2 text-[10px] font-medium uppercase tracking-wider text-muted-foreground">
                 Switch Project
               </div>
               <div className="flex max-h-52 flex-col gap-0.5 overflow-y-auto">
@@ -488,6 +600,16 @@ export function DesignWorkspaceCanvas() {
               {vp[0]!.toUpperCase() + vp.slice(1)}
             </Button>
           ))}
+          {iframeSrc ? (
+            <Button
+              size="xs"
+              variant="ghost"
+              onClick={() => setDesignStorePatch({ iframeRevision: store.iframeRevision + 1 })}
+              title="Reload live preview frame"
+            >
+              Reload
+            </Button>
+          ) : null}
           {effectiveWorkspaceRoot ? (
             <Button
               size="xs"
@@ -497,13 +619,15 @@ export function DesignWorkspaceCanvas() {
               Restart
             </Button>
           ) : null}
-          <Button size="xs" variant="outline" onClick={() => sdk.setWorkspaceMode("code")}>
-            Back to Chat
-          </Button>
         </div>
       </div>
 
       <div className="flex min-h-0 flex-1 overflow-hidden">
+        {layersOpen ? (
+          <div className="flex w-52 shrink-0 flex-col overflow-hidden border-r border-border/60 bg-background/80">
+            <DesignSidebarPanel />
+          </div>
+        ) : null}
         <div className="relative flex min-w-0 flex-1 flex-col overflow-hidden bg-muted/20">
           {state.checkIssues ? (
             <div className="flex shrink-0 items-center justify-between gap-2 border-b border-border/50 bg-background/90 px-3 py-1.5 text-[11px]">
@@ -567,6 +691,7 @@ export function DesignWorkspaceCanvas() {
                 style={{ width: frameWidth }}
               >
                 <iframe
+                  key={`${iframeSrc}::${state.iframeRevision}`}
                   ref={(el) => {
                     iframeRef.current = el;
                     activeIframeWindow = el?.contentWindow ?? null;
@@ -609,9 +734,12 @@ export function DesignWorkspaceCanvas() {
                     {state.serverStatus === "starting" ? "Starting…" : `Start ${projectLabel}`}
                   </Button>
                 ) : null}
+                <Button size="sm" variant="outline" onClick={() => void openPlayground()}>
+                  Try Built-in Playground
+                </Button>
                 <Button
                   size="sm"
-                  variant="outline"
+                  variant="ghost"
                   onClick={() =>
                     void sdk.agent.openWithContext({
                       prompt: `Set up and start ${projectLabel} so I can inspect and visually edit it in LiveUI.`,

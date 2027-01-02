@@ -14607,33 +14607,281 @@ function injectBridgeIntoHtml(html) {
   }
   return `${html}${script}`;
 }
+async function waitForTargetReady(target, maxWaitMs = 1500) {
+  const deadline = Date.now() + maxWaitMs;
+  const clientModule = target.protocol === "https:" ? https : http;
+  const targetPort = target.port ? Number.parseInt(target.port, 10) : target.protocol === "https:" ? 443 : 80;
+  while (Date.now() < deadline) {
+    const ok = await new Promise((resolve5) => {
+      const req = clientModule.request(
+        {
+          hostname: target.hostname,
+          port: targetPort,
+          path: target.pathname || "/",
+          method: "HEAD",
+          timeout: 350
+        },
+        (res) => {
+          res.resume();
+          resolve5(true);
+        }
+      );
+      req.on("error", () => resolve5(false));
+      req.on("timeout", () => {
+        req.destroy();
+        resolve5(false);
+      });
+      req.end();
+    });
+    if (ok) return;
+    await new Promise((r) => setTimeout(r, 150));
+  }
+}
+function buildPlaygroundHtml() {
+  return `<!doctype html>
+<html lang="en">
+<head>
+  <meta charset="utf-8" />
+  <meta name="viewport" content="width=device-width, initial-scale=1" />
+  <title>LiveUI Playground</title>
+  <style>
+    * { box-sizing: border-box; }
+    body {
+      margin: 0;
+      font-family: -apple-system, BlinkMacSystemFont, "Inter", "Segoe UI", sans-serif;
+      background: #fafafa;
+      color: #111827;
+      line-height: 1.5;
+    }
+    .nav {
+      display: flex;
+      align-items: center;
+      justify-content: space-between;
+      max-width: 1040px;
+      margin: 0 auto;
+      padding: 20px 28px;
+      border-bottom: 1px solid #e5e7eb;
+    }
+    .brand { font-weight: 700; font-size: 16px; letter-spacing: -0.02em; }
+    .nav-links { display: flex; gap: 22px; font-size: 14px; color: #4b5563; }
+    .nav-cta {
+      background: #111827;
+      color: #ffffff;
+      border: none;
+      padding: 8px 14px;
+      border-radius: 8px;
+      font-size: 13px;
+      font-weight: 600;
+      cursor: pointer;
+    }
+    .hero {
+      max-width: 1040px;
+      margin: 0 auto;
+      padding: 64px 28px 48px;
+      text-align: center;
+    }
+    .pill {
+      display: inline-block;
+      padding: 5px 12px;
+      border-radius: 999px;
+      background: #eef2ff;
+      color: #4338ca;
+      font-size: 12px;
+      font-weight: 600;
+      margin-bottom: 18px;
+    }
+    .hero h1 {
+      margin: 0 auto 16px;
+      max-width: 680px;
+      font-size: 44px;
+      line-height: 1.1;
+      letter-spacing: -0.03em;
+      font-weight: 700;
+    }
+    .hero p {
+      margin: 0 auto 28px;
+      max-width: 540px;
+      font-size: 16px;
+      color: #4b5563;
+    }
+    .actions { display: flex; gap: 12px; justify-content: center; flex-wrap: wrap; }
+    .btn-primary {
+      background: #4f46e5;
+      color: #ffffff;
+      border: none;
+      padding: 11px 20px;
+      border-radius: 10px;
+      font-size: 14px;
+      font-weight: 600;
+      cursor: pointer;
+    }
+    .btn-secondary {
+      background: #ffffff;
+      color: #111827;
+      border: 1px solid #d1d5db;
+      padding: 11px 20px;
+      border-radius: 10px;
+      font-size: 14px;
+      font-weight: 600;
+      cursor: pointer;
+    }
+    .grid {
+      max-width: 1040px;
+      margin: 0 auto;
+      padding: 20px 28px 56px;
+      display: grid;
+      grid-template-columns: repeat(3, minmax(0, 1fr));
+      gap: 18px;
+    }
+    .card {
+      background: #ffffff;
+      border: 1px solid #e5e7eb;
+      border-radius: 14px;
+      padding: 22px;
+      box-shadow: 0 1px 2px rgba(0, 0, 0, 0.04);
+    }
+    .card-tag {
+      display: inline-block;
+      font-size: 11px;
+      font-weight: 600;
+      text-transform: uppercase;
+      letter-spacing: 0.06em;
+      color: #4f46e5;
+      margin-bottom: 8px;
+    }
+    .card h3 { margin: 0 0 8px; font-size: 17px; letter-spacing: -0.01em; }
+    .card p { margin: 0; font-size: 14px; color: #6b7280; }
+    .banner {
+      max-width: 984px;
+      margin: 0 auto 56px;
+      padding: 28px 32px;
+      border-radius: 16px;
+      background: #111827;
+      color: #f9fafb;
+      display: flex;
+      align-items: center;
+      justify-content: space-between;
+      gap: 20px;
+    }
+    .banner h2 { margin: 0 0 6px; font-size: 20px; }
+    .banner p { margin: 0; font-size: 14px; color: #9ca3af; }
+    .banner button {
+      background: #ffffff;
+      color: #111827;
+      border: none;
+      padding: 10px 18px;
+      border-radius: 10px;
+      font-weight: 600;
+      font-size: 13px;
+      cursor: pointer;
+      white-space: nowrap;
+    }
+    @media (max-width: 720px) {
+      .grid { grid-template-columns: 1fr; }
+      .hero h1 { font-size: 32px; }
+      .banner { flex-direction: column; align-items: flex-start; }
+    }
+  </style>
+</head>
+<body>
+  <header class="nav">
+    <div class="brand">Malleable Studio</div>
+    <nav class="nav-links">
+      <span>Principles</span>
+      <span>Prototypes</span>
+      <span>Playground</span>
+    </nav>
+    <button class="nav-cta" type="button">Try Live Edit</button>
+  </header>
+
+  <main>
+    <section class="hero">
+      <div class="pill">LiveUI Built-in Playground \xB7 Safe Demo Canvas</div>
+      <h1>Shape your tools directly on the screen.</h1>
+      <p>Click any heading, card, or button here to inspect styles, drag blocks to reorder, or test new LiveUI features you build \u2014 without touching your real codebase.</p>
+      <div class="actions">
+        <button class="btn-primary" type="button">Inspect This Button</button>
+        <button class="btn-secondary" type="button">Secondary Action</button>
+      </div>
+    </section>
+
+    <section class="grid">
+      <article class="card">
+        <span class="card-tag">01 \xB7 Gentle Slope</span>
+        <h3>Direct Manipulation</h3>
+        <p>Drag padding, adjust typography, and tweak colors with instant visual feedback instead of guessing in text.</p>
+      </article>
+      <article class="card">
+        <span class="card-tag">02 \xB7 Tools, Not Apps</span>
+        <h3>Composable Surfaces</h3>
+        <p>Mix your own inspector controls, rulers, and checks directly into the workspace you already use.</p>
+      </article>
+      <article class="card">
+        <span class="card-tag">03 \xB7 Safe Sandbox</span>
+        <h3>Zero Risk Experiments</h3>
+        <p>Customize LiveUI itself from the Side Chat and test your new controls right here before using them on production apps.</p>
+      </article>
+    </section>
+
+    <section class="banner">
+      <div>
+        <h2>Ready to customize LiveUI?</h2>
+        <p>Click Customize in the top-right pill to add new controls to this inspector live.</p>
+      </div>
+      <button type="button">Get Started</button>
+    </section>
+  </main>
+</body>
+</html>`;
+}
 var LivePreviewProxy = class {
-  server = null;
-  proxyPort = null;
-  targetUrl = null;
+  proxiesByOrigin = /* @__PURE__ */ new Map();
+  playgroundServer = null;
+  async ensurePlaygroundUrl() {
+    if (this.playgroundServer) {
+      return `http://127.0.0.1:${this.playgroundServer.port}/`;
+    }
+    const html = injectBridgeIntoHtml(buildPlaygroundHtml());
+    const server = http.createServer((_req, res) => {
+      const buf = Buffer.from(html, "utf8");
+      res.writeHead(200, {
+        "content-type": "text/html; charset=utf-8",
+        "content-length": String(buf.length),
+        "cache-control": "no-store"
+      });
+      res.end(buf);
+    });
+    const port = await new Promise((resolve5, reject) => {
+      server.once("error", reject);
+      server.listen(0, "127.0.0.1", () => {
+        const addr = server.address();
+        resolve5(typeof addr === "object" && addr ? addr.port : 0);
+      });
+    });
+    this.playgroundServer = { server, port };
+    return `http://127.0.0.1:${port}/`;
+  }
   async ensureProxyFor(rawTargetUrl) {
     const parsed = new URL(rawTargetUrl);
-    this.targetUrl = parsed;
-    if (this.server && this.proxyPort) {
-      return `http://127.0.0.1:${this.proxyPort}${parsed.pathname === "/" ? "" : parsed.pathname}${parsed.search}`;
+    const originKey = parsed.origin.toLowerCase();
+    const suffix = `${parsed.pathname === "/" ? "" : parsed.pathname}${parsed.search}${parsed.hash}`;
+    const existing = this.proxiesByOrigin.get(originKey);
+    if (existing) {
+      await waitForTargetReady(parsed, 600);
+      return `http://127.0.0.1:${existing.port}${suffix}`;
     }
-    this.server = http.createServer((req, res) => {
-      const target = this.targetUrl;
-      if (!target) {
-        res.writeHead(502);
-        res.end("No LiveUI target configured");
-        return;
-      }
-      const clientModule = target.protocol === "https:" ? https : http;
-      const targetPort = target.port ? Number.parseInt(target.port, 10) : target.protocol === "https:" ? 443 : 80;
+    const targetOrigin = new URL(parsed.origin);
+    const targetPort = targetOrigin.port ? Number.parseInt(targetOrigin.port, 10) : targetOrigin.protocol === "https:" ? 443 : 80;
+    const clientModule = targetOrigin.protocol === "https:" ? https : http;
+    const server = http.createServer((req, res) => {
       const headers = {
         ...req.headers,
-        host: target.host
+        host: targetOrigin.host
       };
       delete headers["accept-encoding"];
       const proxyReq = clientModule.request(
         {
-          hostname: target.hostname,
+          hostname: targetOrigin.hostname,
           port: targetPort,
           path: req.url || "/",
           method: req.method,
@@ -14680,14 +14928,8 @@ var LivePreviewProxy = class {
       });
       req.pipe(proxyReq);
     });
-    this.server.on("upgrade", (req, socket, head2) => {
-      const target = this.targetUrl;
-      if (!target) {
-        socket.destroy();
-        return;
-      }
-      const targetPort = target.port ? Number.parseInt(target.port, 10) : target.protocol === "https:" ? 443 : 80;
-      const upstream = net.connect(targetPort, target.hostname, () => {
+    server.on("upgrade", (req, socket, head2) => {
+      const upstream = net.connect(targetPort, targetOrigin.hostname, () => {
         const reqHeaders = Object.entries(req.headers).map(([k, v]) => `${k}: ${Array.isArray(v) ? v.join(", ") : v ?? ""}`).join("\r\n");
         upstream.write(`${req.method ?? "GET"} ${req.url ?? "/"} HTTP/1.1\r
 ${reqHeaders}\r
@@ -14700,20 +14942,25 @@ ${reqHeaders}\r
       upstream.on("error", () => socket.destroy());
       socket.on("error", () => upstream.destroy());
     });
-    await new Promise((resolve5) => {
-      this.server.listen(0, "127.0.0.1", () => {
-        const addr = this.server.address();
-        this.proxyPort = typeof addr === "object" && addr ? addr.port : null;
-        resolve5();
+    const port = await new Promise((resolve5, reject) => {
+      server.once("error", reject);
+      server.listen(0, "127.0.0.1", () => {
+        const addr = server.address();
+        resolve5(typeof addr === "object" && addr ? addr.port : 0);
       });
     });
-    return `http://127.0.0.1:${this.proxyPort}${parsed.pathname === "/" ? "" : parsed.pathname}${parsed.search}`;
+    this.proxiesByOrigin.set(originKey, { server, port, targetOrigin });
+    await waitForTargetReady(parsed, 1500);
+    return `http://127.0.0.1:${port}${suffix}`;
   }
   close() {
-    if (this.server) {
-      this.server.close();
-      this.server = null;
-      this.proxyPort = null;
+    for (const entry of this.proxiesByOrigin.values()) {
+      entry.server.close();
+    }
+    this.proxiesByOrigin.clear();
+    if (this.playgroundServer) {
+      this.playgroundServer.server.close();
+      this.playgroundServer = null;
     }
   }
 };
@@ -22610,6 +22857,15 @@ function activate(sdk) {
           }
         }
         return jsonResponse({ ok: true, projects: Array.from(byPath.values()) });
+      }
+    })
+  );
+  disposers.push(
+    sdk.http.route("POST", "/preview/playground", {
+      auth: "operate",
+      handler: async () => {
+        const proxyUrl = await previewProxy.ensurePlaygroundUrl();
+        return jsonResponse({ ok: true, url: "playground://liveui-demo", proxyUrl });
       }
     })
   );

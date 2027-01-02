@@ -1,7 +1,6 @@
 import "./ui.css";
 import type { SandboxExtensionSdk } from "../../../apps/web/src/extensions/extensionRuntime";
 import {
-  DesignSidebarPanel,
   DesignWorkspaceCanvas,
   getDesignWorkspaceState,
   openDesignArtboard,
@@ -64,16 +63,6 @@ const designExtension = {
         description: "Figma-style visual editor for live running websites and apps.",
         order: 20,
         render: () => null,
-      }),
-    );
-
-    cleanups.push(
-      sdk.registerSlot({
-        kind: "sidebar",
-        id: "design",
-        label: "LiveUI Inspector",
-        order: 20,
-        render: () => <DesignSidebarPanel />,
       }),
     );
 

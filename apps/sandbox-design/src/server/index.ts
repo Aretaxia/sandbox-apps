@@ -591,6 +591,16 @@ export function activate(sdk: ServerExtensionSdk) {
   );
 
   disposers.push(
+    sdk.http.route("POST", "/preview/playground", {
+      auth: "operate",
+      handler: async () => {
+        const proxyUrl = await previewProxy.ensurePlaygroundUrl();
+        return jsonResponse({ ok: true, url: "playground://liveui-demo", proxyUrl });
+      },
+    }),
+  );
+
+  disposers.push(
     sdk.http.route("POST", "/preview/proxy", {
       auth: "operate",
       handler: async (req: ExtensionHttpRequest) => {
