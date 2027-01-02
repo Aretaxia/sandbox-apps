@@ -1,7 +1,7 @@
 {
   "id": "sandbox.design",
   "name": "LiveUI",
-  "version": "1.2.8",
+  "version": "1.2.9",
   "description": "Figma-style visual editor for your live running websites and apps — inspect elements, adjust layout and styles, and write clean code changes.",
   "author": "T3 Sandbox",
   "category": "design",
@@ -47,6 +47,7 @@
   ],
   "agentInstructions": "LiveUI (`sandbox.design`) is installed. Use `sandbox_design_status`, `sandbox_design_control`, `sandbox_design_inspect`, `sandbox_design_edit`, `sandbox_design_reorder`, and `sandbox_design_decompose_image` when working with live UI edits. When asked to customize LiveUI's own UI, toolbar, inspector controls, or features, use `sandbox_app_read` and `sandbox_app_edit` on `sandbox.design` — toolbar & canvas live in `src/ui/DesignWorkspaceCanvas.tsx` and the inspector lives in `src/ui/DesignRightPanel.tsx`.",
   "entry": {
+    "source": "src/ui.tsx",
     "ui": "dist/ui.mjs",
     "css": "dist/ui.css",
     "server": "dist/server.mjs"

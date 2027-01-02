@@ -1,4 +1,5 @@
-import { readPsd, writePsdBuffer, type BlendMode as PsdBlendMode, type Layer as PsdLayer, type Psd } from "ag-psd";
+import { readPsd, writePsdBuffer } from "../vendor/ag-psd.mjs";
+import type { BlendMode as PsdBlendMode, Layer as PsdLayer, Psd } from "ag-psd";
 import { makeId } from "./documentStore.ts";
 import { renderDocumentToCanvas } from "./webglCompositor.ts";
 import type { BlendMode, StudioDocument, StudioLayer } from "../types/document.ts";
