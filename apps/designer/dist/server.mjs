@@ -140,6 +140,18 @@ async function activate(sdk) {
     })
   );
   disposers.push(
+    sdk.http.route("GET", "/project", {
+      auth: "read",
+      handler: async (req) => {
+        const id = decodeURIComponent(req.query?.id ?? "");
+        if (!id) return { status: 400, json: { ok: false, error: "Missing project id" } };
+        const project = await loadCompPackage(projectsDir, id);
+        if (!project) return { status: 404, json: { ok: false, error: "Project not found" } };
+        return { status: 200, json: { ok: true, project } };
+      }
+    })
+  );
+  disposers.push(
     sdk.http.route("GET", "/projects/:id", {
       auth: "read",
       handler: async (req) => {

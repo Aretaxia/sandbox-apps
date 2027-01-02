@@ -171,7 +171,21 @@ export async function activate(sdk: any) {
     }),
   );
 
-  // Get full hydrated .comp project
+  // Get full hydrated .comp project (query-param route works on exact-match extension routers)
+  disposers.push(
+    sdk.http.route("GET", "/project", {
+      auth: "read",
+      handler: async (req: { readonly query?: Record<string, string> }) => {
+        const id = decodeURIComponent(req.query?.id ?? "");
+        if (!id) return { status: 400, json: { ok: false, error: "Missing project id" } };
+        const project = await loadCompPackage(projectsDir, id);
+        if (!project) return { status: 404, json: { ok: false, error: "Project not found" } };
+        return { status: 200, json: { ok: true, project } };
+      },
+    }),
+  );
+
+  // Get full hydrated .comp project (path-param alias)
   disposers.push(
     sdk.http.route("GET", "/projects/:id", {
       auth: "read",

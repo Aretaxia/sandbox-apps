@@ -1,7 +1,7 @@
 {
   "id": "sandbox.designer",
   "name": "Designer",
-  "version": "0.2.6",
+  "version": "0.2.7",
   "description": "GPU-accelerated photo compositor & graphic studio (Compositor/Affinity alternative) with WebGL2 layers, blend modes, masks, live adjustments, brushes, retouching, .comp & PSD support.",
   "author": "T3 Sandbox",
   "category": "design",

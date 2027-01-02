@@ -265,7 +265,7 @@ export function DesignerStudio() {
     const sdk = getDesignerSdk();
     if (!sdk?.http) return;
     await inFlightPersistPromise;
-    const res = await sdk.http.fetch(`/projects/${encodeURIComponent(projectId)}`).catch(() => null);
+    const res = await sdk.http.fetch(`/project?id=${encodeURIComponent(projectId)}`).catch(() => null);
     if (!res?.ok) return;
     const payload = (await res.json().catch(() => null)) as { readonly project?: StudioDocument } | null;
     if (payload?.project) {

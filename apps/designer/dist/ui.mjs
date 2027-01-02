@@ -19240,7 +19240,7 @@ function rr() {
 		let n = Dt();
 		if (!n?.http) return;
 		await nr;
-		let r = await n.http.fetch(`/projects/${encodeURIComponent(e)}`).catch(() => null);
+		let r = await n.http.fetch(`/project?id=${encodeURIComponent(e)}`).catch(() => null);
 		if (!r?.ok) return;
 		let i = await r.json().catch(() => null);
 		if (i?.project) {
